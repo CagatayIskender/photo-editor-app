@@ -1,11 +1,11 @@
 package com.aurum.app.ui.studio
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -97,7 +97,9 @@ fun LookChangeLayer(session: StudioSession, look: LookRecipe?, modifier: Modifie
         }
         AnimatedContent(
             announced,
-            transitionSpec = { fadeIn(tween(200)) togetherWith fadeOut(tween(400)) },
+            // No size animation: the shade behind the name spans the photo from its first frame.
+            transitionSpec = { ContentTransform(fadeIn(tween(200)), fadeOut(tween(400)), sizeTransform = null) },
+            contentAlignment = Alignment.BottomStart,
             contentKey = { it?.id },
             modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth(),
             label = "lookName",

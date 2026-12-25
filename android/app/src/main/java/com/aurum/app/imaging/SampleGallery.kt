@@ -18,10 +18,10 @@ import kotlinx.coroutines.withContext
 enum class SamplePhoto(val file: String) {
     yellowCar("sample-yellow-car"),
     openRoad("sample-open-road"),
-    courtyard("sample-courtyard"),
+    umbrellas("sample-umbrellas"),
     cove("sample-cove"),
     ridge("sample-ridge"),
-    umbrellas("sample-umbrellas");
+    courtyard("sample-courtyard");
 
     companion object {
         /** Cycles through the photos, so neighbours in a row differ. */
@@ -31,6 +31,10 @@ enum class SamplePhoto(val file: String) {
 
 /** Every look made to feel shot on film, in catalogue order. */
 val LookCatalog.filmLooks: List<LookRecipe> get() = looks.filter { "film" in it.tags }
+
+/** The look on the welcome page: slide film, whose deep colour reads at a glance. */
+val LookCatalog.welcomeLook: LookRecipe?
+    get() = filmLooks.firstOrNull { it.id == "film-analog.slide-night" } ?: filmLooks.firstOrNull() ?: looks.firstOrNull()
 
 /** The collection that holds the film looks. */
 val LookCatalog.filmCollectionID: String? get() = filmLooks.firstOrNull()?.collection

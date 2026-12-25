@@ -9,10 +9,10 @@ import AurumRender
 enum SamplePhoto: String, CaseIterable, Sendable {
     case yellowCar = "sample-yellow-car"
     case openRoad = "sample-open-road"
-    case courtyard = "sample-courtyard"
+    case umbrellas = "sample-umbrellas"
     case cove = "sample-cove"
     case ridge = "sample-ridge"
-    case umbrellas = "sample-umbrellas"
+    case courtyard = "sample-courtyard"
 
     /// Cycles through the photos, so neighbours in a row differ.
     static func at(_ index: Int) -> SamplePhoto { allCases[index % allCases.count] }
@@ -21,6 +21,11 @@ enum SamplePhoto: String, CaseIterable, Sendable {
 extension LookCatalog {
     /// Every look made to feel shot on film, in catalogue order.
     var filmLooks: [LookRecipe] { looks.filter { $0.tags.contains("film") } }
+
+    /// The look on the welcome page: slide film, whose deep colour reads at a glance.
+    var welcomeLook: LookRecipe? {
+        filmLooks.first { $0.id == "film-analog.slide-night" } ?? filmLooks.first ?? looks.first
+    }
 
     /// The collection that holds the film looks.
     var filmCollectionID: String? { filmLooks.first?.collection }

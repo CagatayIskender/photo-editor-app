@@ -293,7 +293,7 @@ public struct SweepMask: View, Animatable {
 /// The colours of the strip itself.
 public enum FilmStock {
     /// The dark amber of processed film base.
-    public static let base = Color(hex: "#21180F")
+    public static let base = Color(hex: "#33241A")
     /// Edge markings, exposed into the stock.
     public static let edgePrint = Color(hex: "#D8A24A")
 }

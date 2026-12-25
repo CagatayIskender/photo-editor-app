@@ -51,7 +51,7 @@ struct OnboardingView: View {
 
     private var welcome: some View {
         VStack(alignment: .leading, spacing: Spacing.m) {
-            BeforeAfterStage(gallery: app.gallery, sample: .yellowCar, look: app.catalog.filmLooks.first ?? app.catalog.looks.first)
+            BeforeAfterStage(gallery: app.gallery, sample: .yellowCar, look: app.catalog.welcomeLook)
                 .padding(.horizontal, -Spacing.l)
             Text("AURUM").aurumText(.label, color: AurumColor.accent)
                 .reveal(0, shown: isShown(0), reduceMotion: reduceMotion)

@@ -73,8 +73,9 @@ struct FilmReelHero: View {
             stops: [
                 .init(color: AurumColor.background.opacity(0.35), location: 0),
                 .init(color: .clear, location: 0.25),
-                .init(color: .clear, location: 0.45),
-                .init(color: AurumColor.background.opacity(0.88), location: 1)
+                .init(color: .clear, location: 0.4),
+                .init(color: AurumColor.background.opacity(0.6), location: 0.7),
+                .init(color: AurumColor.background.opacity(0.92), location: 1)
             ],
             startPoint: .top, endPoint: .bottom
         )

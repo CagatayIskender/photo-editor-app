@@ -27,12 +27,13 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.toRect
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
-import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathFillType
@@ -195,7 +196,10 @@ fun DevelopingImage(image: ImageBitmap, modifier: Modifier = Modifier) {
  * [progress] is read while drawing, so a sweep never recomposes.
  */
 fun Modifier.sweepAway(towardsStart: Boolean, progress: () -> Float): Modifier =
-    graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
+    drawWithContent {
+        // The mask is cut inside a layer of its own, so it never erases what lies underneath.
+        val canvas = drawContext.canvas
+        canvas.saveLayer(size.toRect(), Paint())
         drawContent()
         val softness = 0.16f
         val front = (1f - progress()) * (1f + softness)
@@ -207,6 +211,7 @@ fun Modifier.sweepAway(towardsStart: Boolean, progress: () -> Float): Modifier =
             arrayOf(0f to Color.Transparent, 1f - clear to Color.Transparent, 1f - solid to Color.Black, 1f to Color.Black)
         }
         drawRect(Brush.horizontalGradient(*stops), blendMode = BlendMode.DstIn)
+        canvas.restore()
     }
 
 /** The thin line of light at the edge of a [sweepAway], fading as it slows. */
@@ -230,7 +235,7 @@ fun Modifier.sweepLight(towardsStart: Boolean, accent: Color, progress: () -> Fl
 
 object FilmStock {
     /** The dark amber of processed film base. */
-    val base = Color(0xFF21180F)
+    val base = Color(0xFF33241A)
     /** Edge markings, exposed into the stock. */
     val edgePrint = Color(0xFFD8A24A)
 }

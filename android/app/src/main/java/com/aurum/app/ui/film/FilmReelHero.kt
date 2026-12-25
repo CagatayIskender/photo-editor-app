@@ -111,7 +111,7 @@ fun FilmReelHero(looks: List<LookRecipe>, gallery: SampleGallery, modifier: Modi
             Modifier.matchParentSize().background(
                 Brush.verticalGradient(
                     0f to p.background.copy(alpha = 0.35f), 0.25f to Color.Transparent,
-                    0.45f to Color.Transparent, 1f to p.background.copy(alpha = 0.88f),
+                    0.4f to Color.Transparent, 0.7f to p.background.copy(alpha = 0.6f), 1f to p.background.copy(alpha = 0.92f),
                 ),
             ),
         )

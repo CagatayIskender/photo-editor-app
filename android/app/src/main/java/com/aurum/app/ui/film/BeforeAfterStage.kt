@@ -23,8 +23,9 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.geometry.toRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
@@ -61,14 +62,16 @@ fun BeforeAfterStage(gallery: SampleGallery, sample: SamplePhoto, look: LookReci
     val label = tr("Before and after")
     BoxWithConstraints(
         modifier
-            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
             // The picture dissolves into the page instead of ending at an edge.
             .drawWithContent {
+                val canvas = drawContext.canvas
+                canvas.saveLayer(size.toRect(), Paint())
                 drawContent()
                 drawRect(
                     Brush.verticalGradient(0f to Color.Transparent, 0.08f to Color.Black, 0.7f to Color.Black, 1f to Color.Transparent),
                     blendMode = BlendMode.DstIn,
                 )
+                canvas.restore()
             }
             .semantics {
                 contentDescription = label

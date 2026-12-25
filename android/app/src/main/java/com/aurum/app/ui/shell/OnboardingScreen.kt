@@ -3,7 +3,7 @@ package com.aurum.app.ui.shell
 import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.ui.platform.LocalConfiguration
 import com.aurum.app.imaging.SamplePhoto
-import com.aurum.app.imaging.filmLooks
+import com.aurum.app.imaging.welcomeLook
 import com.aurum.app.ui.film.BeforeAfterStage
 import com.aurum.app.ui.film.SampleFrame
 import androidx.compose.animation.AnimatedContent
@@ -87,7 +87,7 @@ fun OnboardingScreen(model: AppViewModel) {
             when (current) {
                 0 -> Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
                     BeforeAfterStage(
-                        model.container.gallery, SamplePhoto.yellowCar, catalog.filmLooks.firstOrNull() ?: catalog.looks.firstOrNull(),
+                        model.container.gallery, SamplePhoto.yellowCar, catalog.welcomeLook,
                         // Edge to edge, past the page's own padding.
                         Modifier.weight(1f).requiredWidth(LocalConfiguration.current.screenWidthDp.dp),
                     )
