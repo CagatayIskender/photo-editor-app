@@ -37,7 +37,7 @@ struct StudioView: View {
         .background(AurumColor.background.ignoresSafeArea())
         .preferredColorScheme(.dark)
         .sheet(isPresented: $model.isExportPresented) {
-            ExportSheet(model: model.makeExportModel(), app: app)
+            ExportSheet(model: model.makeExportModel(), app: app, picture: model.scheduler.image)
         }
     }
 
@@ -210,6 +210,7 @@ struct StudioCanvas: View {
     @ObservedObject var model: StudioViewModel
     @ObservedObject var scheduler: PreviewScheduler
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @StateObject private var change = LookChange()
 
     var body: some View {
         GeometryReader { geo in
@@ -228,6 +229,18 @@ struct StudioCanvas: View {
                         .accessibilityScrollAction { edge in
                             model.cycleLook(by: edge == .trailing ? -1 : 1)
                         }
+                    if let outgoing = change.outgoing {
+                        LookSweep(outgoing: outgoing, progress: change.progress, towardsLeading: change.isForward)
+                            .frame(width: frame.width, height: frame.height)
+                            .position(x: frame.midX, y: frame.midY)
+                    }
+                    if let look = change.announced, !model.isComparing {
+                        LookTitleCard(look: look, isFilm: look.collection == model.catalog.filmCollectionID)
+                            .frame(width: frame.width, height: frame.height, alignment: .bottomLeading)
+                            .position(x: frame.midX, y: frame.midY)
+                            .id(look.id)
+                            .transition(.opacity)
+                    }
                     OverlayLayer(model: model, frame: frame)
                         .opacity(model.isComparing ? 0 : 1)
                 } else if model.loadFailed {
@@ -246,6 +259,10 @@ struct StudioCanvas: View {
             }
             .animation(Motion.respectingReduceMotion(Motion.velvet), value: scheduler.image != nil)
             .animation(Motion.respectingReduceMotion(Motion.atelier), value: model.isComparing)
+            .onChange(of: model.activeLook?.lookID) { _ in
+                change.lookChanged(to: model.activeLookRecipe, catalog: model.catalog, showing: scheduler.image, animated: !reduceMotion && Motion.loopsEnabled)
+            }
+            .onChange(of: scheduler.image.map(ObjectIdentifier.init)) { _ in change.rendered() }
             .contentShape(Rectangle())
             .onTapGesture { model.selectedOverlayID = nil }
             .onLongPressGesture(minimumDuration: 0.2, maximumDistance: 12, pressing: { pressing in

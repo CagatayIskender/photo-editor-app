@@ -1,5 +1,7 @@
 package com.aurum.app.ui
 
+import com.aurum.app.ui.common.Curves
+import com.aurum.app.ui.common.OpeningTitle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -55,11 +57,11 @@ fun AurumApp(model: AppViewModel) {
                 if (reduce) {
                     fadeIn(fade) togetherWith fadeOut(fade)
                 } else if (opening) {
-                    (fadeIn(tween(320)) + slideInVertically(tween(380)) { it / 12 } + scaleIn(tween(380), initialScale = 0.98f)) togetherWith
-                        (fadeOut(tween(260)) + scaleOut(tween(320), targetScale = 0.96f))
+                    (fadeIn(tween(420, easing = Curves.glide)) + slideInVertically(tween(900, easing = Curves.settle)) { it / 6 }) togetherWith
+                        (fadeOut(tween(320)) + scaleOut(tween(900, easing = Curves.settle), targetScale = 0.93f))
                 } else {
-                    (fadeIn(tween(300)) + scaleIn(tween(340), initialScale = 0.96f)) togetherWith
-                        (fadeOut(tween(220)) + slideOutVertically(tween(300)) { it / 14 })
+                    (fadeIn(tween(420, easing = Curves.glide)) + scaleIn(tween(900, easing = Curves.settle), initialScale = 0.93f)) togetherWith
+                        (fadeOut(tween(260)) + slideOutVertically(tween(600, easing = Curves.glide)) { it / 8 })
                 }
             },
             contentKey = { if (it is Screen.Video) "video-${it.project?.id}" else it::class },
@@ -78,5 +80,6 @@ fun AurumApp(model: AppViewModel) {
                 Screen.Carousel -> CarouselScreen(model)
             }
         }
+        OpeningTitle(model.container.brand.appName)
     }
 }

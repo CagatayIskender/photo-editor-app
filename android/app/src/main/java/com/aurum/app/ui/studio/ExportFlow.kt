@@ -1,5 +1,6 @@
 package com.aurum.app.ui.studio
 
+import androidx.compose.foundation.layout.height
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -172,8 +173,14 @@ fun ExportFlow(model: AppViewModel, session: StudioSession, onDismiss: () -> Uni
                             Text(tr("Finishing your photo…"), style = AurumType.body, color = p.textSecondary, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
                         }
                         is ExportState.Saved -> {
-                            DrawnCheckmark(56.dp, Modifier.align(Alignment.CenterHorizontally))
-                            Text(tr("Saved to Photos"), style = AurumType.headline, color = p.textPrimary, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                            session.preview?.let { FreshPrint(it, Modifier.fillMaxWidth().height(190.dp)) }
+                            Row(
+                                Modifier.align(Alignment.CenterHorizontally),
+                                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
+                            ) {
+                                DrawnCheckmark(24.dp)
+                                Text(tr("Saved to Photos"), style = AurumType.headline, color = p.textPrimary, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                            }
                             val shareTitle = tr("Share")
                             OutlineButton(shareTitle, onClick = {
                                 val send = Intent(Intent.ACTION_SEND).apply {

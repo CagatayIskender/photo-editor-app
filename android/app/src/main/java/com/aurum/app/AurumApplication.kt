@@ -1,5 +1,6 @@
 package com.aurum.app
 
+import com.aurum.app.imaging.SampleGallery
 import android.app.Application
 import android.content.Context
 import com.aurum.app.billing.FakeMembershipStore
@@ -32,6 +33,8 @@ class AppContainer(context: Context) {
     val brand: BrandConfig = BrandConfig.decode(asset("brand/brand.json"))
     val drops: DropSchedule = ContentCatalogs.drops(asset("content/drops.json"))
     val renderer = PixelRenderer(catalog)
+    /** Looks rendered over the bundled photos, for the Salon and onboarding. */
+    val gallery = SampleGallery(app, renderer)
 
     val prefs = Prefs(app)
     val drafts = DraftStore(app, catalog)

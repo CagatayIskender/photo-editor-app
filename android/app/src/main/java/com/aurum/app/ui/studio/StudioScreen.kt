@@ -1,5 +1,12 @@
 package com.aurum.app.ui.studio
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.StrokeCap
+import com.aurum.app.ui.common.aurumRiseIn
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -101,13 +108,17 @@ fun StudioScreen(model: AppViewModel, session: StudioSession) {
             PhotoCanvas(session, comparing, Modifier.weight(1f).fillMaxWidth().padding(horizontal = Spacing.xs))
             HorizontalDivider(color = p.hairline, thickness = 0.5.dp)
             Box(Modifier.fillMaxWidth().heightIn(min = 196.dp, max = 320.dp).verticalScroll(rememberScrollState())) {
-                when (session.tool) {
-                    StudioTool.looks -> LooksPanel(session)
-                    StudioTool.adjust -> AdjustPanel(session)
-                    StudioTool.retouch -> RetouchPanel(session)
-                    StudioTool.crop -> CropPanel(session)
-                    StudioTool.text -> TextPanel(session)
-                    StudioTool.stickers -> StickersPanel(session)
+                val rise = aurumRiseIn()
+                val leave = fadeOut(motion(120))
+                AnimatedContent(session.tool, transitionSpec = { rise togetherWith leave using null }, label = "tool") { tool ->
+                    when (tool) {
+                        StudioTool.looks -> LooksPanel(session)
+                        StudioTool.adjust -> AdjustPanel(session)
+                        StudioTool.retouch -> RetouchPanel(session)
+                        StudioTool.crop -> CropPanel(session)
+                        StudioTool.text -> TextPanel(session)
+                        StudioTool.stickers -> StickersPanel(session)
+                    }
                 }
             }
             // Six tools: spread across the width when they fit, scroll sideways when they don't.
@@ -119,14 +130,22 @@ fun StudioScreen(model: AppViewModel, session: StudioSession) {
             ) {
                 for (tool in StudioTool.entries) {
                     val isSelected = session.tool == tool
+                    val tint by animateColorAsState(if (isSelected) p.accent else p.textTertiary, motion(), label = "toolTint")
+                    val mark by animateFloatAsState(if (isSelected) 1f else 0f, motion(700), label = "toolMark")
                     Text(
                         tr(tool.titleKey),
                         style = AurumType.headline,
-                        color = if (isSelected) p.accent else p.textTertiary,
+                        color = tint,
                         modifier = Modifier
                             .clip(RoundedCornerShape(8.dp))
                             .clickable(role = Role.Tab) { session.tool = tool }
                             .semantics { selected = isSelected }
+                            // A gold line that draws outwards from the middle.
+                            .drawBehind {
+                                val half = 9.dp.toPx() * mark
+                                val y = size.height - 5.dp.toPx()
+                                if (half > 0f) drawLine(p.accent, Offset(size.width / 2 - half, y), Offset(size.width / 2 + half, y), 1.5.dp.toPx(), StrokeCap.Round)
+                            }
                             .padding(horizontal = 8.dp, vertical = 12.dp),
                     )
                 }
@@ -197,6 +216,7 @@ private fun PhotoCanvas(session: StudioSession, comparing: Boolean, modifier: Mo
                         contentDescription = "$description. $swipeHint"
                     },
                 )
+                if (!comparing) LookChangeLayer(session, look, Modifier.size(w, h))
                 val doc = session.document
                 val selectedID = session.selectedOverlayID
                 Canvas(

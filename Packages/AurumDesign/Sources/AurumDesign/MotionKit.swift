@@ -34,7 +34,7 @@ public struct AurumEntrance: ViewModifier {
                 let step = min(Double(index), 12) * 0.045
                 let animation = reduceMotion
                     ? Animation.easeOut(duration: 0.2)
-                    : Motion.atelier.delay(baseDelay + step)
+                    : Motion.settle.delay(baseDelay + step)
                 withAnimation(animation) { shown = true }
             }
     }

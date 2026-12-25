@@ -1,0 +1,115 @@
+import CoreImage
+import ImageIO
+import SwiftUI
+import AurumCore
+import AurumDesign
+import AurumRender
+
+/// The bundled photos the Salon and onboarding show looks on.
+enum SamplePhoto: String, CaseIterable, Sendable {
+    case yellowCar = "sample-yellow-car"
+    case openRoad = "sample-open-road"
+    case courtyard = "sample-courtyard"
+    case cove = "sample-cove"
+    case ridge = "sample-ridge"
+    case umbrellas = "sample-umbrellas"
+
+    /// Cycles through the photos, so neighbours in a row differ.
+    static func at(_ index: Int) -> SamplePhoto { allCases[index % allCases.count] }
+}
+
+extension LookCatalog {
+    /// Every look made to feel shot on film, in catalogue order.
+    var filmLooks: [LookRecipe] { looks.filter { $0.tags.contains("film") } }
+
+    /// The collection that holds the film looks.
+    var filmCollectionID: String? { filmLooks.first?.collection }
+}
+
+/// Renders looks over the bundled photos. It has an engine of its own, so a
+/// page of sample frames never queues ahead of the user's photo in the Studio.
+actor SampleGallery {
+    private let engine: RenderEngine
+    private var originals: [String: CGImage] = [:]
+
+    init(catalog: LookCatalog) {
+        engine = RenderEngine(catalog: catalog)
+    }
+
+    /// The photo wearing a look, or untouched when `lookID` is nil. Rendered once, then cached.
+    func image(_ sample: SamplePhoto, lookID: String?, maxPixelSize: Int) async -> CGImage? {
+        let key = "\(sample.rawValue)@\(maxPixelSize)"
+        guard let original = original(sample, key: key, maxPixelSize: maxPixelSize) else { return nil }
+        guard let lookID else { return original }
+        return await engine.thumbnail(lookID: lookID, assetID: key, proxy: CIImage(cgImage: original))
+    }
+
+    private func original(_ sample: SamplePhoto, key: String, maxPixelSize: Int) -> CGImage? {
+        if let cached = originals[key] { return cached }
+        guard let url = Bundle.main.url(forResource: sample.rawValue, withExtension: "jpg"),
+              let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
+        let options: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceThumbnailMaxPixelSize: maxPixelSize
+        ]
+        let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
+        originals[key] = image
+        return image
+    }
+}
+
+/// A sample photo wearing a look. It shows the look's colours at once and the
+/// picture develops over them when the render is ready.
+struct SampleFrame: View {
+    let gallery: SampleGallery
+    let sample: SamplePhoto
+    /// nil shows the photo untouched.
+    let look: LookRecipe?
+    var maxPixelSize = 480
+    @State private var image: CGImage?
+
+    var body: some View {
+        // The colour layer sets the size; the photo fills and is cropped to it.
+        LinearGradient(colors: swatch, startPoint: .topLeading, endPoint: .bottomTrailing)
+            .overlay {
+                if let image {
+                    Image(decorative: image, scale: 1).resizable().scaledToFill()
+                        .transition(.aurumDevelop)
+                }
+            }
+            .clipped()
+            .animation(Motion.settle, value: image == nil)
+            .task(id: "\(sample.rawValue)|\(look?.id ?? "")") {
+                image = await gallery.image(sample, lookID: look?.id, maxPixelSize: maxPixelSize)
+            }
+            .accessibilityHidden(true)
+    }
+
+    private var swatch: [Color] {
+        look?.swatch.map(Color.init(hex:)) ?? [AurumColor.surfaceRaised, AurumColor.surface]
+    }
+}
+
+/// A look in a Salon row: its name under a sample photo wearing it.
+struct SampleLookTile: View {
+    let gallery: SampleGallery
+    let sample: SamplePhoto
+    let look: LookRecipe
+    @State private var image: CGImage?
+
+    var body: some View {
+        LookThumbnail(
+            name: look.name,
+            image: image.map { Image(decorative: $0, scale: 1) },
+            swatch: look.swatch.map(Color.init(hex:)),
+            isSelected: false,
+            isPremium: look.tier == .member
+        )
+        .task(id: look.id) {
+            // UI tests time the whole import on a slow simulator; leave the swatches there.
+            guard Motion.loopsEnabled else { return }
+            image = await gallery.image(sample, lookID: look.id, maxPixelSize: 260)
+        }
+    }
+}

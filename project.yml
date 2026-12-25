@@ -33,6 +33,8 @@ targets:
         buildPhase: resources
       - path: Content
         buildPhase: resources
+        excludes:
+          - "**/*.md"
       - path: Brand/brand.json
         buildPhase: resources
     dependencies:

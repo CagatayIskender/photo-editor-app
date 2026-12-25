@@ -67,6 +67,7 @@
     <string name="s_background">Arka plan</string>
     <string name="s_background_colour">Arka plan rengi</string>
     <string name="s_balance_colour">Rengi dengele</string>
+    <string name="s_before_and_after">Önce ve sonra</string>
     <string name="s_begin">Başla</string>
     <string name="s_blacks">Siyahlar</string>
     <string name="s_blemishes">Lekeler</string>
@@ -178,6 +179,7 @@
     <string name="s_fade">Soldurma</string>
     <string name="s_features">Detaylar</string>
     <string name="s_fewer_panels">Daha az panel</string>
+    <string name="s_film">Film</string>
     <string name="s_finding_depth">Derinlik bulunuyor…</string>
     <string name="s_finishing_your_collage">Kolajın tamamlanıyor…</string>
     <string name="s_finishing_your_photo">Fotoğrafın tamamlanıyor…</string>
@@ -217,6 +219,7 @@
     <string name="s_glow">Parıltı</string>
     <string name="s_golden">Altın</string>
     <string name="s_grain">Gren</string>
+    <string name="s_grain_soft_light_and_the_colour_of_a_real_roll_t">Gren, yumuşak ışık ve gerçek filmin rengi. Denemek için bir kareye dokun.</string>
     <string name="s_grid">Izgara</string>
     <string name="s_handheld">Elde çekim</string>
     <string name="s_heart">Kalp</string>
@@ -312,6 +315,7 @@
     <string name="s_panel_lld_of_lld">Pano %1$d / %2$d</string>
     <string name="s_panels">Panolar</string>
     <string name="s_pause">Duraklat</string>
+    <string name="s_pause_the_reel">Makarayı durdur</string>
     <string name="s_pearl_string">İnci Dizisi</string>
     <string name="s_photo_lld">Fotoğraf %d</string>
     <string name="s_photo_lld_seconds">Fotoğraf %1$d, %2$s saniye</string>
@@ -327,6 +331,7 @@
     <string name="s_pick_up_to_three_we_ll_start_your_edits_from_the">En fazla üç tane seç. Düzenlemelerine bunlarla başlayacağız.</string>
     <string name="s_plain">Düz</string>
     <string name="s_play">Oynat</string>
+    <string name="s_play_the_reel">Makarayı oynat</string>
     <string name="s_playhead">Oynatma imleci</string>
     <string name="s_portrait">Portre</string>
     <string name="s_portrait_blur">Portre Bulanıklığı</string>
@@ -370,6 +375,7 @@
     <string name="s_right">Sağdan</string>
     <string name="s_rise">Yüksel</string>
     <string name="s_rotate_90_degrees">90 derece döndür</string>
+    <string name="s_shot_on_film">FİLMLE ÇEKİLMİŞ GİBİ</string>
     <string name="s_salon">Salon</string>
     <string name="s_saturation">Doygunluk</string>
     <string name="s_save">Kaydet</string>
@@ -454,6 +460,7 @@
     <string name="s_that_song_couldn_t_be_imported">Bu şarkı içe aktarılamadı.</string>
     <string name="s_the_camera_couldn_t_start">Kamera başlatılamadı.</string>
     <string name="s_the_export_didn_t_finish_please_try_again">Dışa aktarma tamamlanamadı. Lütfen tekrar dene.</string>
+    <string name="s_the_film_room">Film odası</string>
     <string name="s_the_first_clip_opens_the_video_so_it_has_no_tran">İlk klip videoyu açar, bu yüzden geçişi yoktur. Sonraki bir klibi seç.</string>
     <string name="s_the_photo_couldn_t_be_taken_please_try_again">Fotoğraf çekilemedi. Lütfen tekrar dene.</string>
     <string name="s_the_purchase_didn_t_go_through_you_haven_t_been">Satın alma tamamlanamadı. Hesabından ücret alınmadı.</string>
@@ -503,6 +510,7 @@
     <string name="s_warm_film_noir">Sıcak, film, noir…</string>
     <string name="s_warmth">Sıcaklık</string>
     <string name="s_wax_seal">Mühür</string>
+    <string name="s_wear_this_look">Bu görünümü dene</string>
     <string name="s_weekly">Haftalık</string>
     <string name="s_white_balance">Beyaz dengesi</string>
     <string name="s_whites">Beyazlar</string>

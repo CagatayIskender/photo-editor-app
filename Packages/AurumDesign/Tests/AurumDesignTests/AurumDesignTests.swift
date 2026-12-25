@@ -62,4 +62,30 @@ final class AurumDesignTests: XCTestCase {
             XCTAssertGreaterThanOrEqual(ratio, 4.5, hex)
         }
     }
+
+    func testIrisClosesFullyAndOpensPastTheScreen() {
+        let screen = CGRect(x: 0, y: 0, width: 393, height: 852)
+        let centre = CGPoint(x: screen.midX, y: screen.midY)
+        for corner in IrisGeometry.corners(in: screen, openness: 0) {
+            XCTAssertEqual(hypot(corner.x - centre.x, corner.y - centre.y), 0, accuracy: 0.001)
+        }
+        let opening = Path { $0.addLines(IrisGeometry.corners(in: screen, openness: 1)); $0.closeSubpath() }
+        for point in [CGPoint(x: 1, y: 1), CGPoint(x: 392, y: 1), CGPoint(x: 1, y: 851), CGPoint(x: 392, y: 851)] {
+            XCTAssertTrue(opening.contains(point), "The open iris still covers \(point)")
+        }
+    }
+
+    func testSweepStartsWholeAndEndsClear() {
+        let start = SweepMask.edges(progress: 0, softness: 0.16)
+        XCTAssertEqual(start.solid, 1, accuracy: 0.001)
+        let end = SweepMask.edges(progress: 1, softness: 0.16)
+        XCTAssertEqual(end.clear, 0, accuracy: 0.001)
+        let middle = SweepMask.edges(progress: 0.5, softness: 0.16)
+        XCTAssertLessThan(middle.solid, middle.clear)
+    }
+
+    func testSprocketHolesStayOnTheStrip() {
+        let strip = CGRect(x: 0, y: 0, width: 300, height: 16)
+        XCTAssertTrue(strip.insetBy(dx: -1, dy: 0).contains(SprocketHoles().path(in: strip).boundingRect))
+    }
 }

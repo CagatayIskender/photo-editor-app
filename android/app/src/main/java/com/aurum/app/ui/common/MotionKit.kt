@@ -1,5 +1,8 @@
 package com.aurum.app.ui.common
 
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.Animatable
@@ -58,7 +61,7 @@ import com.aurum.app.ui.theme.LocalReduceMotion
  * ([LocalReduceMotion]): movement is dropped and only fades (or nothing) remain.
  */
 object Motion {
-    const val entranceMillis = 520
+    const val entranceMillis = 1000
     const val staggerMillis = 45
     const val shimmerMillis = 2600
 }
@@ -66,12 +69,15 @@ object Motion {
 /** Fades and lifts the element in on first composition, staggered by [index]. Only fades with reduced motion. */
 fun Modifier.aurumEntrance(index: Int = 0, distance: Dp = 14.dp, delayMillis: Int = 0): Modifier = composed {
     val reduce = LocalReduceMotion.current
-    val progress = remember { Animatable(if (reduce) 1f else 0f) }
+    // Remembered across scrolling, so a section only makes its entrance once.
+    var arrived by rememberSaveable { mutableStateOf(false) }
+    val progress = remember { Animatable(if (reduce || arrived) 1f else 0f) }
     LaunchedEffect(Unit) {
-        if (!reduce) {
+        if (progress.value < 1f) {
+            arrived = true
             progress.animateTo(
                 1f,
-                tween(Motion.entranceMillis, delayMillis = delayMillis + (index.coerceAtMost(12) * Motion.staggerMillis)),
+                tween(Motion.entranceMillis, delayMillis = delayMillis + (index.coerceAtMost(12) * Motion.staggerMillis), easing = Curves.settle),
             )
         }
     }
@@ -86,7 +92,7 @@ fun Modifier.pressable(interaction: MutableInteractionSource, scale: Float = 0.9
     val pressed by interaction.collectIsPressedAsState()
     val reduce = LocalReduceMotion.current
     val target = if (pressed && !reduce) scale else 1f
-    val s by animateFloatAsState(target, spring(dampingRatio = 0.7f, stiffness = Spring.StiffnessMediumLow), label = "press")
+    val s by animateFloatAsState(target, spring(dampingRatio = 1f, stiffness = Spring.StiffnessMediumLow), label = "press")
     graphicsLayer { scaleX = s; scaleY = s; alpha = if (pressed && reduce) 0.8f else 1f }
 }
 
@@ -150,16 +156,16 @@ fun AmbientGlow(modifier: Modifier = Modifier, intensity: Float = 1f) {
 /** Rise and fade, for cards and panels. A plain fade with reduced motion. */
 @Composable
 fun aurumRiseIn(): EnterTransition =
-    if (LocalReduceMotion.current) fadeIn(tween(160)) else fadeIn(tween(280)) + slideInVertically(tween(320)) { it / 8 }
+    if (LocalReduceMotion.current) fadeIn(tween(160)) else fadeIn(tween(420, easing = Curves.glide)) + slideInVertically(tween(700, easing = Curves.settle)) { it / 6 }
 
 @Composable
 fun aurumRiseOut(): ExitTransition =
-    if (LocalReduceMotion.current) fadeOut(tween(120)) else fadeOut(tween(200)) + slideOutVertically(tween(240)) { it / 10 }
+    if (LocalReduceMotion.current) fadeOut(tween(120)) else fadeOut(tween(200)) + slideOutVertically(tween(320, easing = Curves.glide)) { it / 10 }
 
 /** Pop in, for badges, checkmarks and small confirmations. */
 @Composable
 fun aurumPopIn(): EnterTransition =
-    if (LocalReduceMotion.current) fadeIn(tween(120)) else fadeIn(tween(180)) + scaleIn(spring(dampingRatio = 0.6f), initialScale = 0.7f)
+    if (LocalReduceMotion.current) fadeIn(tween(120)) else fadeIn(tween(180)) + scaleIn(tween(520, easing = Curves.settle), initialScale = 0.6f)
 
 @Composable
 fun aurumPopOut(): ExitTransition =
@@ -168,11 +174,11 @@ fun aurumPopOut(): ExitTransition =
 /** Slides up from the bottom edge, for tool sheets and panels. */
 @Composable
 fun aurumSheetIn(): EnterTransition =
-    if (LocalReduceMotion.current) fadeIn(tween(140)) else slideInVertically(spring(dampingRatio = 0.86f, stiffness = Spring.StiffnessMediumLow)) { it } + fadeIn(tween(160))
+    if (LocalReduceMotion.current) fadeIn(tween(140)) else slideInVertically(tween(700, easing = Curves.settle)) { it } + fadeIn(tween(160))
 
 @Composable
 fun aurumSheetOut(): ExitTransition =
-    if (LocalReduceMotion.current) fadeOut(tween(120)) else slideOutVertically(tween(220)) { it } + fadeOut(tween(180))
+    if (LocalReduceMotion.current) fadeOut(tween(120)) else slideOutVertically(tween(360, easing = Curves.glide)) { it } + fadeOut(tween(180))
 
 /** A gold check that draws itself, for "Saved" and purchase confirmations. */
 @Composable
@@ -183,8 +189,8 @@ fun DrawnCheckmark(size: Dp = 56.dp, modifier: Modifier = Modifier) {
     val tick = remember { Animatable(if (reduce) 1f else 0f) }
     LaunchedEffect(Unit) {
         if (!reduce) {
-            ring.animateTo(1f, tween(420))
-            tick.animateTo(1f, tween(320))
+            ring.animateTo(1f, tween(520, easing = Curves.settle))
+            tick.animateTo(1f, tween(520, easing = Curves.settle))
         }
     }
     Canvas(modifier.size(size)) {

@@ -41,7 +41,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -51,7 +50,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.Image
 import com.aurum.app.ui.theme.AurumType
 import com.aurum.app.ui.theme.LocalPalette
 import com.aurum.app.ui.theme.LocalReduceMotion
@@ -60,8 +58,8 @@ import com.aurum.app.ui.theme.hex
 
 /** Animation spec that collapses to a jump when the system has animations turned off. */
 @Composable
-fun <T> motion(durationMillis: Int = 240): FiniteAnimationSpec<T> =
-    if (LocalReduceMotion.current) snap() else tween(durationMillis)
+fun <T> motion(durationMillis: Int = 420): FiniteAnimationSpec<T> =
+    if (LocalReduceMotion.current) snap() else tween(durationMillis, easing = Curves.glide)
 
 @Composable
 fun GoldButton(
@@ -154,7 +152,7 @@ fun IconAction(icon: ImageVector, label: String, onClick: () -> Unit, modifier: 
 }
 
 @Composable
-fun Chip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, fontFamilyStyle: androidx.compose.ui.text.TextStyle? = null) {
+fun Chip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, fontFamilyStyle: androidx.compose.ui.text.TextStyle? = null, icon: ImageVector? = null) {
     val p = LocalPalette.current
     val isSelected = selected
     val background by animateColorAsState(if (selected) p.accent else p.surfaceRaised, motion(), label = "chip")
@@ -169,7 +167,10 @@ fun Chip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifie
             .padding(horizontal = 14.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, style = fontFamilyStyle ?: AurumType.caption, color = foreground, maxLines = 1)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (icon != null) Icon(icon, contentDescription = null, tint = foreground, modifier = Modifier.size(14.dp))
+            Text(text, style = fontFamilyStyle ?: AurumType.caption, color = foreground, maxLines = 1)
+        }
     }
 }
 
@@ -194,6 +195,8 @@ fun LookThumbnail(
     modifier: Modifier = Modifier,
     size: Dp = 76.dp,
     favourite: Boolean = false,
+    /** The gap between the picture and its name. */
+    nameSpacing: Dp = 6.dp,
 ) {
     val p = LocalPalette.current
     val border by animateDpAsState(if (selected) 2.dp else 1.dp, motion(), label = "lookBorder")
@@ -208,7 +211,7 @@ fun LookThumbnail(
                 .border(border, borderColor, RoundedCornerShape(10.dp)),
         ) {
             if (image != null) {
-                Image(image, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.matchParentSize())
+                DevelopingImage(image, Modifier.matchParentSize())
             } else {
                 Box(Modifier.matchParentSize().background(Brush.linearGradient(swatch.map(::hex).let { if (it.size >= 2) it else listOf(it.firstOrNull() ?: p.surface, p.surfaceRaised) })))
             }
@@ -221,7 +224,7 @@ fun LookThumbnail(
                 Icon(AurumIcons.bookmarkFilled, null, tint = p.accent, modifier = Modifier.align(Alignment.TopStart).padding(4.dp).size(12.dp))
             }
         }
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(nameSpacing))
         Text(
             name,
             style = AurumType.caption,

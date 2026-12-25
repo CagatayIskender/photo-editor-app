@@ -50,6 +50,9 @@ object AurumIcons {
     val layers = icon("layers", "M12,4 L21,9 L12,14 L3,9 Z M3,14 L12,19 L21,14")
     val photo = icon("photo", "M4,5 H20 V19 H4 Z M4,16 L9,11 L13,15 L16,12 L20,16 M15,8.5 a1,1 0 1,0 0.01,0")
     val more = icon("more", "M6,12 h0.01 M12,12 h0.01 M18,12 h0.01")
+    val film = icon("film", "M4.5,5 H19.5 a1.5,1.5 0 0,1 1.5,1.5 V17.5 a1.5,1.5 0 0,1 -1.5,1.5 H4.5 a1.5,1.5 0 0,1 -1.5,-1.5 V6.5 a1.5,1.5 0 0,1 1.5,-1.5 Z M7,5 V19 M17,5 V19 M3,9.7 H7 M3,14.3 H7 M17,9.7 H21 M17,14.3 H21")
+    val play = icon("play", "M8,5 L19,12 L8,19 Z")
+    val pause = icon("pause", "M9,6 V18 M15,6 V18")
     /** The membership mark: a small three-point crown. */
     val crown = icon("crown", "M4,17 L5.5,8 L9.5,12 L12,6 L14.5,12 L18.5,8 L20,17 Z", filled = true)
 }

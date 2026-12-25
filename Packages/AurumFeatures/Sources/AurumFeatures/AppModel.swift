@@ -134,6 +134,9 @@ public final class AppModel: ObservableObject {
 
     public var catalog: LookCatalog { deps.catalog }
 
+    /// Looks rendered over the bundled photos, for the Salon and onboarding.
+    private(set) lazy var gallery = SampleGallery(catalog: deps.catalog)
+
     /// Called once at launch.
     public func start() async {
         deps.purchases.onEntitlementChange = { [weak self] entitlement in

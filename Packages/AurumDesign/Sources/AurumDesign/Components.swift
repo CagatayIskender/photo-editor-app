@@ -186,6 +186,17 @@ public struct AurumSlider: View {
                     .offset(x: thumbX - 12)
             }
             .frame(height: Size.touch)
+            .overlay(alignment: .topLeading) {
+                // The value rises out of the thumb while it is held.
+                Text(verbatim: "\(Int((value * 100).rounded()))")
+                    .font(AurumTextStyle.caption.font.monospacedDigit())
+                    .foregroundColor(AurumColor.textPrimary)
+                    .frame(width: 48)
+                    .opacity(isDragging ? 1 : 0)
+                    .offset(x: thumbX - 24, y: isDragging ? -14 : 2)
+                    .allowsHitTesting(false)
+            }
+            .animation(Motion.respectingReduceMotion(Motion.velvet), value: isDragging)
             .contentShape(Rectangle())
             .gesture(
                 DragGesture(minimumDistance: 0)
@@ -236,28 +247,31 @@ public struct LookThumbnail: View {
     let swatch: [Color]
     let isSelected: Bool
     let isPremium: Bool
+    let nameSpacing: CGFloat
 
-    public init(name: String, image: Image?, swatch: [Color], isSelected: Bool, isPremium: Bool) {
+    /// `nameSpacing` is the gap between the picture and its name.
+    public init(name: String, image: Image?, swatch: [Color], isSelected: Bool, isPremium: Bool, nameSpacing: CGFloat = 6) {
         self.name = name
         self.image = image
         self.swatch = swatch
         self.isSelected = isSelected
         self.isPremium = isPremium
+        self.nameSpacing = nameSpacing
     }
 
     public var body: some View {
-        VStack(spacing: 6) {
+        VStack(spacing: nameSpacing) {
             ZStack(alignment: .topTrailing) {
                 Group {
                     if let image {
                         image.resizable().scaledToFill()
-                            .transition(.opacity)
+                            .transition(.aurumDevelop)
                     } else {
                         LinearGradient(colors: swatch, startPoint: .topLeading, endPoint: .bottomTrailing)
                             .aurumShimmer(intensity: 0.12, duration: 1.6)
                     }
                 }
-                .animation(.easeOut(duration: 0.3), value: image == nil)
+                .animation(Motion.settle, value: image == nil)
                 .frame(width: 62, height: 78)
                 .clipShape(RoundedRectangle(cornerRadius: 12))
                 if isPremium { CrownBadge(size: 18).padding(5) }
