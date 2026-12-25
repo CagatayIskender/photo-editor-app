@@ -24,10 +24,24 @@ android {
     }
 
     buildTypes {
+        // Purchases are simulated except in release, so testers can try the paywall.
+        debug { buildConfigField("boolean", "SIMULATED_STORE", "true") }
         release {
+            buildConfigField("boolean", "SIMULATED_STORE", "false")
             isMinifyEnabled = true
             isShrinkResources = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+        }
+        // For trying the app on a phone: as smooth as release, signed with the
+        // debug key, and installed beside the store version.
+        create("preview") {
+            initWith(getByName("release"))
+            buildConfigField("boolean", "SIMULATED_STORE", "true")
+            isMinifyEnabled = false
+            applicationIdSuffix = ".preview"
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += "release"
+            ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
         }
     }
 

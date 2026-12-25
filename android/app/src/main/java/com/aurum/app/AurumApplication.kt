@@ -41,11 +41,11 @@ class AppContainer(context: Context) {
     val presets = PresetStore(app)
 
     /**
-     * Debug builds never talk to Google Play: purchases are simulated so the
+     * Debug and preview builds never talk to Google Play: purchases are simulated so the
      * paywall and export rules can be tried end to end.
      */
     val membership: MembershipStore =
-        if (BuildConfig.DEBUG) FakeMembershipStore(prefs) else PlayBillingMembershipStore(app, brand)
+        if (BuildConfig.SIMULATED_STORE) FakeMembershipStore(prefs) else PlayBillingMembershipStore(app, brand)
 
     /** Copy that can change without a release; bundled defaults, as on iOS. */
     val config = RemoteConfigValues()
