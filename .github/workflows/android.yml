@@ -1,16 +1,8 @@
 name: Android
 
-on:
-  pull_request:
-    paths:
-      - "android/**"
-      - "Looks/**"
-      - "Brand/**"
-      - "Content/**"
-      - "App/Localizable.xcstrings"
-      - ".github/workflows/android.yml"
-  push:
-    branches: [main]
+# Started by hand only (Actions > Run workflow): builds and tests run locally,
+# so pushes, pull requests and merges use no CI minutes.
+on: workflow_dispatch
 
 jobs:
   android:
