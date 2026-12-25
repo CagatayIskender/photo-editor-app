@@ -156,6 +156,7 @@
     <string name="s_drop_to_edit_in_the_studio">Stüdyo\'da düzenlemek için bırak</string>
     <string name="s_drops">Koleksiyon bırakımları</string>
     <string name="s_duet">Düet</string>
+    <string name="s_dust">Toz</string>
     <string name="s_editorial">Editoryal</string>
     <string name="s_edits_you_leave_unfinished_are_kept_here">Yarım bıraktığın düzenlemeler burada saklanır.</string>
     <string name="s_effect">Efekt</string>
@@ -221,6 +222,7 @@
     <string name="s_grain">Gren</string>
     <string name="s_grain_soft_light_and_the_colour_of_a_real_roll_t">Gren, yumuşak ışık ve gerçek filmin rengi. Denemek için bir kareye dokun.</string>
     <string name="s_grid">Izgara</string>
+    <string name="s_halation">Işık halesi</string>
     <string name="s_handheld">Elde çekim</string>
     <string name="s_heart">Kalp</string>
     <string name="s_highlights">Vurgular</string>

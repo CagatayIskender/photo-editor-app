@@ -15,15 +15,19 @@ class LookCatalogTest {
         "portra", "ektar", "velvia", "tri-x", "hp5", "cinestill", "hasselblad", "leica",
     )
 
-    @Test fun shippedCatalogHasOneHundredLooksInTenCollections() {
+    @Test fun shippedCatalogOpensWithTheFilmLooks() {
         val catalog = TestSupport.shippedCatalog()
-        assertEquals(100, catalog.looks.size)
         assertEquals(10, catalog.collections.size)
-        for (c in catalog.collections) assertEquals(c.id, 10, catalog.looks(c.id).size)
+        assertEquals("film-analog", catalog.collections.first().id)
+        for (c in catalog.collections) assertEquals(c.id, if (c.id == "film-analog") 24 else 10, catalog.looks(c.id).size)
+        for (look in catalog.looks) assertEquals(look.id, look.collection == "film-analog", look.params.film != null)
+        assertTrue(catalog.looks("film-analog").all { "film" in it.tags })
     }
 
-    @Test fun shippedCatalogHasThirtyFreeLooks() {
-        assertEquals(30, TestSupport.shippedCatalog().looks.count { it.tier == Tier.free })
+    @Test fun freeLooks() {
+        val catalog = TestSupport.shippedCatalog()
+        assertEquals(33, catalog.looks.count { it.tier == Tier.free })
+        assertEquals(Tier.free, catalog.looks("film-analog").first().tier)
     }
 
     @Test fun noNameUsesADeniedTerm() {

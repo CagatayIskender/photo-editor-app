@@ -35,12 +35,16 @@ public struct LookParameters: Codable, Equatable, Sendable {
     public var highlightsTint: [Double] = [1, 1, 1]
     /// Renders in black and white before toning.
     public var monochrome: Bool = false
+    /// A film stock. When set, the look renders through the film pipeline and
+    /// uses only exposure, warmth, tint, fade, grain, grainSize, vignette and
+    /// lightLeak from the values above.
+    public var film: FilmStock?
 
     public init() {}
 
     enum CodingKeys: String, CodingKey {
         case exposure, contrast, highlights, shadows, saturation, vibrance, warmth, tint
-        case fade, grain, grainSize, vignette, lightLeak, bloom, shadowsTint, highlightsTint, monochrome
+        case fade, grain, grainSize, vignette, lightLeak, bloom, shadowsTint, highlightsTint, monochrome, film
     }
 
     public init(from decoder: Decoder) throws {
@@ -65,6 +69,7 @@ public struct LookParameters: Codable, Equatable, Sendable {
         shadowsTint = try c.decodeIfPresent([Double].self, forKey: .shadowsTint) ?? [1, 1, 1]
         highlightsTint = try c.decodeIfPresent([Double].self, forKey: .highlightsTint) ?? [1, 1, 1]
         monochrome = try c.decodeIfPresent(Bool.self, forKey: .monochrome) ?? false
+        film = try c.decodeIfPresent(FilmStock.self, forKey: .film)
     }
 
     /// Applies the user's Refine overrides on top of the recipe.
@@ -75,6 +80,8 @@ public struct LookParameters: Codable, Equatable, Sendable {
         if let v = refine.vignette { p.vignette = (0.0...1.0).clamp(v) }
         if let v = refine.lightLeak { p.lightLeak = (0.0...1.0).clamp(v) }
         if let v = refine.tint { p.tint = (-1.0...1.0).clamp(v) }
+        if let v = refine.halation { p.film?.halation = (0.0...1.0).clamp(v) }
+        if let v = refine.dust { p.film?.dust = (0.0...1.0).clamp(v) }
         return p
     }
 }
@@ -86,13 +93,18 @@ public struct RefineOverrides: Codable, Equatable, Sendable {
     public var vignette: Double?
     public var lightLeak: Double?
     public var tint: Double?
+    /// Only film looks use these two.
+    public var halation: Double?
+    public var dust: Double?
 
-    public init(grain: Double? = nil, fade: Double? = nil, vignette: Double? = nil, lightLeak: Double? = nil, tint: Double? = nil) {
+    public init(grain: Double? = nil, fade: Double? = nil, vignette: Double? = nil, lightLeak: Double? = nil, tint: Double? = nil, halation: Double? = nil, dust: Double? = nil) {
         self.grain = grain
         self.fade = fade
         self.vignette = vignette
         self.lightLeak = lightLeak
         self.tint = tint
+        self.halation = halation
+        self.dust = dust
     }
 
     public var isEmpty: Bool { self == RefineOverrides() }

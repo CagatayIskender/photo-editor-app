@@ -58,68 +58,386 @@
       "lut": null,
       "name": "Linen",
       "params": {
-        "contrast": -0.06,
-        "fade": 0.16,
-        "grain": 0.28,
-        "highlightsTint": [
-          1.04,
-          1.0,
-          0.92
-        ],
-        "saturation": -0.08,
-        "shadowsTint": [
-          1.02,
-          1.0,
-          0.94
-        ],
-        "vignette": 0.12,
-        "warmth": 0.18
+        "exposure": 0.08,
+        "film": {
+          "black": [
+            0.011,
+            0.01,
+            0.012
+          ],
+          "contrast": [
+            1.2,
+            1.17,
+            1.13
+          ],
+          "couplers": [
+            1.02,
+            0.01,
+            -0.03,
+            0.0,
+            1.03,
+            -0.03,
+            -0.03,
+            -0.03,
+            1.06
+          ],
+          "density": 0.25,
+          "halation": 0.18,
+          "mid": [
+            1.06,
+            1.0,
+            0.95
+          ],
+          "softness": 0.25,
+          "white": [
+            0.95,
+            0.93,
+            0.87
+          ]
+        },
+        "grain": 0.26,
+        "grainSize": 1.0,
+        "vignette": 0.08,
+        "warmth": 0.08
       },
       "swatch": [
-        "#E9C9A0",
-        "#7A4E30"
+        "#EBD3B4",
+        "#6E5A48"
       ],
       "tags": [
         "film",
         "analog",
         "grain",
+        "portrait",
+        "soft",
         "warm",
+        "35mm",
+        "skin"
+      ],
+      "tier": "free"
+    },
+    {
+      "collection": "film-analog",
+      "id": "film-analog.night-bus",
+      "lut": null,
+      "name": "Night Bus",
+      "params": {
+        "exposure": 0.12,
+        "film": {
+          "black": [
+            0.005,
+            0.012,
+            0.018
+          ],
+          "contrast": [
+            1.3,
+            1.24,
+            1.16
+          ],
+          "couplers": [
+            1.12,
+            -0.06,
+            -0.06,
+            -0.03,
+            1.01,
+            0.02,
+            -0.06,
+            -0.06,
+            1.12
+          ],
+          "density": 0.35,
+          "halation": 0.85,
+          "halationSize": 1.3,
+          "mid": [
+            0.92,
+            1.02,
+            1.08
+          ],
+          "softness": 0.3,
+          "white": [
+            0.97,
+            0.93,
+            0.84
+          ]
+        },
+        "grain": 0.4,
+        "grainSize": 1.15,
+        "vignette": 0.14,
+        "warmth": -0.28
+      },
+      "swatch": [
+        "#E0693A",
+        "#123A46"
+      ],
+      "tags": [
+        "film",
+        "analog",
+        "grain",
+        "night",
+        "tungsten",
+        "halation",
+        "cinema",
+        "neon",
+        "cool"
+      ],
+      "tier": "free"
+    },
+    {
+      "collection": "film-analog",
+      "id": "film-analog.flash-run",
+      "lut": null,
+      "name": "Flash & Run",
+      "params": {
+        "exposure": 0.14,
+        "film": {
+          "black": [
+            0.006,
+            0.012,
+            0.01
+          ],
+          "contrast": [
+            1.55,
+            1.5,
+            1.38
+          ],
+          "couplers": [
+            1.11,
+            -0.03,
+            -0.08,
+            -0.08,
+            1.16,
+            -0.08,
+            -0.08,
+            -0.08,
+            1.16
+          ],
+          "density": 0.3,
+          "dust": 0.1,
+          "halation": 0.35,
+          "halationSize": 1.2,
+          "mid": [
+            1.03,
+            1.02,
+            0.9
+          ],
+          "softness": 0.55,
+          "white": [
+            0.97,
+            0.95,
+            0.86
+          ]
+        },
+        "grain": 0.52,
+        "grainSize": 1.4,
+        "vignette": 0.5,
+        "warmth": 0.1
+      },
+      "swatch": [
+        "#F2D9A8",
+        "#2C3A2E"
+      ],
+      "tags": [
+        "film",
+        "analog",
+        "grain",
+        "disposable",
+        "flash",
+        "party",
+        "snapshot",
+        "90s",
         "35mm"
       ],
       "tier": "free"
     },
     {
       "collection": "film-analog",
-      "id": "film-analog.matinee",
+      "id": "film-analog.sunday-roll",
       "lut": null,
-      "name": "Matinee",
+      "name": "Sunday Roll",
       "params": {
-        "contrast": -0.06,
-        "fade": 0.2,
-        "grain": 0.28,
-        "highlightsTint": [
-          1.04,
-          1.0,
-          0.92
-        ],
-        "saturation": -0.08,
-        "shadowsTint": [
-          1.02,
-          1.0,
-          0.94
-        ],
+        "exposure": 0.06,
+        "film": {
+          "black": [
+            0.012,
+            0.008,
+            0.008
+          ],
+          "contrast": [
+            1.34,
+            1.28,
+            1.24
+          ],
+          "couplers": [
+            1.13,
+            -0.04,
+            -0.09,
+            -0.04,
+            1.13,
+            -0.09,
+            -0.09,
+            -0.09,
+            1.18
+          ],
+          "density": 0.4,
+          "halation": 0.45,
+          "mid": [
+            1.1,
+            1.0,
+            0.84
+          ],
+          "softness": 0.3,
+          "white": [
+            0.97,
+            0.93,
+            0.8
+          ]
+        },
+        "grain": 0.34,
+        "grainSize": 1.15,
         "vignette": 0.12,
-        "warmth": 0.26
+        "warmth": 0.22
       },
       "swatch": [
-        "#E9C9A0",
-        "#7A4E30"
+        "#F0B968",
+        "#6A4326"
       ],
       "tags": [
         "film",
         "analog",
         "grain",
+        "golden",
         "warm",
+        "summer",
+        "family",
+        "35mm"
+      ],
+      "tier": "free"
+    },
+    {
+      "collection": "film-analog",
+      "id": "film-analog.slide-night",
+      "lut": null,
+      "name": "Slide Night",
+      "params": {
+        "exposure": 0.0,
+        "film": {
+          "black": [
+            0.001,
+            0.001,
+            0.003
+          ],
+          "contrast": [
+            1.72,
+            1.7,
+            1.66
+          ],
+          "couplers": [
+            1.3,
+            -0.15,
+            -0.15,
+            -0.15,
+            1.27,
+            -0.12,
+            -0.15,
+            -0.15,
+            1.3
+          ],
+          "density": 0.75,
+          "halation": 0.1,
+          "mid": [
+            0.92,
+            0.88,
+            0.9
+          ],
+          "softness": 0.1,
+          "white": [
+            0.95,
+            0.95,
+            0.94
+          ]
+        },
+        "grain": 0.14,
+        "grainSize": 0.8,
+        "vignette": 0.16,
+        "warmth": 0.04
+      },
+      "swatch": [
+        "#D9482E",
+        "#0F2A5C"
+      ],
+      "tags": [
+        "film",
+        "analog",
+        "grain",
+        "slide",
+        "vivid",
+        "travel",
+        "landscape",
+        "rich"
+      ],
+      "tier": "member"
+    },
+    {
+      "collection": "film-analog",
+      "id": "film-analog.corner-store",
+      "lut": null,
+      "name": "Corner Store",
+      "params": {
+        "exposure": 0.04,
+        "film": {
+          "black": [
+            0.006,
+            0.013,
+            0.013
+          ],
+          "contrast": [
+            1.36,
+            1.3,
+            1.22
+          ],
+          "couplers": [
+            1.12,
+            -0.06,
+            -0.06,
+            -0.06,
+            1.08,
+            -0.02,
+            -0.06,
+            0.04,
+            1.02
+          ],
+          "density": 0.35,
+          "halation": 0.3,
+          "mid": [
+            0.95,
+            1.04,
+            0.95
+          ],
+          "softness": 0.3,
+          "white": [
+            0.94,
+            0.95,
+            0.86
+          ]
+        },
+        "grain": 0.42,
+        "grainSize": 1.2,
+        "tint": -0.14,
+        "vignette": 0.12,
+        "warmth": -0.04
+      },
+      "swatch": [
+        "#BFD0A0",
+        "#2F4A44"
+      ],
+      "tags": [
+        "film",
+        "analog",
+        "grain",
+        "green",
+        "cool",
+        "street",
+        "everyday",
         "35mm"
       ],
       "tier": "free"
@@ -130,35 +448,316 @@
       "lut": null,
       "name": "Contact Sheet",
       "params": {
-        "contrast": 0.02,
-        "fade": 0.16,
-        "grain": 0.28,
-        "highlightsTint": [
-          1.04,
-          1.0,
-          0.92
-        ],
-        "saturation": -0.14,
-        "shadowsTint": [
-          1.02,
-          1.0,
-          0.94
-        ],
-        "vignette": 0.12,
-        "warmth": 0.18
+        "film": {
+          "black": [
+            0.004,
+            0.004,
+            0.004
+          ],
+          "contrast": [
+            1.52,
+            1.52,
+            1.52
+          ],
+          "grainChroma": 0.0,
+          "halation": 0.2,
+          "mid": [
+            1.0,
+            0.99,
+            0.97
+          ],
+          "mono": [
+            0.34,
+            0.46,
+            0.2
+          ],
+          "softness": 0.15,
+          "white": [
+            0.94,
+            0.93,
+            0.9
+          ]
+        },
+        "grain": 0.5,
+        "grainSize": 1.2,
+        "vignette": 0.14
       },
       "swatch": [
-        "#E9C9A0",
-        "#7A4E30"
+        "#E9E6E0",
+        "#1D1D1E"
       ],
       "tags": [
         "film",
         "analog",
         "grain",
-        "warm",
+        "black and white",
+        "bw",
+        "monochrome",
+        "reportage",
+        "classic",
         "35mm"
       ],
       "tier": "free"
+    },
+    {
+      "collection": "film-analog",
+      "id": "film-analog.matinee",
+      "lut": null,
+      "name": "Matinee",
+      "params": {
+        "film": {
+          "black": [
+            0.002,
+            0.006,
+            0.01
+          ],
+          "contrast": [
+            1.52,
+            1.44,
+            1.34
+          ],
+          "couplers": [
+            1.14,
+            -0.07,
+            -0.07,
+            -0.01,
+            0.96,
+            0.05,
+            -0.07,
+            -0.07,
+            1.14
+          ],
+          "density": 0.6,
+          "halation": 0.35,
+          "mid": [
+            0.94,
+            0.92,
+            0.92
+          ],
+          "softness": 0.25,
+          "white": [
+            0.96,
+            0.92,
+            0.82
+          ]
+        },
+        "grain": 0.24,
+        "grainSize": 0.95,
+        "vignette": 0.2,
+        "warmth": 0.06
+      },
+      "swatch": [
+        "#E3A66C",
+        "#143038"
+      ],
+      "tags": [
+        "film",
+        "analog",
+        "grain",
+        "cinema",
+        "print",
+        "teal",
+        "movie",
+        "rich"
+      ],
+      "tier": "member"
+    },
+    {
+      "collection": "film-analog",
+      "id": "film-analog.peel-apart",
+      "lut": null,
+      "name": "Peel Apart",
+      "params": {
+        "exposure": 0.12,
+        "fade": 0.1,
+        "film": {
+          "black": [
+            0.012,
+            0.019,
+            0.022
+          ],
+          "contrast": [
+            1.22,
+            1.3,
+            1.16
+          ],
+          "couplers": [
+            0.9,
+            0.05,
+            0.05,
+            0.05,
+            0.9,
+            0.05,
+            0.05,
+            0.11,
+            0.84
+          ],
+          "density": 0.3,
+          "dust": 0.06,
+          "grainChroma": 0.2,
+          "halation": 0.12,
+          "mid": [
+            1.0,
+            1.04,
+            0.98
+          ],
+          "softness": 0.75,
+          "white": [
+            0.92,
+            0.9,
+            0.78
+          ]
+        },
+        "grain": 0.16,
+        "grainSize": 1.6,
+        "vignette": 0.28,
+        "warmth": 0.06
+      },
+      "swatch": [
+        "#E8D6B8",
+        "#4C6A68"
+      ],
+      "tags": [
+        "film",
+        "analog",
+        "grain",
+        "instant",
+        "pastel",
+        "soft",
+        "faded",
+        "square"
+      ],
+      "tier": "member"
+    },
+    {
+      "collection": "film-analog",
+      "id": "film-analog.seaside-roll",
+      "lut": null,
+      "name": "Seaside Roll",
+      "params": {
+        "exposure": 0.2,
+        "film": {
+          "black": [
+            0.012,
+            0.016,
+            0.02
+          ],
+          "contrast": [
+            1.16,
+            1.13,
+            1.12
+          ],
+          "couplers": [
+            1.1,
+            -0.05,
+            -0.05,
+            -0.05,
+            0.96,
+            0.09,
+            -0.05,
+            0.03,
+            1.02
+          ],
+          "density": 0.18,
+          "halation": 0.15,
+          "mid": [
+            1.02,
+            1.08,
+            1.12
+          ],
+          "softness": 0.25,
+          "white": [
+            0.96,
+            0.96,
+            0.94
+          ]
+        },
+        "grain": 0.24,
+        "grainSize": 1.0,
+        "vignette": 0.04,
+        "warmth": -0.06
+      },
+      "swatch": [
+        "#BFE0DE",
+        "#4F7F92"
+      ],
+      "tags": [
+        "film",
+        "analog",
+        "grain",
+        "pastel",
+        "airy",
+        "blue",
+        "summer",
+        "sea"
+      ],
+      "tier": "member"
+    },
+    {
+      "collection": "film-analog",
+      "id": "film-analog.gas-station",
+      "lut": null,
+      "name": "Gas Station",
+      "params": {
+        "exposure": 0.16,
+        "film": {
+          "black": [
+            0.005,
+            0.016,
+            0.012
+          ],
+          "contrast": [
+            1.6,
+            1.48,
+            1.4
+          ],
+          "couplers": [
+            1.18,
+            -0.09,
+            -0.09,
+            -0.09,
+            1.18,
+            -0.09,
+            -0.09,
+            0.01,
+            1.08
+          ],
+          "density": 0.35,
+          "halation": 0.75,
+          "halationSize": 1.2,
+          "mid": [
+            0.92,
+            1.04,
+            0.92
+          ],
+          "softness": 0.35,
+          "white": [
+            0.97,
+            0.95,
+            0.82
+          ]
+        },
+        "grain": 0.62,
+        "grainSize": 1.35,
+        "tint": -0.12,
+        "vignette": 0.22,
+        "warmth": -0.1
+      },
+      "swatch": [
+        "#D8563C",
+        "#16382C"
+      ],
+      "tags": [
+        "film",
+        "analog",
+        "grain",
+        "night",
+        "green",
+        "neon",
+        "pushed",
+        "city"
+      ],
+      "tier": "member"
     },
     {
       "collection": "film-analog",
@@ -166,108 +765,57 @@
       "lut": null,
       "name": "Darkroom",
       "params": {
-        "contrast": -0.06,
-        "exposure": -0.06,
-        "fade": 0.16,
-        "grain": 0.28,
-        "highlightsTint": [
-          1.04,
-          1.0,
-          0.92
-        ],
-        "saturation": -0.08,
-        "shadowsTint": [
-          1.02,
-          1.0,
-          0.94
-        ],
-        "vignette": 0.2,
-        "warmth": 0.18
+        "exposure": -0.04,
+        "film": {
+          "black": [
+            0.001,
+            0.001,
+            0.001
+          ],
+          "contrast": [
+            2.0,
+            2.0,
+            2.0
+          ],
+          "dust": 0.08,
+          "grainChroma": 0.0,
+          "halation": 0.3,
+          "halationSize": 1.3,
+          "mid": [
+            0.92,
+            0.92,
+            0.92
+          ],
+          "mono": [
+            0.42,
+            0.42,
+            0.16
+          ],
+          "softness": 0.3,
+          "white": [
+            0.95,
+            0.95,
+            0.94
+          ]
+        },
+        "grain": 0.85,
+        "grainSize": 1.6,
+        "vignette": 0.34
       },
       "swatch": [
-        "#E9C9A0",
-        "#7A4E30"
+        "#D6D4D0",
+        "#0C0C0D"
       ],
       "tags": [
         "film",
         "analog",
         "grain",
-        "warm",
-        "35mm"
-      ],
-      "tier": "member"
-    },
-    {
-      "collection": "film-analog",
-      "id": "film-analog.sunday-roll",
-      "lut": null,
-      "name": "Sunday Roll",
-      "params": {
-        "contrast": -0.06,
-        "fade": 0.16,
-        "grain": 0.28,
-        "highlightsTint": [
-          1.04,
-          1.0,
-          0.92
-        ],
-        "saturation": -0.08,
-        "shadowsTint": [
-          1.02,
-          1.0,
-          0.94
-        ],
-        "tint": -0.04,
-        "vignette": 0.12,
-        "warmth": 0.08
-      },
-      "swatch": [
-        "#E9C9A0",
-        "#7A4E30"
-      ],
-      "tags": [
-        "film",
-        "analog",
-        "grain",
-        "warm",
-        "35mm"
-      ],
-      "tier": "member"
-    },
-    {
-      "collection": "film-analog",
-      "id": "film-analog.postcard",
-      "lut": null,
-      "name": "Postcard",
-      "params": {
-        "contrast": -0.06,
-        "fade": 0.16,
-        "grain": 0.28,
-        "highlightsTint": [
-          1.04,
-          1.0,
-          0.92
-        ],
-        "saturation": 0.02,
-        "shadowsTint": [
-          1.02,
-          1.0,
-          0.94
-        ],
-        "vibrance": 0.08,
-        "vignette": 0.12,
-        "warmth": 0.18
-      },
-      "swatch": [
-        "#E9C9A0",
-        "#7A4E30"
-      ],
-      "tags": [
-        "film",
-        "analog",
-        "grain",
-        "warm",
-        "35mm"
+        "black and white",
+        "bw",
+        "monochrome",
+        "pushed",
+        "gritty",
+        "dark"
       ],
       "tier": "member"
     },
@@ -277,69 +825,124 @@
       "lut": null,
       "name": "Half Frame",
       "params": {
-        "contrast": -0.14,
-        "fade": 0.26,
-        "grain": 0.28,
-        "highlightsTint": [
-          1.04,
-          1.0,
-          0.92
-        ],
-        "saturation": -0.08,
-        "shadowsTint": [
-          1.02,
-          1.0,
-          0.94
-        ],
-        "vignette": 0.12,
-        "warmth": 0.18
+        "exposure": 0.04,
+        "film": {
+          "black": [
+            0.012,
+            0.01,
+            0.014
+          ],
+          "contrast": [
+            1.38,
+            1.32,
+            1.24
+          ],
+          "couplers": [
+            1.03,
+            0.01,
+            -0.04,
+            -0.04,
+            1.08,
+            -0.04,
+            -0.04,
+            -0.04,
+            1.08
+          ],
+          "density": 0.35,
+          "dust": 0.12,
+          "halation": 0.45,
+          "halationSize": 1.6,
+          "mid": [
+            1.05,
+            0.99,
+            0.92
+          ],
+          "softness": 0.7,
+          "white": [
+            0.95,
+            0.92,
+            0.83
+          ]
+        },
+        "grain": 0.7,
+        "grainSize": 1.8,
+        "vignette": 0.18,
+        "warmth": 0.1
       },
       "swatch": [
-        "#E9C9A0",
-        "#7A4E30"
+        "#D8B07E",
+        "#4B3A34"
       ],
       "tags": [
         "film",
         "analog",
         "grain",
+        "street",
         "warm",
-        "35mm"
+        "small format"
       ],
       "tier": "member"
     },
     {
       "collection": "film-analog",
-      "id": "film-analog.keepsake",
+      "id": "film-analog.postcard",
       "lut": null,
-      "name": "Keepsake",
+      "name": "Postcard",
       "params": {
-        "contrast": -0.06,
-        "fade": 0.16,
-        "grain": 0.4,
-        "highlightsTint": [
-          1.04,
-          1.0,
-          0.92
-        ],
-        "lightLeak": 0.12,
-        "saturation": -0.08,
-        "shadowsTint": [
-          1.02,
-          1.0,
-          0.94
-        ],
-        "vignette": 0.12,
-        "warmth": 0.18
+        "exposure": 0.04,
+        "film": {
+          "black": [
+            0.004,
+            0.004,
+            0.006
+          ],
+          "contrast": [
+            1.44,
+            1.4,
+            1.36
+          ],
+          "couplers": [
+            1.32,
+            -0.16,
+            -0.16,
+            -0.13,
+            1.22,
+            -0.09,
+            -0.16,
+            -0.16,
+            1.32
+          ],
+          "density": 0.55,
+          "halation": 0.15,
+          "mid": [
+            1.03,
+            0.98,
+            0.98
+          ],
+          "softness": 0.15,
+          "white": [
+            0.96,
+            0.95,
+            0.91
+          ]
+        },
+        "grain": 0.18,
+        "grainSize": 0.85,
+        "vignette": 0.1,
+        "warmth": 0.06
       },
       "swatch": [
-        "#E9C9A0",
-        "#7A4E30"
+        "#E8A24A",
+        "#1F5A8A"
       ],
       "tags": [
         "film",
         "analog",
         "grain",
-        "warm",
+        "vivid",
+        "landscape",
+        "travel",
+        "blue sky",
         "35mm"
       ],
       "tier": "member"
@@ -350,35 +953,324 @@
       "lut": null,
       "name": "Amber Leader",
       "params": {
-        "bloom": 0.14,
-        "contrast": -0.06,
-        "exposure": 0.04,
-        "fade": 0.16,
-        "grain": 0.28,
-        "highlightsTint": [
-          1.04,
-          1.0,
-          0.92
-        ],
-        "saturation": -0.08,
-        "shadowsTint": [
-          1.02,
-          1.0,
-          0.94
-        ],
-        "vignette": 0.12,
+        "exposure": 0.06,
+        "film": {
+          "black": [
+            0.016,
+            0.01,
+            0.01
+          ],
+          "contrast": [
+            1.28,
+            1.22,
+            1.18
+          ],
+          "couplers": [
+            1.12,
+            -0.06,
+            -0.06,
+            -0.02,
+            1.08,
+            -0.06,
+            -0.06,
+            -0.06,
+            1.12
+          ],
+          "density": 0.3,
+          "dust": 0.1,
+          "halation": 0.4,
+          "leakStyle": 0,
+          "mid": [
+            1.08,
+            0.99,
+            0.86
+          ],
+          "softness": 0.35,
+          "white": [
+            0.97,
+            0.93,
+            0.82
+          ]
+        },
+        "grain": 0.36,
+        "grainSize": 1.2,
+        "lightLeak": 0.75,
+        "vignette": 0.1,
         "warmth": 0.18
       },
       "swatch": [
-        "#E9C9A0",
-        "#7A4E30"
+        "#F29A3E",
+        "#7A2E18"
       ],
       "tags": [
         "film",
         "analog",
         "grain",
+        "light leak",
         "warm",
-        "35mm"
+        "golden",
+        "sunlit",
+        "first frame"
+      ],
+      "tier": "member"
+    },
+    {
+      "collection": "film-analog",
+      "id": "film-analog.silver-kept",
+      "lut": null,
+      "name": "Silver Kept",
+      "params": {
+        "film": {
+          "black": [
+            0.002,
+            0.003,
+            0.005
+          ],
+          "contrast": [
+            1.78,
+            1.74,
+            1.68
+          ],
+          "couplers": [
+            0.54,
+            0.23,
+            0.23,
+            0.23,
+            0.54,
+            0.23,
+            0.23,
+            0.23,
+            0.54
+          ],
+          "density": 0.2,
+          "grainChroma": 0.1,
+          "halation": 0.2,
+          "mid": [
+            0.92,
+            0.94,
+            0.92
+          ],
+          "softness": 0.15,
+          "white": [
+            0.95,
+            0.95,
+            0.9
+          ]
+        },
+        "grain": 0.48,
+        "grainSize": 1.15,
+        "vignette": 0.24,
+        "warmth": -0.02
+      },
+      "swatch": [
+        "#B9B6A8",
+        "#1B2224"
+      ],
+      "tags": [
+        "film",
+        "analog",
+        "grain",
+        "cinema",
+        "desaturated",
+        "gritty",
+        "cold",
+        "war film"
+      ],
+      "tier": "member"
+    },
+    {
+      "collection": "film-analog",
+      "id": "film-analog.keepsake",
+      "lut": null,
+      "name": "Keepsake",
+      "params": {
+        "exposure": 0.06,
+        "fade": 0.22,
+        "film": {
+          "black": [
+            0.022,
+            0.011,
+            0.013
+          ],
+          "contrast": [
+            1.12,
+            1.18,
+            1.14
+          ],
+          "couplers": [
+            0.92,
+            0.04,
+            0.04,
+            0.08,
+            0.88,
+            0.04,
+            0.04,
+            0.04,
+            0.92
+          ],
+          "density": 0.25,
+          "dust": 0.22,
+          "halation": 0.25,
+          "mid": [
+            1.14,
+            0.94,
+            0.88
+          ],
+          "softness": 0.5,
+          "white": [
+            0.96,
+            0.88,
+            0.74
+          ]
+        },
+        "grain": 0.32,
+        "grainSize": 1.3,
+        "tint": 0.1,
+        "vignette": 0.14,
+        "warmth": 0.14
+      },
+      "swatch": [
+        "#E2A88E",
+        "#6B4450"
+      ],
+      "tags": [
+        "film",
+        "analog",
+        "grain",
+        "faded",
+        "70s",
+        "vintage",
+        "magenta",
+        "album"
+      ],
+      "tier": "member"
+    },
+    {
+      "collection": "film-analog",
+      "id": "film-analog.home-reel",
+      "lut": null,
+      "name": "Home Reel",
+      "params": {
+        "exposure": 0.02,
+        "film": {
+          "black": [
+            0.01,
+            0.006,
+            0.005
+          ],
+          "contrast": [
+            1.48,
+            1.4,
+            1.36
+          ],
+          "couplers": [
+            1.2,
+            -0.1,
+            -0.1,
+            -0.05,
+            1.05,
+            0.0,
+            -0.1,
+            -0.1,
+            1.2
+          ],
+          "density": 0.45,
+          "dust": 0.45,
+          "halation": 0.6,
+          "halationSize": 2.0,
+          "mid": [
+            1.08,
+            0.98,
+            0.84
+          ],
+          "softness": 1.0,
+          "white": [
+            0.97,
+            0.92,
+            0.76
+          ]
+        },
+        "grain": 0.62,
+        "grainSize": 1.8,
+        "vignette": 0.55,
+        "warmth": 0.16
+      },
+      "swatch": [
+        "#E8B272",
+        "#53342A"
+      ],
+      "tags": [
+        "film",
+        "analog",
+        "grain",
+        "cinema",
+        "small format",
+        "80s",
+        "family",
+        "projector"
+      ],
+      "tier": "member"
+    },
+    {
+      "collection": "film-analog",
+      "id": "film-analog.cross-street",
+      "lut": null,
+      "name": "Cross Street",
+      "params": {
+        "exposure": 0.06,
+        "film": {
+          "black": [
+            0.001,
+            0.004,
+            0.022
+          ],
+          "contrast": [
+            1.85,
+            1.62,
+            1.14
+          ],
+          "couplers": [
+            1.16,
+            -0.05,
+            -0.11,
+            -0.11,
+            1.22,
+            -0.11,
+            -0.11,
+            -0.11,
+            1.22
+          ],
+          "density": 0.3,
+          "halation": 0.2,
+          "mid": [
+            0.98,
+            1.12,
+            0.86
+          ],
+          "softness": 0.2,
+          "white": [
+            0.98,
+            0.97,
+            0.68
+          ]
+        },
+        "grain": 0.38,
+        "grainSize": 1.1,
+        "vignette": 0.26
+      },
+      "swatch": [
+        "#D9D86A",
+        "#1C2F5E"
+      ],
+      "tags": [
+        "film",
+        "analog",
+        "grain",
+        "cross process",
+        "green",
+        "yellow",
+        "experimental",
+        "fashion"
       ],
       "tier": "member"
     },
@@ -388,35 +1280,322 @@
       "lut": null,
       "name": "Box Camera",
       "params": {
-        "contrast": 0.06,
-        "fade": 0.16,
-        "grain": 0.28,
-        "highlights": -0.1,
-        "highlightsTint": [
-          1.04,
-          1.0,
-          0.92
-        ],
-        "saturation": -0.08,
-        "shadows": 0.06,
-        "shadowsTint": [
-          1.02,
-          1.0,
-          0.94
-        ],
-        "vignette": 0.12,
-        "warmth": 0.18
+        "exposure": 0.1,
+        "film": {
+          "black": [
+            0.004,
+            0.009,
+            0.016
+          ],
+          "contrast": [
+            1.52,
+            1.44,
+            1.26
+          ],
+          "couplers": [
+            1.24,
+            -0.12,
+            -0.12,
+            -0.12,
+            1.16,
+            -0.04,
+            -0.12,
+            -0.12,
+            1.24
+          ],
+          "density": 0.35,
+          "dust": 0.18,
+          "halation": 0.35,
+          "halationSize": 1.4,
+          "leakStyle": 1,
+          "mid": [
+            1.02,
+            1.04,
+            0.9
+          ],
+          "softness": 0.95,
+          "white": [
+            0.96,
+            0.95,
+            0.82
+          ]
+        },
+        "grain": 0.44,
+        "grainSize": 1.3,
+        "lightLeak": 0.3,
+        "vignette": 0.85,
+        "warmth": 0.08
       },
       "swatch": [
-        "#E9C9A0",
-        "#7A4E30"
+        "#E6C15C",
+        "#2A3F4A"
       ],
       "tags": [
         "film",
         "analog",
         "grain",
-        "warm",
+        "toy camera",
+        "light leak",
+        "dreamy",
+        "square",
+        "plastic lens"
+      ],
+      "tier": "member"
+    },
+    {
+      "collection": "film-analog",
+      "id": "film-analog.snowmelt",
+      "lut": null,
+      "name": "Snowmelt",
+      "params": {
+        "exposure": 0.1,
+        "film": {
+          "black": [
+            0.007,
+            0.011,
+            0.02
+          ],
+          "contrast": [
+            1.26,
+            1.22,
+            1.16
+          ],
+          "couplers": [
+            0.92,
+            0.04,
+            0.04,
+            0.04,
+            0.87,
+            0.09,
+            0.04,
+            0.04,
+            0.92
+          ],
+          "density": 0.25,
+          "halation": 0.15,
+          "mid": [
+            0.95,
+            1.0,
+            1.08
+          ],
+          "softness": 0.25,
+          "white": [
+            0.93,
+            0.95,
+            0.96
+          ]
+        },
+        "grain": 0.3,
+        "grainSize": 1.05,
+        "vignette": 0.1,
+        "warmth": -0.16
+      },
+      "swatch": [
+        "#CFDCE6",
+        "#33465A"
+      ],
+      "tags": [
+        "film",
+        "analog",
+        "grain",
+        "cold",
+        "winter",
+        "blue",
+        "quiet",
         "35mm"
+      ],
+      "tier": "member"
+    },
+    {
+      "collection": "film-analog",
+      "id": "film-analog.plate-glass",
+      "lut": null,
+      "name": "Plate Glass",
+      "params": {
+        "exposure": 0.1,
+        "fade": 0.06,
+        "film": {
+          "black": [
+            0.014,
+            0.009,
+            0.006
+          ],
+          "contrast": [
+            1.42,
+            1.44,
+            1.48
+          ],
+          "dust": 0.35,
+          "grainChroma": 0.0,
+          "halation": 0.15,
+          "mid": [
+            1.08,
+            0.98,
+            0.84
+          ],
+          "mono": [
+            0.06,
+            0.4,
+            0.54
+          ],
+          "softness": 0.6,
+          "white": [
+            0.93,
+            0.87,
+            0.74
+          ]
+        },
+        "grain": 0.22,
+        "grainSize": 0.9,
+        "vignette": 0.6
+      },
+      "swatch": [
+        "#DCCDB4",
+        "#2B2119"
+      ],
+      "tags": [
+        "film",
+        "analog",
+        "grain",
+        "black and white",
+        "bw",
+        "monochrome",
+        "antique",
+        "portrait",
+        "sepia"
+      ],
+      "tier": "member"
+    },
+    {
+      "collection": "film-analog",
+      "id": "film-analog.past-date",
+      "lut": null,
+      "name": "Past Date",
+      "params": {
+        "exposure": 0.04,
+        "fade": 0.14,
+        "film": {
+          "black": [
+            0.02,
+            0.01,
+            0.028
+          ],
+          "contrast": [
+            1.2,
+            1.36,
+            1.1
+          ],
+          "couplers": [
+            0.94,
+            0.03,
+            0.03,
+            0.03,
+            0.94,
+            0.03,
+            0.03,
+            0.11,
+            0.86
+          ],
+          "density": 0.2,
+          "dust": 0.25,
+          "grainChroma": 0.7,
+          "halation": 0.25,
+          "leakStyle": 3,
+          "mid": [
+            1.1,
+            0.92,
+            1.06
+          ],
+          "softness": 0.45,
+          "white": [
+            0.95,
+            0.9,
+            0.82
+          ]
+        },
+        "grain": 0.75,
+        "grainSize": 1.45,
+        "lightLeak": 0.25,
+        "tint": 0.16,
+        "vignette": 0.16
+      },
+      "swatch": [
+        "#D79AAE",
+        "#4A3D6A"
+      ],
+      "tags": [
+        "film",
+        "analog",
+        "grain",
+        "expired",
+        "magenta",
+        "fog",
+        "experimental",
+        "faded"
+      ],
+      "tier": "member"
+    },
+    {
+      "collection": "film-analog",
+      "id": "film-analog.red-room",
+      "lut": null,
+      "name": "Red Room",
+      "params": {
+        "exposure": 0.16,
+        "film": {
+          "black": [
+            0.016,
+            0.003,
+            0.002
+          ],
+          "contrast": [
+            1.2,
+            1.65,
+            2.05
+          ],
+          "couplers": [
+            0.7,
+            0.15,
+            0.15,
+            0.15,
+            0.7,
+            0.15,
+            0.15,
+            0.15,
+            0.7
+          ],
+          "density": 0.15,
+          "dust": 0.1,
+          "halation": 0.4,
+          "mid": [
+            1.8,
+            0.46,
+            0.1
+          ],
+          "softness": 0.3,
+          "white": [
+            0.97,
+            0.72,
+            0.22
+          ]
+        },
+        "grain": 0.46,
+        "grainSize": 1.25,
+        "vignette": 0.24
+      },
+      "swatch": [
+        "#F0702A",
+        "#3A0D08"
+      ],
+      "tags": [
+        "film",
+        "analog",
+        "grain",
+        "redscale",
+        "red",
+        "orange",
+        "experimental",
+        "bold"
       ],
       "tier": "member"
     },
@@ -3225,5 +4404,5 @@
       "tier": "member"
     }
   ],
-  "version": 1
+  "version": 2
 }

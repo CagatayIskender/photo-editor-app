@@ -173,6 +173,10 @@ fun LooksPanel(session: StudioSession) {
                     LabeledSlider(tr("Fade"), (refine.fade ?: base.fade).toFloat(), 0f..1f, { set(refine.copy(fade = it.toDouble())) }, session::end)
                     LabeledSlider(tr("Vignette"), (refine.vignette ?: base.vignette).toFloat(), 0f..1f, { set(refine.copy(vignette = it.toDouble())) }, session::end)
                     LabeledSlider(tr("Light leak"), (refine.lightLeak ?: base.lightLeak).toFloat(), 0f..1f, { set(refine.copy(lightLeak = it.toDouble())) }, session::end)
+                    base.film?.let { film ->
+                        LabeledSlider(tr("Halation"), (refine.halation ?: film.halation).toFloat(), 0f..1f, { set(refine.copy(halation = it.toDouble())) }, session::end)
+                        LabeledSlider(tr("Dust"), (refine.dust ?: film.dust).toFloat(), 0f..1f, { set(refine.copy(dust = it.toDouble())) }, session::end)
+                    }
                 }
                 TextAction(tr("Save as preset"), { savingPreset = true }, color = p.textSecondary)
             }
