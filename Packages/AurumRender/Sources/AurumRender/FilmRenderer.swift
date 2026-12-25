@@ -67,28 +67,14 @@ enum FilmRenderer {
         let mask = clamp(matrix(image, luma, luma, luma, bias: -t * k))
         let size = min(max(film.halationSize, 0.5), 2) * scale
 
-        // The halo is smooth, so it is blurred on a reduced copy of the mask,
-        // small enough to be fast and large enough to keep the tight ring round.
-        let reduction = max(1, (FilmLight.haloNearSigma * size / 2).rounded(.down))
-        let down = CGAffineTransform(scaleX: 1 / reduction, y: 1 / reduction)
-        let smallExtent = extent.applying(down).integral
-        let small = mask.clampedToExtent()
-            .transformed(by: down, highQualityDownsample: true)
-            .cropped(to: smallExtent)
-            .insertingIntermediate(cache: true)
-
         func ring(_ sigma: Double, _ colour: [Double], _ gain: Double) -> CIImage {
-            let spread = blur(small, sigma: sigma * size / reduction, extent: smallExtent)
+            let spread = blur(mask, sigma: sigma * size, extent: extent)
             func row(_ i: Int) -> CIVector { CIVector(x: CGFloat(colour[i] * gain * film.halation), y: 0, z: 0, w: 0) }
             return matrix(spread, row(0), row(1), row(2), bias: 0)
         }
         let near = ring(FilmLight.haloNearSigma, FilmLight.haloNear, FilmLight.haloNearGain)
         let far = ring(FilmLight.haloFarSigma, FilmLight.haloFar, FilmLight.haloFarGain)
         let halo = EffectRenderer.screen(near, over: far)
-            .clampedToExtent()
-            .samplingLinear()
-            .transformed(by: down.inverted())
-            .cropped(to: extent)
 
         let outside = matrix(mask, CIVector(x: -1, y: 0, z: 0, w: 0), CIVector(x: -1, y: 0, z: 0, w: 0), CIVector(x: -1, y: 0, z: 0, w: 0), bias: 1)
         let limited = CIFilter.multiplyBlendMode()
@@ -102,15 +88,12 @@ enum FilmRenderer {
     /// The shared grain tile as an image: 0.5 is zero, ±0.5 is ±`limit` deviations.
     private static let grainTile: CIImage = {
         let n = FilmGrain.size
-        let tile = FilmGrain.tile
-        var bytes = [UInt8](repeating: 255, count: n * n * 4)
-        for i in 0..<(n * n) {
-            for c in 0..<3 {
-                bytes[i * 4 + c] = UInt8(((tile[i * 3 + c] / FilmGrain.limit * 0.5 + 0.5) * 255).rounded())
-            }
-        }
+        let bytes = FilmGrain.tileBytes()
         return CIImage(bitmapData: Data(bytes), bytesPerRow: n * 4, size: CGSize(width: n, height: n), format: .RGBA8, colorSpace: nil)
     }()
+
+    /// Builds the grain tile ahead of time, so the first film preview does not wait for it.
+    static func warmUp() { _ = grainTile }
 
     static func grain(_ image: CIImage, amount: Double, size: Double, chroma: Double, scale: Double, seed: UInt64, extent: CGRect) -> CIImage {
         let cell = FilmGrain.cell(scale: scale, size: size)
@@ -195,13 +178,7 @@ enum FilmRenderer {
 
     static func dust(_ image: CIImage, amount: Double, seed: UInt64, extent: CGRect) -> CIImage {
         let plane = FilmDust.plane(imageWidth: Int(extent.width), imageHeight: Int(extent.height), amount: amount, seed: seed)
-        // Premultiplied marks: colour × coverage, with the coverage as alpha.
-        var bytes = [UInt8](repeating: 0, count: plane.data.count * 4)
-        for (i, value) in plane.data.enumerated() where value > 0 {
-            let a = Double(value) * FilmDust.opacity
-            for c in 0..<3 { bytes[i * 4 + c] = UInt8(a * FilmDust.colour[c]) }
-            bytes[i * 4 + 3] = UInt8(a)
-        }
+        let bytes = plane.premultipliedRGBA()
         let marks = CIImage(
             bitmapData: Data(bytes), bytesPerRow: plane.width * 4,
             size: CGSize(width: plane.width, height: plane.height), format: .RGBA8, colorSpace: nil
