@@ -44,6 +44,7 @@ import com.aurum.app.ui.common.LookThumbnail
 import com.aurum.app.ui.common.TextAction
 import com.aurum.app.ui.theme.AurumType
 import com.aurum.app.ui.theme.LocalPalette
+import com.aurum.app.ui.theme.LocalReduceMotion
 import com.aurum.app.ui.theme.Spacing
 import com.aurum.core.LookApplication
 import com.aurum.core.RefineOverrides
@@ -107,8 +108,16 @@ fun LooksPanel(session: StudioSession) {
         // The film collection is laid out on a strip of film.
         val showsFilm = !searching && collectionID == filmID
         val strip = rememberLazyListState()
+        val reduce = LocalReduceMotion.current
         val framePixels = with(LocalDensity.current) { (76.dp + Spacing.s).toPx() }
         LaunchedEffect(collectionID) { strip.scrollToItem(looks.indexOfFirst { it.id == active?.lookID }.coerceAtLeast(0)) }
+        // Swiping the photo changes the look, so the strip follows it.
+        LaunchedEffect(active?.lookID) {
+            val index = looks.indexOfFirst { it.id == active?.lookID }
+            if (index < 0) return@LaunchedEffect
+            val lead = ((strip.layoutInfo.viewportSize.width - framePixels) / 2).toInt().coerceAtLeast(0)
+            if (reduce) strip.scrollToItem(index, -lead) else strip.animateScrollToItem(index, -lead)
+        }
         val saveLabel = tr("Save look")
         val unsaveLabel = tr("Remove from Saved")
         LazyRow(
