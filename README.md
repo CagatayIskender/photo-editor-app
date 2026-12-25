@@ -20,7 +20,7 @@ Packages/
   AurumRender/            Core Image + Metal render pipeline
   AurumServices/          Photos, drafts, purchases, analytics, remote config
   AurumFeatures/          Onboarding, Salon, Vault, Picker, Studio, Export, Paywall
-tools/generate_catalog.py Builds Looks/catalog.json from parametric families
+tools/generate_catalog.py Builds Looks/catalog.json: authored film stocks plus parametric families
 project.yml               XcodeGen project spec
 ```
 
@@ -49,4 +49,5 @@ Fonts: download Playfair Display and Inter (both SIL Open Font License) from Goo
 - Tools never touch pixels. They change the `EditDocument`; `AurumRender` turns it into an image.
 - Every service is a protocol with a live and a preview/test implementation, injected through `AppEnvironment`.
 - All look, collection and sticker names are original. `LookCatalogTests` rejects names on the deny-list.
+- Film looks (the first collection) carry a `FilmStock` and render through their own pipeline: lens softness, vignette, light leak and halation are added to the light, then grain, then the film's response (a per-layer curve with layer coupling, baked into one lookup table), then dust. The maths lives in `AurumCore/FilmStock.swift` and is mirrored in Android's `FilmStock.kt`; `FilmStockTests` and `FilmStockTest` assert the same reference numbers, so change both together.
 - The Auto Studio (enhance, portrait blur, background, relight, retouch, object remove, portrait looks, 3D motion) runs entirely on the device with Apple's Vision detection and classic Core Image processing. There is no generative model, AI provider, image server or credit system; photos never leave the device. Members' tools and looks preview freely and ask for membership only when the result is kept, like every other export.

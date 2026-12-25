@@ -13,6 +13,8 @@ import androidx.media3.effect.GlEffect
 import androidx.media3.effect.GlShaderProgram
 import com.aurum.core.AnimatedEffect
 import com.aurum.core.Clip
+import com.aurum.core.FilmGrain
+import com.aurum.core.FilmLight
 import com.aurum.core.StillMotion
 import com.aurum.core.Transition
 import com.aurum.core.VideoProject
@@ -31,6 +33,9 @@ import kotlin.math.pow
  * frame, in a single GPU pass: the still's push-in, the transition from the
  * outgoing clip (its last frame, prepared on the CPU), the look grade (a baked
  * lookup table plus vignette, light leak, grain and a bloom approximation),
+ * or the film pipeline when the look carries a film stock (vignette, leak,
+ * halation and grain before the table, dust after it, as in `FilmRenderer`;
+ * lens softness is left out),
  * then the animated effects (flicker, light leak, glitter, tape tracking,
  * handheld and pulse). Intro and outro cards pass through untouched.
  *
@@ -145,6 +150,8 @@ internal class AurumFrameShaderProgram(
             val seed = seedOf(project)
             f("uGrainOffset", (seed % 4096).toFloat(), ((seed shr 12) % 4096).toFloat())
 
+            setFilm(t, scale)
+
             setEffects(t, scale)
             program.bindAttributesAndUniforms()
             GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
@@ -155,6 +162,25 @@ internal class AurumFrameShaderProgram(
 
     private fun pushIn(local: Double, clip: Clip): Double =
         StillMotion.pushIn.transform(local / max(clip.duration, 0.01)).first
+
+    /** The film stock's uniforms. Grain and dust change on every film frame, 24 times a second. */
+    private fun setFilm(t: Double, scale: Float) {
+        val film = grade.film
+        f("uFilm", if (film != null) 1f else 0f)
+        if (film == null) return
+        val cell = FilmGrain.cell(scale.toDouble(), grade.grainSize)
+        val amplitude = FilmGrain.amplitude(grade.grain, cell)
+        val (shared, own) = FilmGrain.weights(film.grainChroma)
+        f("uFilmGrain", (shared * amplitude).toFloat(), (own * amplitude).toFloat(), max(cell, 0.8).toFloat())
+        val frame = hash(floor(t * 24).toLong(), seedOf(project).toULong())
+        f("uFilmFrame", (frame % 997uL).toFloat(), ((frame shr 16) % 997uL).toFloat())
+        f("uHalation", film.halation.toFloat(), (film.halationSize.coerceIn(0.5, 2.0) * scale).toFloat())
+        // On video each mark lives for one frame, so a few per frame are plenty.
+        f("uDust", (film.dust * 0.35).toFloat())
+        val leak = FilmLight.leaks[Math.floorMod(film.leakStyle, FilmLight.leaks.size)]
+        f("uLeakShape", leak.centre.toFloat(), leak.spread.toFloat(), leak.reach.toFloat(), leak.phase.toFloat())
+        f("uLeakEdge", leak.edge.toFloat())
+    }
 
     /** Samples every active effect at [t] and sets the shader's effect uniforms. */
     private fun setEffects(t: Double, scale: Float) {
@@ -330,6 +356,13 @@ uniform vec3 uBand1;
 uniform vec3 uBand2;
 uniform float uChroma;
 uniform vec3 uCamera;
+uniform float uFilm;
+uniform vec3 uFilmGrain;
+uniform vec2 uFilmFrame;
+uniform vec2 uHalation;
+uniform float uDust;
+uniform vec4 uLeakShape;
+uniform float uLeakEdge;
 
 float hash12(vec2 p) {
   vec3 p3 = fract(vec3(p.xyx) * 0.1031);
@@ -383,7 +416,107 @@ float softLight(float b, float s) {
   return b + (2.0 * s - 1.0) * (d - b);
 }
 
+vec3 toLinear(vec3 c) {
+  return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c));
+}
+
+vec3 toEncoded(vec3 c) {
+  return mix(c * 12.92, 1.055 * pow(max(c, 0.0), vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
+}
+
+float lightMask(vec3 linear) {
+  return clamp((dot(linear, vec3(0.2126, 0.7152, 0.0722)) - 0.55) / 0.45, 0.0, 1.0);
+}
+
+vec3 hash32(vec2 p) {
+  vec3 p3 = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
+  p3 += dot(p3, p3.yxz + 33.33);
+  return fract((p3.xxy + p3.yzz) * p3.zyx);
+}
+
+// Smooth noise per colour layer, zero mean and about unit variance.
+vec3 crystals(vec2 p) {
+  vec2 i = floor(p);
+  vec2 d = p - i;
+  vec3 a = mix(hash32(i), hash32(i + vec2(1.0, 0.0)), d.x);
+  vec3 b = mix(hash32(i + vec2(0.0, 1.0)), hash32(i + vec2(1.0, 1.0)), d.x);
+  return (mix(a, b, d.y) - 0.5) * 5.2;
+}
+
+// Two Gaussian halos gathered along one spiral, turned per pixel so its
+// arms disappear into the grain.
+vec3 halation(vec2 uv, vec3 own) {
+  float near = 0.0;
+  float far = 0.0;
+  float nearSum = 0.0;
+  float farSum = 0.0;
+  float turn = hash12(uv * uSize) * 6.2832;
+  for (int i = 0; i < 24; i++) {
+    float r = (float(i) + 0.5) * 1.8;
+    float angle = float(i) * 2.39996 + turn;
+    vec2 q = uv + vec2(cos(angle), sin(angle)) * r * uHalation.y / uSize;
+    float m = lightMask(toLinear(picture(clamp(q, 0.0, 1.0))));
+    float wn = r * exp(-r * r / 50.0);
+    float wf = r * exp(-r * r / 800.0);
+    near += m * wn;
+    far += m * wf;
+    nearSum += wn;
+    farSum += wf;
+  }
+  vec3 halo = vec3(1.0, 0.30, 0.05) * (near / nearSum * 0.85) + vec3(1.0, 0.10, 0.02) * (far / farSum * 0.55);
+  return clamp(halo * uHalation.x * (1.0 - lightMask(own)), 0.0, 1.0);
+}
+
+vec3 filmLeak(vec2 down) {
+  float d = uLeakEdge < 0.5 ? 1.0 - down.x : (uLeakEdge < 1.5 ? down.x : (uLeakEdge < 2.5 ? down.y : 1.0 - down.y));
+  float t = uLeakEdge < 1.5 ? down.y : down.x;
+  float wobble = 0.045 * sin(6.2 * t + uLeakShape.w) + 0.02 * sin(14.0 * t + 2.0 * uLeakShape.w);
+  float along = (t - uLeakShape.x) / uLeakShape.y;
+  float a = exp(-pow(max(d + wobble, 0.0) / uLeakShape.z, 1.4)) * (0.25 + 0.75 * exp(-along * along)) * uLeak;
+  return vec3(min(1.0, a * 1.1), a * a * 0.62, a * a * a * a * 0.30);
+}
+
+float specks(vec2 px) {
+  float g = 60.0 * uScale;
+  vec2 cell = floor(px / g);
+  vec3 h = hash32(cell + uFilmFrame);
+  if (h.x > 0.12 * uDust) return 0.0;
+  vec3 k = hash32(cell + uFilmFrame + 41.7);
+  float r = max(0.5, (0.5 + 1.7 * h.y * h.y * h.y) * uScale);
+  vec2 centre = (cell + 0.1 + 0.8 * k.xy) * g;
+  return clamp(r + 0.5 - length(px - centre), 0.0, 1.0) * (0.35 + 0.65 * k.z);
+}
+
+// The film pipeline: light first, then grain, the film's response, and dust.
+vec3 developed(vec2 uv) {
+  vec3 c = picture(uv);
+  vec2 down = vec2(uv.x, 1.0 - uv.y);
+  vec2 px = down * uSize;
+  if (uBloom > 0.0) {
+    float l = dot(c, vec3(0.2125, 0.7154, 0.0721));
+    c = screen(c, vec3(clamp(max(0.0, (l - 0.55) / 0.45) * uBloom * 0.5, 0.0, 1.0)));
+  }
+  vec3 e = toLinear(clamp(c, 0.0, 1.0));
+  if (uVignette > 0.0) {
+    vec2 d = px - uSize * 0.5;
+    float k = 1.0 + 1.1 * uVignette * dot(d, d) / dot(uSize * 0.5, uSize * 0.5);
+    e /= k * k;
+  }
+  if (uLeak > 0.0) e = screen(e, filmLeak(down));
+  if (uHalation.x > 0.0) e = screen(e, halation(uv, e));
+  c = toEncoded(clamp(e, 0.0, 1.0));
+  if (uGrain > 0.0) {
+    vec3 n = crystals(px / uFilmGrain.z + uFilmFrame);
+    vec3 m = clamp(0.5 + n.g * uFilmGrain.x + n * uFilmGrain.y, 0.0, 1.0);
+    c = vec3(softLight(c.r, m.r), softLight(c.g, m.g), softLight(c.b, m.b));
+  }
+  c = lut(c);
+  if (uDust > 0.0) c = mix(c, vec3(0.97, 0.95, 0.90), specks(px) * 0.8);
+  return clamp(c, 0.0, 1.0);
+}
+
 vec3 graded(vec2 uv) {
+  if (uFilm > 0.5) return developed(uv);
   vec3 c = picture(uv);
   if (uHasLut > 0.5) c = lut(c);
   vec2 px = vec2(uv.x, 1.0 - uv.y) * uSize;

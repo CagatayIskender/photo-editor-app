@@ -14,6 +14,9 @@ public struct FilterGraph: Sendable {
     public let catalog: LookCatalog
     /// Seed for deterministic grain, normally derived from the document ID.
     public var grainSeed: UInt64
+    /// The film frame on screen, for video: grain and dust differ between
+    /// frames. 0 for photos.
+    public var filmFrame: UInt64 = 0
     /// Faces in the source image, normalised with a top-left origin, for the
     /// retouch operation. Empty means retouching has nothing to work on.
     public var faces: [FaceGeometry] = []
@@ -65,6 +68,12 @@ public struct FilterGraph: Sendable {
     func applyLook(_ application: LookApplication, to input: CIImage, seed: UInt64) -> CIImage {
         guard application.intensity > 0, let recipe = catalog.look(id: application.lookID) else { return input }
         let p = recipe.params.applying(application.refine)
+        if var film = p.film {
+            // On video each mark lives for one frame, so a few per frame are plenty.
+            if filmFrame > 0 { film.dust *= 0.35 }
+            let developed = FilmRenderer.apply(p, film: film, to: input, seed: seed &+ filmFrame &* 0x9E3779B97F4A7C15)
+            return mix(from: input, to: developed, amount: application.intensity)
+        }
         var image = input
 
         image = exposure(image, ev: p.exposure * 1.5)

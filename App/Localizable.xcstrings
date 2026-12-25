@@ -1251,6 +1251,26 @@
         }
       }
     },
+    "Halation" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Işık halesi"
+          }
+        }
+      }
+    },
+    "Dust" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toz"
+          }
+        }
+      }
+    },
     "Add text" : {
       "localizations" : {
         "tr" : {

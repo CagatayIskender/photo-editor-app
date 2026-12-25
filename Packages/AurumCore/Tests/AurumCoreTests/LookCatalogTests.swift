@@ -10,18 +10,23 @@ final class LookCatalogTests: XCTestCase {
         "portra", "ektar", "velvia", "tri-x", "hp5", "cinestill", "hasselblad", "leica"
     ]
 
-    func testShippedCatalogHasOneHundredLooksInTenCollections() throws {
+    func testShippedCatalogOpensWithTheFilmLooks() throws {
         let catalog = try TestSupport.shippedCatalog()
-        XCTAssertEqual(catalog.looks.count, 100)
         XCTAssertEqual(catalog.collections.count, 10)
+        XCTAssertEqual(catalog.collections.first?.id, "film-analog")
         for collection in catalog.collections {
-            XCTAssertEqual(catalog.looks(in: collection.id).count, 10, collection.id)
+            XCTAssertEqual(catalog.looks(in: collection.id).count, collection.id == "film-analog" ? 24 : 10, collection.id)
         }
+        for look in catalog.looks {
+            XCTAssertEqual(look.params.film != nil, look.collection == "film-analog", look.id)
+        }
+        XCTAssertTrue(catalog.looks(in: "film-analog").allSatisfy { $0.tags.contains("film") })
     }
 
-    func testShippedCatalogHasThirtyFreeLooks() throws {
+    func testFreeLooks() throws {
         let catalog = try TestSupport.shippedCatalog()
-        XCTAssertEqual(catalog.looks.filter { $0.tier == .free }.count, 30)
+        XCTAssertEqual(catalog.looks.filter { $0.tier == .free }.count, 33)
+        XCTAssertEqual(catalog.looks(in: "film-analog").first?.tier, .free)
     }
 
     func testNoNameUsesADeniedTerm() throws {
