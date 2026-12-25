@@ -1,5 +1,10 @@
 package com.aurum.app.ui.studio
 
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.platform.LocalDensity
+import com.aurum.app.imaging.filmCollectionID
+import com.aurum.app.ui.common.filmBase
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -39,6 +44,7 @@ import com.aurum.app.ui.common.LookThumbnail
 import com.aurum.app.ui.common.TextAction
 import com.aurum.app.ui.theme.AurumType
 import com.aurum.app.ui.theme.LocalPalette
+import com.aurum.app.ui.theme.LocalReduceMotion
 import com.aurum.app.ui.theme.Spacing
 import com.aurum.core.LookApplication
 import com.aurum.core.RefineOverrides
@@ -59,6 +65,8 @@ fun LooksPanel(session: StudioSession) {
     var query by rememberSaveable { mutableStateOf("") }
     var refining by rememberSaveable { mutableStateOf(false) }
     var savingPreset by remember { mutableStateOf(false) }
+
+    val filmID = remember(catalog) { catalog.filmCollectionID }
 
     val looks = when {
         searching -> if (query.isBlank()) catalog.looks else catalog.search(query)
@@ -91,15 +99,39 @@ fun LooksPanel(session: StudioSession) {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(Spacing.xs), contentPadding = PaddingValues(end = Spacing.m)) {
                     item(key = SAVED) { Chip(tr("Saved"), collectionID == SAVED, { collectionID = SAVED }) }
                     items(catalog.collections, key = { it.id }) { c ->
-                        Chip(trDynamic(c.name), collectionID == c.id, { collectionID = c.id })
+                        Chip(trDynamic(c.name), collectionID == c.id, { collectionID = c.id }, icon = if (c.id == filmID) AurumIcons.film else null)
                     }
                 }
             }
         }
 
+        // The film collection is laid out on a strip of film.
+        val showsFilm = !searching && collectionID == filmID
+        val strip = rememberLazyListState()
+        val reduce = LocalReduceMotion.current
+        val framePixels = with(LocalDensity.current) { (76.dp + Spacing.s).toPx() }
+        LaunchedEffect(collectionID) { strip.scrollToItem(looks.indexOfFirst { it.id == active?.lookID }.coerceAtLeast(0)) }
+        // Swiping the photo changes the look, so the strip follows it.
+        LaunchedEffect(active?.lookID) {
+            val index = looks.indexOfFirst { it.id == active?.lookID }
+            if (index < 0) return@LaunchedEffect
+            val lead = ((strip.layoutInfo.viewportSize.width - framePixels) / 2).toInt().coerceAtLeast(0)
+            if (reduce) strip.scrollToItem(index, -lead) else strip.animateScrollToItem(index, -lead)
+        }
         val saveLabel = tr("Save look")
         val unsaveLabel = tr("Remove from Saved")
-        LazyRow(contentPadding = PaddingValues(horizontal = Spacing.m), horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+        LazyRow(
+            state = strip,
+            contentPadding = PaddingValues(start = Spacing.m, end = Spacing.m, top = if (showsFilm) 15.dp else 2.dp),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.s),
+            modifier = Modifier.fillMaxWidth().then(
+                if (showsFilm) {
+                    Modifier.filmBase(p.background, 12.dp, height = 106.dp) { strip.firstVisibleItemIndex * framePixels + strip.firstVisibleItemScrollOffset }
+                } else {
+                    Modifier
+                },
+            ),
+        ) {
             items(looks, key = { it.id }) { look ->
                 val isActive = look.id == active?.lookID
                 val favourite = look.id in session.favouriteLookIDs
@@ -111,6 +143,7 @@ fun LooksPanel(session: StudioSession) {
                     selected = isActive,
                     premium = look.tier == Tier.member,
                     favourite = favourite,
+                    nameSpacing = if (showsFilm) 20.dp else 6.dp,
                     modifier = Modifier
                         .combinedClickable(
                             role = Role.Button,

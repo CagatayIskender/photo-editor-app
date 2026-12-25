@@ -1,5 +1,11 @@
 package com.aurum.app.ui.shell
 
+import androidx.compose.foundation.layout.requiredWidth
+import androidx.compose.ui.platform.LocalConfiguration
+import com.aurum.app.imaging.SamplePhoto
+import com.aurum.app.imaging.welcomeLook
+import com.aurum.app.ui.film.BeforeAfterStage
+import com.aurum.app.ui.film.SampleFrame
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -34,7 +40,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -58,7 +63,6 @@ import com.aurum.app.ui.common.motion
 import com.aurum.app.ui.theme.AurumType
 import com.aurum.app.ui.theme.LocalPalette
 import com.aurum.app.ui.theme.Spacing
-import com.aurum.app.ui.theme.hex
 
 private const val MAX_VIBES = 3
 
@@ -81,7 +85,12 @@ fun OnboardingScreen(model: AppViewModel) {
             label = "onboarding",
         ) { current ->
             when (current) {
-                0 -> Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(Spacing.s, Alignment.Bottom)) {
+                0 -> Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                    BeforeAfterStage(
+                        model.container.gallery, SamplePhoto.yellowCar, catalog.welcomeLook,
+                        // Edge to edge, past the page's own padding.
+                        Modifier.weight(1f).requiredWidth(LocalConfiguration.current.screenWidthDp.dp),
+                    )
                     Text(model.container.brand.appName, style = AurumType.label, color = p.accent, modifier = Modifier.aurumEntrance(0))
                     Text(tr("Make every photo\nlook considered."), style = AurumType.display, color = p.textPrimary, modifier = Modifier.aurumEntrance(1, distance = 22.dp))
                     Text(tr("Pick a photo, choose a look, export. Most edits take less than ten seconds."), style = AurumType.body, color = p.textSecondary, modifier = Modifier.aurumEntrance(2))
@@ -102,7 +111,6 @@ fun OnboardingScreen(model: AppViewModel) {
                             val interaction = remember { MutableInteractionSource() }
                             val border by animateDpAsState(if (isSelected) 2.dp else 1.dp, motion(), label = "vibeBorder")
                             val borderColor by animateColorAsState(if (isSelected) p.accent else p.hairline, motion(), label = "vibeColor")
-                            val swatch = catalog.looks(collection.id).firstOrNull()?.swatch?.map(::hex).orEmpty()
                             Column(
                                 Modifier
                                     .aurumEntrance(index + 2)
@@ -117,9 +125,9 @@ fun OnboardingScreen(model: AppViewModel) {
                                     .padding(Spacing.s),
                                 verticalArrangement = Arrangement.spacedBy(4.dp),
                             ) {
-                                Box(
-                                    Modifier.fillMaxWidth().height(56.dp).clip(RoundedCornerShape(8.dp))
-                                        .background(Brush.linearGradient(if (swatch.size >= 2) swatch else listOf(p.surfaceRaised, p.surface))),
+                                SampleFrame(
+                                    model.container.gallery, SamplePhoto.at(index), catalog.looks(collection.id).firstOrNull(),
+                                    Modifier.fillMaxWidth().height(96.dp).clip(RoundedCornerShape(8.dp)),
                                 )
                                 Text(trDynamic(collection.name), style = AurumType.editorial, color = p.textPrimary)
                                 Text(trDynamic(collection.tagline), style = AurumType.caption, color = p.textSecondary, maxLines = 2)

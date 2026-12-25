@@ -8,11 +8,14 @@ import AurumRender
 struct ExportSheet: View {
     @StateObject private var model: ExportViewModel
     @ObservedObject var app: AppModel
+    /// The edit as last shown in the Studio, for the finished print.
+    let picture: CGImage?
     @Environment(\.dismiss) private var dismiss
 
-    init(model: ExportViewModel, app: AppModel) {
+    init(model: ExportViewModel, app: AppModel, picture: CGImage? = nil) {
         _model = StateObject(wrappedValue: model)
         self.app = app
+        self.picture = picture
     }
 
     var body: some View {
@@ -130,8 +133,16 @@ struct ExportSheet: View {
 
     private func done(title: String) -> some View {
         VStack(spacing: Spacing.s) {
-            DrawnCheckmark(size: 56).transition(.aurumPop)
-            Text(title).aurumText(.headline).aurumEntrance(1, distance: 8)
+            if let picture {
+                FreshPrint(picture: picture).frame(height: 176)
+            } else {
+                DrawnCheckmark(size: 56).transition(.aurumPop)
+            }
+            HStack(spacing: Spacing.xs) {
+                if picture != nil { DrawnCheckmark(size: 24) }
+                Text(title).aurumText(.headline)
+            }
+            .aurumEntrance(1, distance: 8)
             Button("Done") { dismiss() }.buttonStyle(GoldButtonStyle()).aurumEntrance(2, distance: 8)
         }
         .frame(maxWidth: .infinity)

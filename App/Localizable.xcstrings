@@ -4950,6 +4950,86 @@
           }
         }
       }
+    },
+    "Before and after" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Önce ve sonra"
+          }
+        }
+      }
+    },
+    "Film" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Film"
+          }
+        }
+      }
+    },
+    "Grain, soft light and the colour of a real roll. Tap a frame to wear it." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gren, yumuşak ışık ve gerçek filmin rengi. Denemek için bir kareye dokun."
+          }
+        }
+      }
+    },
+    "Pause the reel" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Makarayı durdur"
+          }
+        }
+      }
+    },
+    "Play the reel" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Makarayı oynat"
+          }
+        }
+      }
+    },
+    "SHOT ON FILM" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FİLMLE ÇEKİLMİŞ GİBİ"
+          }
+        }
+      }
+    },
+    "The film room" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Film odası"
+          }
+        }
+      }
+    },
+    "Wear this look" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu görünümü dene"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

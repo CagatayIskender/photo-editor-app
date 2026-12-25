@@ -79,11 +79,19 @@ public enum Size {
 
 // MARK: - Motion
 
+/// AURUM moves like a well-made object: it starts at once, slows for most of
+/// its journey and comes to rest without a bounce.
 public enum Motion {
-    /// "Atelier spring": slow and weighted. Sheets, cards, thumbnails.
-    public static let atelier = Animation.spring(response: 0.55, dampingFraction: 0.86)
-    /// "Velvet fade": compare and look swaps.
-    public static let velvet = Animation.easeOut(duration: 0.35)
+    /// "Atelier": sheets, cards, thumbnails. A critically damped spring, so an
+    /// interrupted gesture keeps its speed and still never overshoots.
+    public static let atelier = Animation.spring(response: 0.62, dampingFraction: 1)
+    /// "Velvet fade": compare and small state changes.
+    public static let velvet = Animation.timingCurve(0.22, 1, 0.36, 1, duration: 0.45)
+    /// "Settle": entrances and reveals. Most of the distance is covered in the
+    /// first third; the rest is the slow arrival.
+    public static let settle = Animation.timingCurve(0.16, 1, 0.3, 1, duration: 1)
+    /// "Coast": film travelling through the gate or a strip running to a stop.
+    public static let coast = Animation.timingCurve(0.1, 0.82, 0.17, 1, duration: 1.5)
     /// Shimmer sweep duration for premium items.
     public static let shimmerDuration: Double = 2.4
 

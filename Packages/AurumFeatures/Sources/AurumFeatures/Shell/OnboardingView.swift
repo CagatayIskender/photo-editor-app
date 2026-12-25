@@ -51,7 +51,8 @@ struct OnboardingView: View {
 
     private var welcome: some View {
         VStack(alignment: .leading, spacing: Spacing.m) {
-            Spacer()
+            BeforeAfterStage(gallery: app.gallery, sample: .yellowCar, look: app.catalog.welcomeLook)
+                .padding(.horizontal, -Spacing.l)
             Text("AURUM").aurumText(.label, color: AurumColor.accent)
                 .reveal(0, shown: isShown(0), reduceMotion: reduceMotion)
             Text("Make every photo\nlook considered.").aurumText(.display)
@@ -59,7 +60,7 @@ struct OnboardingView: View {
             Text("Pick a photo, choose a look, export. Most edits take less than ten seconds.")
                 .aurumText(.body, color: AurumColor.textSecondary)
                 .reveal(2, shown: isShown(0), reduceMotion: reduceMotion)
-            Spacer().frame(height: Spacing.xxl)
+            Spacer().frame(height: Spacing.m)
         }
         .padding(.horizontal, Spacing.l)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -88,7 +89,7 @@ struct OnboardingView: View {
 
     private func vibeCard(_ collection: LookCollection) -> some View {
         let isSelected = vibes.contains(collection.id)
-        let swatch = app.catalog.looks(in: collection.id).first?.swatch.map(Color.init(hex:)) ?? [AurumColor.surface]
+        let position = app.catalog.collections.firstIndex { $0.id == collection.id } ?? 0
         return Button {
             if isSelected {
                 withAnimation(Motion.respectingReduceMotion(Motion.atelier)) { vibes.removeAll { $0 == collection.id } }
@@ -106,10 +107,11 @@ struct OnboardingView: View {
                 Text(collection.tagline).aurumText(.caption, color: AurumColor.textSecondary).lineLimit(2)
             }
             .padding(Spacing.s)
-            .frame(maxWidth: .infinity, minHeight: 120, alignment: .leading)
+            .frame(maxWidth: .infinity, minHeight: 148, alignment: .leading)
             .background(
-                LinearGradient(colors: swatch, startPoint: .topLeading, endPoint: .bottomTrailing)
-                    .overlay(LinearGradient(colors: [.clear, .black.opacity(0.65)], startPoint: .top, endPoint: .bottom))
+                SampleFrame(gallery: app.gallery, sample: SamplePhoto.at(position), look: app.catalog.looks(in: collection.id).first)
+                    .scaleEffect(isSelected && !reduceMotion ? 1.08 : 1)
+                    .overlay(LinearGradient(colors: [.black.opacity(0.1), .black.opacity(0.78)], startPoint: .top, endPoint: .bottom))
             )
             .clipShape(RoundedRectangle(cornerRadius: Radius.thumbnail))
             .overlay(
@@ -213,7 +215,7 @@ private extension View {
             .opacity(shown ? 1 : 0.25)
             .offset(y: shown || reduceMotion ? 0 : 14)
             .animation(
-                reduceMotion ? Animation.easeOut(duration: 0.2) : Motion.atelier.delay(0.06 + Double(min(index, 8)) * 0.05),
+                reduceMotion ? Animation.easeOut(duration: 0.2) : Motion.settle.delay(0.06 + Double(min(index, 8)) * 0.05),
                 value: shown
             )
     }

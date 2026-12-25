@@ -1,5 +1,11 @@
 package com.aurum.app.ui.shell
 
+import com.aurum.app.imaging.SamplePhoto
+import com.aurum.app.imaging.filmCollectionID
+import com.aurum.app.imaging.filmLooks
+import com.aurum.app.ui.film.FilmReelHero
+import com.aurum.app.ui.film.FilmStripSection
+import com.aurum.app.ui.film.SampleLookTile
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -12,7 +18,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -32,8 +37,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -49,20 +52,15 @@ import com.aurum.app.l10n.tr
 import com.aurum.app.l10n.trDynamic
 import com.aurum.app.ui.AppViewModel
 import com.aurum.app.ui.common.AurumIcons
-import com.aurum.app.ui.common.AmbientGlow
 import com.aurum.app.ui.common.aurumEntrance
 import com.aurum.app.ui.common.aurumShimmer
 import com.aurum.app.ui.common.pressClickable
 import com.aurum.app.ui.common.CrownBadge
-import com.aurum.app.ui.common.GoldButton
-import com.aurum.app.ui.common.LookThumbnail
 import com.aurum.app.ui.common.SectionTitle
 import com.aurum.app.ui.theme.AurumType
 import com.aurum.app.ui.theme.LocalPalette
 import com.aurum.app.ui.theme.Spacing
-import com.aurum.app.ui.theme.hex
 import com.aurum.core.Entitlement
-import com.aurum.core.Tier
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.time.Instant
@@ -84,8 +82,12 @@ fun SalonScreen(model: AppViewModel) {
     val vibes = remember { c.prefs.vibes }
     val collections = remember(vibes) {
         val chosen = vibes.mapNotNull { id -> c.catalog.collections.firstOrNull { it.id == id } }
-        chosen + c.catalog.collections.filter { it.id !in vibes }
+        // The film looks are left out: the film strip shows them all.
+        (chosen + c.catalog.collections.filter { it.id !in vibes }).filter { it.id != c.catalog.filmCollectionID }
     }
+    val film = remember { c.catalog.filmLooks }
+    // The featured collection stands in if a catalogue ever ships without film looks.
+    val heroLooks = remember { film.ifEmpty { c.catalog.looks(c.config.salonHeroCollection) }.take(8) }
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = Spacing.xl), verticalArrangement = Arrangement.spacedBy(Spacing.l)) {
         item {
@@ -98,10 +100,17 @@ fun SalonScreen(model: AppViewModel) {
                 }
             }
         }
-        item { Box(Modifier.aurumEntrance(0)) { Hero(model) } }
-        item { Box(Modifier.aurumEntrance(1)) { CreateRow(model) } }
-        item { Box(Modifier.aurumEntrance(2)) { AtelierRow(model) } }
-        item { Box(Modifier.aurumEntrance(3)) { DropsCard(model) } }
+        item(key = "reel") {
+            Box(Modifier.padding(horizontal = Spacing.m).aurumEntrance(0, distance = 28.dp)) {
+                FilmReelHero(heroLooks, c.gallery) { model.startCreating(it.id) }
+            }
+        }
+        if (film.isNotEmpty()) {
+            item(key = "strip") { FilmStripSection(film, c.gallery) { model.startCreating(it.id) } }
+        }
+        item(key = "create") { Box(Modifier.aurumEntrance(0, distance = 36.dp)) { CreateRow(model) } }
+        item(key = "atelier") { Box(Modifier.aurumEntrance(0, distance = 36.dp)) { AtelierRow(model) } }
+        item(key = "drops") { Box(Modifier.aurumEntrance(0, distance = 36.dp)) { DropsCard(model) } }
         if (drafts.isNotEmpty()) {
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
@@ -114,8 +123,8 @@ fun SalonScreen(model: AppViewModel) {
                 }
             }
         }
-        items(collections, key = { it.id }) { collection ->
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+        itemsIndexed(collections, key = { _, it -> it.id }) { position, collection ->
+            Column(Modifier.aurumEntrance(0, distance = 36.dp), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
                 Column(Modifier.padding(horizontal = Spacing.m).semantics(mergeDescendants = true) { heading() }) {
                     Text(trDynamic(collection.name), style = AurumType.editorial, color = p.textPrimary)
                     Text(trDynamic(collection.tagline), style = AurumType.caption, color = p.textTertiary)
@@ -123,45 +132,13 @@ fun SalonScreen(model: AppViewModel) {
                 val hint = tr("Pick a photo to edit with this look")
                 LazyRow(contentPadding = PaddingValues(horizontal = Spacing.m), horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
                     items(c.catalog.looks(collection.id), key = { it.id }) { look ->
-                        LookThumbnail(
-                            name = look.name,
-                            image = null,
-                            swatch = look.swatch,
-                            selected = false,
-                            premium = look.tier == Tier.member,
+                        SampleLookTile(
+                            c.gallery, SamplePhoto.at(position), look,
                             modifier = Modifier.pressClickable(onClickLabel = hint) { model.startCreating(look.id) },
                         )
                     }
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun Hero(model: AppViewModel) {
-    val p = LocalPalette.current
-    val c = model.container
-    val collection = c.catalog.collections.firstOrNull { it.id == c.config.salonHeroCollection } ?: c.catalog.collections.firstOrNull()
-    val looks = collection?.let { c.catalog.looks(it.id) }.orEmpty()
-    val swatch = looks.firstOrNull()?.swatch?.map(::hex)?.takeIf { it.size >= 2 } ?: listOf(p.surface, p.surfaceRaised)
-    Box(
-        Modifier
-            .padding(horizontal = Spacing.m)
-            .fillMaxWidth()
-            .heightIn(min = 320.dp)
-            .clip(RoundedCornerShape(20.dp))
-            .background(Brush.linearGradient(swatch.reversed()))
-            .background(Brush.verticalGradient(listOf(Color.Transparent, p.background.copy(alpha = 0.9f))))
-            .aurumShimmer(intensity = 0.08f, durationMillis = 5200),
-    ) {
-        AmbientGlow(intensity = 0.7f)
-        Column(Modifier.align(Alignment.BottomStart).padding(Spacing.l), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-            Text(tr("FEATURED COLLECTION"), style = AurumType.label, color = p.accent)
-            Text(collection?.let { trDynamic(it.name) }.orEmpty(), style = AurumType.display, color = p.textPrimary)
-            Text(collection?.let { trDynamic(it.tagline) }.orEmpty(), style = AurumType.body, color = p.textSecondary)
-            Spacer(Modifier.height(4.dp))
-            GoldButton(tr("Start editing"), onClick = { model.startCreating(looks.firstOrNull()?.id) }, compact = true)
         }
     }
 }

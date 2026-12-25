@@ -67,6 +67,7 @@
     <string name="s_background">Background</string>
     <string name="s_background_colour">Background colour</string>
     <string name="s_balance_colour">Balance colour</string>
+    <string name="s_before_and_after">Before and after</string>
     <string name="s_begin">Begin</string>
     <string name="s_blacks">Blacks</string>
     <string name="s_blemishes">Blemishes</string>
@@ -179,6 +180,7 @@
     <string name="s_fade">Fade</string>
     <string name="s_features">Features</string>
     <string name="s_fewer_panels">Fewer panels</string>
+    <string name="s_film">Film</string>
     <string name="s_finding_depth">Finding depth…</string>
     <string name="s_finishing_your_collage">Finishing your collage…</string>
     <string name="s_finishing_your_photo">Finishing your photo…</string>
@@ -218,6 +220,7 @@
     <string name="s_glow">Glow</string>
     <string name="s_golden">Golden</string>
     <string name="s_grain">Grain</string>
+    <string name="s_grain_soft_light_and_the_colour_of_a_real_roll_t">Grain, soft light and the colour of a real roll. Tap a frame to wear it.</string>
     <string name="s_grid">Grid</string>
     <string name="s_halation">Halation</string>
     <string name="s_handheld">Handheld</string>
@@ -314,6 +317,7 @@
     <string name="s_panel_lld_of_lld">Panel %1$d of %2$d</string>
     <string name="s_panels">Panels</string>
     <string name="s_pause">Pause</string>
+    <string name="s_pause_the_reel">Pause the reel</string>
     <string name="s_pearl_string">Pearl String</string>
     <string name="s_photo_lld">Photo %d</string>
     <string name="s_photo_lld_seconds">Photo %1$d, %2$s seconds</string>
@@ -329,6 +333,7 @@
     <string name="s_pick_up_to_three_we_ll_start_your_edits_from_the">Pick up to three. We\'ll start your edits from these.</string>
     <string name="s_plain">Plain</string>
     <string name="s_play">Play</string>
+    <string name="s_play_the_reel">Play the reel</string>
     <string name="s_playhead">Playhead</string>
     <string name="s_portrait">Portrait</string>
     <string name="s_portrait_blur">Portrait Blur</string>
@@ -372,6 +377,7 @@
     <string name="s_right">Right</string>
     <string name="s_rise">Rise</string>
     <string name="s_rotate_90_degrees">Rotate 90 degrees</string>
+    <string name="s_shot_on_film">SHOT ON FILM</string>
     <string name="s_salon">Salon</string>
     <string name="s_saturation">Saturation</string>
     <string name="s_save">Save</string>
@@ -456,6 +462,7 @@
     <string name="s_that_song_couldn_t_be_imported">That song couldn\'t be imported.</string>
     <string name="s_the_camera_couldn_t_start">The camera couldn\'t start.</string>
     <string name="s_the_export_didn_t_finish_please_try_again">The export didn\'t finish. Please try again.</string>
+    <string name="s_the_film_room">The film room</string>
     <string name="s_the_first_clip_opens_the_video_so_it_has_no_tran">The first clip opens the video, so it has no transition. Select a later clip.</string>
     <string name="s_the_photo_couldn_t_be_taken_please_try_again">The photo couldn\'t be taken. Please try again.</string>
     <string name="s_the_purchase_didn_t_go_through_you_haven_t_been">The purchase didn\'t go through. You haven\'t been charged.</string>
@@ -505,6 +512,7 @@
     <string name="s_warm_film_noir">Warm, film, noir…</string>
     <string name="s_warmth">Warmth</string>
     <string name="s_wax_seal">Wax Seal</string>
+    <string name="s_wear_this_look">Wear this look</string>
     <string name="s_weekly">Weekly</string>
     <string name="s_white_balance">White balance</string>
     <string name="s_whites">Whites</string>

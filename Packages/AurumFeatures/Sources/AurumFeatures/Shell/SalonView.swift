@@ -16,18 +16,23 @@ struct SalonView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: Spacing.xl) {
                 header.aurumEntrance(0, distance: 8)
-                hero.aurumEntrance(1)
-                if isRegular {
-                    regularCreateGrid.aurumEntrance(2)
-                } else {
-                    createRow.aurumEntrance(2)
-                    AtelierCreateRow(app: app)
+                hero.aurumEntrance(1, distance: 28)
+                if !app.catalog.filmLooks.isEmpty {
+                    FilmStripSection(looks: app.catalog.filmLooks, gallery: app.gallery) { look in
+                        app.startCreating(withLook: look.id)
+                    }
                 }
-                DropsSection(app: app)
+                if isRegular {
+                    regularCreateGrid.aurumScrollReveal()
+                } else {
+                    createRow.aurumScrollReveal()
+                    AtelierCreateRow(app: app).aurumScrollReveal()
+                }
+                DropsSection(app: app).aurumScrollReveal()
                 if !app.drafts.isEmpty { continueRow.transition(.aurumRise) }
                 ForEach(Array(orderedCollections.enumerated()), id: \.element.id) { index, collection in
-                    collectionRow(collection)
-                        .aurumEntrance(min(index, 4) + 3)
+                    collectionRow(collection, sample: SamplePhoto.at(index))
+                        .aurumScrollReveal()
                 }
             }
             .padding(.bottom, Spacing.xl)
@@ -43,10 +48,12 @@ struct SalonView: View {
     }
 
     /// The user's chosen aesthetics first, then the rest in catalogue order.
+    /// The film looks are left out: the film strip above shows them all.
     private var orderedCollections: [LookCollection] {
         let vibes = app.deps.preferences.vibes
         let chosen = vibes.compactMap { id in app.catalog.collections.first { $0.id == id } }
-        return chosen + app.catalog.collections.filter { !vibes.contains($0.id) }
+        let filmID = app.catalog.filmCollectionID
+        return (chosen + app.catalog.collections.filter { !vibes.contains($0.id) }).filter { $0.id != filmID }
     }
 
     private var header: some View {
@@ -65,37 +72,22 @@ struct SalonView: View {
         .padding(.top, Spacing.m)
     }
 
+    /// The film looks, running. The featured collection stands in if a
+    /// catalogue ever ships without them.
+    @ViewBuilder
     private var hero: some View {
-        let collection = app.catalog.collections.first { $0.id == app.config.salonHeroCollection } ?? app.catalog.collections.first
-        let looks = collection.map { app.catalog.looks(in: $0.id) } ?? []
-        let swatch = looks.first?.swatch.map(Color.init(hex:)) ?? [AurumColor.surface, AurumColor.surfaceRaised]
-        return VStack(alignment: .leading, spacing: Spacing.xs) {
-            Spacer()
-            Capsule().fill(AurumColor.accent).frame(width: 28, height: 2).padding(.bottom, Spacing.xxs)
-            Text("FEATURED COLLECTION").aurumText(.label, color: AurumColor.accent)
-            Text(collection?.name ?? "").aurumText(.display)
-            Text(collection?.tagline ?? "").aurumText(.body, color: AurumColor.textSecondary)
-            Button("Start editing") { app.startCreating(withLook: looks.first?.id) }
-                .buttonStyle(GoldButtonStyle(compact: true))
-                .padding(.top, Spacing.xs)
-                .accessibilityIdentifier("salon.start")
+        let looks = heroLooks
+        if !looks.isEmpty {
+            FilmReelHero(looks: looks, gallery: app.gallery, height: isRegular ? 560 : 468) { look in
+                app.startCreating(withLook: look.id)
+            }
+            .padding(.horizontal, Spacing.m)
         }
-        .padding(Spacing.l)
-        .frame(maxWidth: .infinity, minHeight: 320, alignment: .leading)
-        .background(
-            LinearGradient(colors: swatch, startPoint: .topTrailing, endPoint: .bottomLeading)
-                .overlay(LinearGradient(colors: [.clear, AurumColor.background.opacity(0.9)], startPoint: .top, endPoint: .bottom))
-        )
-        .clipShape(RoundedRectangle(cornerRadius: Radius.card))
-        .overlay(
-            RoundedRectangle(cornerRadius: Radius.card)
-                .stroke(
-                    LinearGradient(colors: [AurumColor.goldHairline, AurumColor.hairline], startPoint: .topLeading, endPoint: .bottomTrailing),
-                    lineWidth: 1
-                )
-        )
-        .shadow(color: .black.opacity(0.35), radius: 18, y: 10)
-        .padding(.horizontal, Spacing.m)
+    }
+
+    private var heroLooks: [LookRecipe] {
+        let film = Array(app.catalog.filmLooks.prefix(8))
+        return film.isEmpty ? Array(app.catalog.looks(in: app.config.salonHeroCollection).prefix(8)) : film
     }
 
     /// Video, templates and the camera, next to photo editing.
@@ -175,7 +167,7 @@ struct SalonView: View {
         }
     }
 
-    private func collectionRow(_ collection: LookCollection) -> some View {
+    private func collectionRow(_ collection: LookCollection, sample: SamplePhoto) -> some View {
         VStack(alignment: .leading, spacing: Spacing.s) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(collection.name).aurumText(.editorial)
@@ -188,16 +180,16 @@ struct SalonView: View {
                 // On iPad the looks wrap into a grid instead of a long sideways row.
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 76), spacing: Spacing.s)], alignment: .leading, spacing: Spacing.m) {
                     ForEach(app.catalog.looks(in: collection.id)) { look in
-                        lookButton(look)
+                        lookButton(look, sample: sample)
                     }
                 }
                 .padding(.horizontal, Spacing.m)
                 .padding(.vertical, 3)
             } else {
                 ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: Spacing.s) {
+                    LazyHStack(spacing: Spacing.s) {
                         ForEach(app.catalog.looks(in: collection.id)) { look in
-                            lookButton(look)
+                            lookButton(look, sample: sample)
                         }
                     }
                     .padding(.horizontal, Spacing.m)
@@ -207,9 +199,9 @@ struct SalonView: View {
         }
     }
 
-    private func lookButton(_ look: LookRecipe) -> some View {
+    private func lookButton(_ look: LookRecipe, sample: SamplePhoto) -> some View {
         Button { app.startCreating(withLook: look.id) } label: {
-            LookThumbnail(name: look.name, image: nil, swatch: look.swatch.map(Color.init(hex:)), isSelected: false, isPremium: look.tier == .member)
+            SampleLookTile(gallery: app.gallery, sample: sample, look: look)
         }
         .buttonStyle(.pressable)
         .hoverEffect(.lift)

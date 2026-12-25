@@ -134,6 +134,9 @@ public final class AppModel: ObservableObject {
 
     public var catalog: LookCatalog { deps.catalog }
 
+    /// Looks rendered over the bundled photos, for the Salon and onboarding.
+    private(set) lazy var gallery = SampleGallery(catalog: deps.catalog)
+
     /// Called once at launch.
     public func start() async {
         deps.purchases.onEntitlementChange = { [weak self] entitlement in
@@ -177,6 +180,9 @@ public final class AppModel: ObservableObject {
     }
 
     /// Reopens a saved draft exactly as it was left.
+    /// True while the picker, the Studio or another flow is over the shell.
+    var isShellCovered: Bool { isPickerPresented || pendingStudio != nil || studio != nil || flow != nil }
+
     /// The Studio waiting for the picker sheet to finish closing.
     private var pendingStudio: StudioViewModel?
 

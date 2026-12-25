@@ -83,7 +83,7 @@ struct LooksSheet: View {
                             }
                         }
                         ForEach(model.catalog.collections) { collection in
-                            Chip(collection.name, isSelected: model.selectedCollectionID == collection.id) {
+                            Chip(collection.name, isSelected: model.selectedCollectionID == collection.id, leadingIcon: collection.id == model.catalog.filmCollectionID ? .film : nil) {
                                 withAnimation(Motion.respectingReduceMotion(Motion.atelier)) {
                                     model.selectedCollectionID = collection.id
                                 }
@@ -98,6 +98,11 @@ struct LooksSheet: View {
         .padding(.leading, Spacing.xs)
     }
 
+    /// The film collection is laid out on a strip of film.
+    private var showsFilm: Bool {
+        model.lookQuery.isEmpty && model.selectedCollectionID == model.catalog.filmCollectionID
+    }
+
     private var thumbnails: some View {
         ScrollViewReader { proxy in
             ScrollView(.horizontal, showsIndicators: false) {
@@ -109,7 +114,8 @@ struct LooksSheet: View {
                                 image: model.thumbnails[look.id].map { Image(decorative: $0, scale: 1) },
                                 swatch: look.swatch.map(Color.init(hex:)),
                                 isSelected: model.activeLook?.lookID == look.id,
-                                isPremium: look.tier == .member
+                                isPremium: look.tier == .member,
+                                nameSpacing: showsFilm ? 18 : 6
                             )
                         }
                         .buttonStyle(.pressable)
@@ -127,9 +133,15 @@ struct LooksSheet: View {
                     }
                 }
                 .padding(.horizontal, Spacing.m)
-                .padding(.vertical, 4)
+                .padding(.top, showsFilm ? 15 : 4)
+                .padding(.bottom, 4)
+                .background(alignment: .top) {
+                    if showsFilm {
+                        FilmBase(margin: 11).frame(height: 108).transition(.opacity)
+                    }
+                }
             }
-            .frame(height: 112)
+            .frame(height: showsFilm ? 134 : 112)
             .animation(Motion.respectingReduceMotion(Motion.atelier), value: model.selectedCollectionID)
             .onChange(of: model.activeLook?.lookID) { id in
                 guard let id else { return }

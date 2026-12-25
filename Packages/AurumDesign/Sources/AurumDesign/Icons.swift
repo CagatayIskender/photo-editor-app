@@ -7,6 +7,7 @@ public enum AurumIcon: String, CaseIterable, Sendable {
     case salon, vault, plus, close, back, undo, redo, search, settings
     case looks, effects, threeD, wand, retouch, adjust, text, stickers, music, layers, crop
     case crown, compare, sparkle, check, camera, rotate, flip, share, download
+    case film, play, pause
 
     /// Accessibility name used when the icon stands alone.
     public var accessibilityName: String {
@@ -105,6 +106,16 @@ public enum AurumIcon: String, CaseIterable, Sendable {
             path.move(to: p(12, 3)); path.addLine(to: p(12, 21))
             path.move(to: p(9, 7)); path.addLine(to: p(4, 17)); path.addLine(to: p(9, 17)); path.closeSubpath()
             path.move(to: p(15, 7)); path.addLine(to: p(20, 17)); path.addLine(to: p(15, 17)); path.closeSubpath()
+        case .film:
+            path.addRoundedRect(in: CGRect(x: r.minX + 3 * s, y: r.minY + 5 * s, width: 18 * s, height: 14 * s), cornerSize: CGSize(width: 1.5 * s, height: 1.5 * s))
+            path.move(to: p(7, 5)); path.addLine(to: p(7, 19)); path.move(to: p(17, 5)); path.addLine(to: p(17, 19))
+            for y in [CGFloat(9.7), 14.3] {
+                path.move(to: p(3, y)); path.addLine(to: p(7, y)); path.move(to: p(17, y)); path.addLine(to: p(21, y))
+            }
+        case .play:
+            path.move(to: p(8, 5)); path.addLine(to: p(19, 12)); path.addLine(to: p(8, 19)); path.closeSubpath()
+        case .pause:
+            path.move(to: p(9, 6)); path.addLine(to: p(9, 18)); path.move(to: p(15, 6)); path.addLine(to: p(15, 18))
         case .share:
             path.move(to: p(12, 3)); path.addLine(to: p(12, 15)); path.move(to: p(8, 7)); path.addLine(to: p(12, 3)); path.addLine(to: p(16, 7))
             path.move(to: p(7, 11)); path.addLine(to: p(5, 11)); path.addLine(to: p(5, 21)); path.addLine(to: p(19, 21)); path.addLine(to: p(19, 11)); path.addLine(to: p(17, 11))

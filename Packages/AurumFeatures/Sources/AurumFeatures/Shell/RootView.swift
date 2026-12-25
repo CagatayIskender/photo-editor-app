@@ -8,6 +8,7 @@ import AurumDesign
 /// everything while editing.
 public struct RootView: View {
     @ObservedObject var app: AppModel
+    @State private var showsOpening = OpeningTitle.isWanted
 
     public init(app: AppModel) {
         self.app = app
@@ -22,7 +23,12 @@ public struct RootView: View {
                     .transition(.opacity)
             }
         }
-        .animation(Motion.respectingReduceMotion(Motion.velvet), value: app.hasCompletedOnboarding)
+        .animation(Motion.respectingReduceMotion(Motion.settle), value: app.hasCompletedOnboarding)
+        .overlay {
+            if showsOpening {
+                OpeningTitle(title: app.deps.brand.appName) { showsOpening = false }
+            }
+        }
         .background(AurumColor.background.ignoresSafeArea())
         .preferredColorScheme(.dark)
         .task { await app.start() }
@@ -44,6 +50,9 @@ struct MainTabsView: View {
             if isDropTargeted { DropTargetHighlight().transition(.opacity) }
         }
         .animation(Motion.respectingReduceMotion(Motion.velvet), value: isDropTargeted)
+        .onChange(of: app.isShellCovered) { covered in
+            Task { await app.gallery.setPaused(covered) }
+        }
         .sheet(isPresented: $app.isPickerPresented, onDismiss: { app.pickerDidDismiss() }) {
             PickerView(app: app)
         }
@@ -129,7 +138,7 @@ struct AurumTabBar: View {
                     .background(Circle().fill(AurumColor.accent))
                     .shadow(color: AurumColor.accent.opacity(0.35), radius: 14, y: 4)
             }
-            .buttonStyle(.pressable)
+            .buttonStyle(LensRingButtonStyle())
             .accessibilityLabel("Create")
             .accessibilityHint("Pick a photo to edit")
             .accessibilityIdentifier("tab.create")

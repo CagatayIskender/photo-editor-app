@@ -1,5 +1,6 @@
 package com.aurum.app
 
+import com.aurum.app.imaging.SampleGallery
 import android.app.Application
 import android.content.Context
 import com.aurum.app.billing.FakeMembershipStore
@@ -32,17 +33,19 @@ class AppContainer(context: Context) {
     val brand: BrandConfig = BrandConfig.decode(asset("brand/brand.json"))
     val drops: DropSchedule = ContentCatalogs.drops(asset("content/drops.json"))
     val renderer = PixelRenderer(catalog)
+    /** Looks rendered over the bundled photos, for the Salon and onboarding. */
+    val gallery = SampleGallery(app, renderer)
 
     val prefs = Prefs(app)
     val drafts = DraftStore(app, catalog)
     val presets = PresetStore(app)
 
     /**
-     * Debug builds never talk to Google Play: purchases are simulated so the
+     * Debug and preview builds never talk to Google Play: purchases are simulated so the
      * paywall and export rules can be tried end to end.
      */
     val membership: MembershipStore =
-        if (BuildConfig.DEBUG) FakeMembershipStore(prefs) else PlayBillingMembershipStore(app, brand)
+        if (BuildConfig.SIMULATED_STORE) FakeMembershipStore(prefs) else PlayBillingMembershipStore(app, brand)
 
     /** Copy that can change without a release; bundled defaults, as on iOS. */
     val config = RemoteConfigValues()

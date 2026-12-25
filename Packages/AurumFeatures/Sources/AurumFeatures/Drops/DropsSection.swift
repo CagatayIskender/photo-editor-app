@@ -98,7 +98,7 @@ struct DropsSection: View {
                     HStack(spacing: Spacing.s) {
                         ForEach(looks) { look in
                             Button { app.startCreating(withLook: look.id) } label: {
-                                LookThumbnail(name: look.name, image: nil, swatch: look.swatch.map(Color.init(hex:)), isSelected: false, isPremium: look.tier == .member)
+                                SampleLookTile(gallery: app.gallery, sample: .umbrellas, look: look)
                             }
                             .buttonStyle(.pressable)
                             .accessibilityHint("Pick a photo to edit with this look")
@@ -128,7 +128,6 @@ struct DropsSection: View {
         .overlay(RoundedRectangle(cornerRadius: Radius.card).stroke(AurumColor.goldHairline, lineWidth: 1))
         .shadow(color: .black.opacity(0.3), radius: 14, y: 8)
         .padding(.horizontal, Spacing.m)
-        .aurumEntrance(0)
     }
 
     private func upcomingRow(_ drop: Drop) -> some View {
