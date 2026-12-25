@@ -28,6 +28,7 @@ public actor RenderEngine {
         }
         graph = FilterGraph(catalog: catalog)
         thumbnailCache.countLimit = 400
+        Task.detached(priority: .utility) { FilmRenderer.warmUp() }
     }
 
     public func updateCatalog(_ catalog: LookCatalog) {

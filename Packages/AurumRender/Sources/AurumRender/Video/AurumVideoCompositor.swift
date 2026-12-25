@@ -56,7 +56,10 @@ public final class AurumVideoCompositor: NSObject, AVVideoCompositing {
             image = BookendRenderer.render(outro, isIntro: false, progress: (t - clipsEnd) / max(outro.duration, 0.01), size: size)
         } else {
             image = clipsFrame(at: t, instruction: instruction, sourceFrame: sourceFrame) ?? black
-            image = instruction.graph.apply(instruction.gradeDocument, to: image).cropped(to: canvas)
+            // Film grain and dust change on every film frame, 24 times a second.
+            var graph = instruction.graph
+            graph.filmFrame = UInt64(max(0, t) * 24)
+            image = graph.apply(instruction.gradeDocument, to: image).cropped(to: canvas)
             image = EffectRenderer.apply(project.effects, at: t, to: image)
         }
 

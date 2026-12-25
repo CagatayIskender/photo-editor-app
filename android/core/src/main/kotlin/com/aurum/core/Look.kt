@@ -36,6 +36,12 @@ data class LookParameters(
     val shadowsTint: List<Double> = listOf(1.0, 1.0, 1.0),
     val highlightsTint: List<Double> = listOf(1.0, 1.0, 1.0),
     val monochrome: Boolean = false,
+    /**
+     * A film stock. When set, the look renders through the film pipeline and
+     * uses only exposure, warmth, tint, fade, grain, grainSize, vignette and
+     * lightLeak from the values above.
+     */
+    val film: FilmStock? = null,
 ) {
     /** Applies the user's Refine overrides on top of the recipe. */
     fun applying(refine: RefineOverrides): LookParameters = copy(
@@ -44,6 +50,10 @@ data class LookParameters(
         vignette = refine.vignette?.let { (0.0..1.0).clamp(it) } ?: vignette,
         lightLeak = refine.lightLeak?.let { (0.0..1.0).clamp(it) } ?: lightLeak,
         tint = refine.tint?.let { (-1.0..1.0).clamp(it) } ?: tint,
+        film = film?.copy(
+            halation = refine.halation?.let { (0.0..1.0).clamp(it) } ?: film.halation,
+            dust = refine.dust?.let { (0.0..1.0).clamp(it) } ?: film.dust,
+        ),
     )
 }
 
@@ -55,6 +65,9 @@ data class RefineOverrides(
     val vignette: Double? = null,
     val lightLeak: Double? = null,
     val tint: Double? = null,
+    /** Only film looks use these two. */
+    val halation: Double? = null,
+    val dust: Double? = null,
 ) {
     val isEmpty: Boolean get() = this == RefineOverrides()
 }

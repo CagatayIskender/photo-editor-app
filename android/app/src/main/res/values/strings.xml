@@ -155,6 +155,7 @@
     <string name="s_drop_to_edit_in_the_studio">Drop to edit in the Studio</string>
     <string name="s_drops">Drops</string>
     <string name="s_duet">Duet</string>
+    <string name="s_dust">Dust</string>
     <string name="s_editorial">Editorial</string>
     <string name="s_edits_you_leave_unfinished_are_kept_here">Edits you leave unfinished are kept here.</string>
     <string name="s_effect">Effect</string>
@@ -218,6 +219,7 @@
     <string name="s_golden">Golden</string>
     <string name="s_grain">Grain</string>
     <string name="s_grid">Grid</string>
+    <string name="s_halation">Halation</string>
     <string name="s_handheld">Handheld</string>
     <string name="s_heart">Heart</string>
     <string name="s_highlights">Highlights</string>

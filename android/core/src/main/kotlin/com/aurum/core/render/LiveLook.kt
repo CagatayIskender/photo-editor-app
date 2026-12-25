@@ -74,6 +74,7 @@ class LiveLut private constructor(private val n: Int, private val data: FloatArr
             if (application.intensity <= 0) return null
             val recipe = catalog.look(application.lookID) ?: return null
             val p = recipe.params.applying(application.refine)
+            val colour = renderer.lookColour(p)
             val t = application.intensity
             val data = FloatArray(SIZE * SIZE * SIZE * 3)
             val m = (SIZE - 1).toDouble()
@@ -82,7 +83,7 @@ class LiveLut private constructor(private val n: Int, private val data: FloatArr
                 val r = ri / m
                 val g = gi / m
                 val b = bi / m
-                val out = renderer.lookColour(p, r, g, b)
+                val out = colour(r, g, b)
                 data[k++] = (r + (out[0] - r) * t).toFloat()
                 data[k++] = (g + (out[1] - g) * t).toFloat()
                 data[k++] = (b + (out[2] - b) * t).toFloat()

@@ -76,6 +76,7 @@ The ported pieces:
 - Collage layouts and Carousel
 - Drops, DayStamp and Streak
 - ColorCube and LookSuggestion
+- FilmStock (the film response, grain, light leaks and dust shared with iOS)
 
 There is also `render/PixelRenderer`: a CPU renderer for looks and adjustments, explained below.
 
@@ -89,7 +90,7 @@ There is also `render/PixelRenderer`: a CPU renderer for looks and adjustments, 
 - **Studio**:
   - Looks:
     - The strip shows the photo rendered in each look.
-    - Collections, Saved (long-press to save a look), search with synonyms, intensity, and Refine (grain, fade, vignette, light leak).
+    - Collections, Saved (long-press to save a look), search with synonyms, intensity, and Refine (grain, fade, vignette, light leak; halation and dust on film looks).
     - Save as preset.
     - Swipe across the photo to step through the looks in a collection.
   - Adjust: all 17 controls, plus Reset all.
@@ -146,7 +147,7 @@ These are approximations of Core Image, where Core Image has no public formula:
 
 - **3D Motion** always estimates depth: Android has no common way to read Portrait-mode depth maps.
 - **Auto Studio** scene labels are "sky" and "people" only (no bundled scene classifier); the horizon finder, auto tone, red-eye and noise reduction are pixel approximations of the Core Image and Vision versions.
-- **Video**: the preview re-renders about 350 ms after an edit; during a transition the outgoing clip is a held last frame. Bloom has no blur in video.
+- **Video**: the preview re-renders about 350 ms after an edit; during a transition the outgoing clip is a held last frame. Bloom has no blur in video. Film looks keep their colour, halation, leaks, grain and dust in video, but not lens softness, hairs and scratches.
 - The licensed music library is still empty on both platforms; songs can be imported from Files.
 - **Crop**: aspect presets are centred. There are no drag handles for a free crop rectangle yet; "Free" keeps the current frame.
 - **Member exports** use full resolution up to what the heap allows (`largeHeap`, about 24 bytes per pixel at peak). Larger photos are scaled to fit, which on most devices means roughly 12–25 MP. Tiled rendering would remove that limit.

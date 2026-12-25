@@ -5,6 +5,7 @@ import com.aurum.core.ColorCube
 import com.aurum.core.CropSpec
 import com.aurum.core.EditDocument
 import com.aurum.core.FaceGeometry
+import com.aurum.core.FilmResponse
 import com.aurum.core.ImageStats
 import com.aurum.core.LookApplication
 import com.aurum.core.LookCatalog
@@ -81,7 +82,13 @@ class PixelRenderer(private val catalog: LookCatalog) {
         val p = recipe.params.applying(application.refine)
         val input = if (application.intensity < 1) img.px.copyOf(img.size) else null
 
-        Lut3D.build { r, g, b -> lookColour(p, r, g, b) }.apply(img.px, img.size)
+        if (p.film != null) {
+            FilmRenderer.apply(p, p.film, img, seed)
+            if (input != null) img.mixFrom(input, application.intensity.toFloat())
+            return
+        }
+
+        Lut3D.build(f = lookColour(p)).apply(img.px, img.size)
         if (p.bloom > 0) bloom(img, p.bloom)
         if (p.lightLeak > 0) lightLeak(img, p.lightLeak)
         if (p.vignette > 0) vignette(img, p.vignette)
@@ -91,7 +98,13 @@ class PixelRenderer(private val catalog: LookCatalog) {
     }
 
     /** The colour-only part of a look, in iOS order. */
-    internal fun lookColour(p: LookParameters, r0: Double, g0: Double, b0: Double): DoubleArray {
+    internal fun lookColour(p: LookParameters): (Double, Double, Double) -> DoubleArray {
+        val film = p.film ?: return { r, g, b -> lookColour(p, r, g, b) }
+        return FilmResponse(p, film)::transform
+    }
+
+    /** The generic (non-film) colour steps. */
+    private fun lookColour(p: LookParameters, r0: Double, g0: Double, b0: Double): DoubleArray {
         var c = doubleArrayOf(r0, g0, b0)
         c = ColorOps.exposure(c, p.exposure * 1.5)
         c = ColorOps.highlightsShadows(c, p.highlights, p.shadows)
@@ -438,6 +451,32 @@ class Lut3D private constructor(private val n: Int, private val data: FloatArray
             val fb = (p and 0xff) * inv * m
             val out = sample(fr, fg, fb)
             px[i] = (p and -0x1000000) or (ArgbImage.q(out[0]) shl 16) or (ArgbImage.q(out[1]) shl 8) or ArgbImage.q(out[2])
+        }
+    }
+
+    /** Samples at an sRGB colour (0...1) into [out], without the shared scratch array. */
+    internal fun sample(r: Float, g: Float, b: Float, out: FloatArray) {
+        val m = (n - 1).toFloat()
+        val fr = r.coerceIn(0f, 1f) * m
+        val fg = g.coerceIn(0f, 1f) * m
+        val fb = b.coerceIn(0f, 1f) * m
+        val r0 = min(fr.toInt(), n - 2)
+        val g0 = min(fg.toInt(), n - 2)
+        val b0 = min(fb.toInt(), n - 2)
+        val dr = fr - r0
+        val dg = fg - g0
+        val db = fb - b0
+        val sg = 3 * n
+        val sb = sg * n
+        val base = r0 * 3 + g0 * sg + b0 * sb
+        for (ch in 0 until 3) {
+            val o = base + ch
+            val c00 = data[o] + (data[o + 3] - data[o]) * dr
+            val c10 = data[o + sg] + (data[o + sg + 3] - data[o + sg]) * dr
+            val c01 = data[o + sb] + (data[o + sb + 3] - data[o + sb]) * dr
+            val c11 = data[o + sb + sg] + (data[o + sb + sg + 3] - data[o + sb + sg]) * dr
+            val c0 = c00 + (c10 - c00) * dg
+            out[ch] = c0 + (c01 + (c11 - c01) * dg - c0) * db
         }
     }
 

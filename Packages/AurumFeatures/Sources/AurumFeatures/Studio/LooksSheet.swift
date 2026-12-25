@@ -172,6 +172,10 @@ struct LooksSheet: View {
             refineSlider(String(localized: "Fade"), \.fade, base: model.activeLookRecipe?.params.fade ?? 0, look: look)
             refineSlider(String(localized: "Vignette"), \.vignette, base: model.activeLookRecipe?.params.vignette ?? 0, look: look)
             refineSlider(String(localized: "Light leak"), \.lightLeak, base: model.activeLookRecipe?.params.lightLeak ?? 0, look: look)
+            if let film = model.activeLookRecipe?.params.film {
+                refineSlider(String(localized: "Halation"), \.halation, base: film.halation, look: look)
+                refineSlider(String(localized: "Dust"), \.dust, base: film.dust, look: look)
+            }
         }
         .padding(.horizontal, Spacing.m)
     }
