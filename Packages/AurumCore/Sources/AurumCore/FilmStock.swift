@@ -301,53 +301,123 @@ public enum FilmGrain {
         return ((1 - c) * norm, c * norm)
     }
 
-    private static func build() -> [Float] {
-        let n = size
-        var out = [Float](repeating: 0, count: n * n * 3)
-        for channel in 0..<3 {
-            var random = FilmRandom(seed: 0x4155 + UInt64(channel) * 7919)
-            let white = (0..<(n * n)).map { _ in Float(random.next() - 0.5) }
-            var grain = wrapBlur(white, sigma: 0.6)
-            let clump = wrapBlur(white, sigma: 1.5)
-            var sum = 0.0, squares = 0.0
-            for i in 0..<grain.count {
-                grain[i] += 0.8 * clump[i]
-                sum += Double(grain[i])
-                squares += Double(grain[i] * grain[i])
+    /// The tile as RGBA bytes for the GPU: 0.5 is zero, ±0.5 is ±`limit` deviations.
+    public static func tileBytes() -> [UInt8] {
+        let count = size * size
+        var bytes = [UInt8](repeating: 255, count: count * 4)
+        tile.withUnsafeBufferPointer { source in
+            bytes.withUnsafeMutableBufferPointer { out in
+                let src = source.baseAddress!, dst = out.baseAddress!
+                let k = 255 * 0.5 / limit
+                var i = 0
+                while i < count {
+                    dst[i &* 4] = UInt8(src[i &* 3] * k + 128)
+                    dst[i &* 4 &+ 1] = UInt8(src[i &* 3 &+ 1] * k + 128)
+                    dst[i &* 4 &+ 2] = UInt8(src[i &* 3 &+ 2] * k + 128)
+                    i &+= 1
+                }
             }
-            let mean = sum / Double(grain.count)
-            let sd = (squares / Double(grain.count) - mean * mean).squareRoot()
-            for i in 0..<grain.count {
-                out[i * 3 + channel] = min(max(Float((Double(grain[i]) - mean) / sd), -limit), limit)
+        }
+        return bytes
+    }
+
+    // These loops visit millions of values, so they use plain pointers and
+    // `while`: ranges, closures and array subscripts cost seconds in an
+    // unoptimised build, on the first film preview.
+
+    private static func build() -> [Float] {
+        let count = size * size
+        var out = [Float](repeating: 0, count: count * 3)
+        out.withUnsafeMutableBufferPointer { buffer in
+            let out = buffer.baseAddress!
+            for channel in 0..<3 {
+                let grain = layer(channel)
+                grain.withUnsafeBufferPointer { values in
+                    let grain = values.baseAddress!
+                    var sum = 0.0, squares = 0.0
+                    var i = 0
+                    while i < count {
+                        sum += Double(grain[i])
+                        squares += Double(grain[i] * grain[i])
+                        i &+= 1
+                    }
+                    let mean = sum / Double(count)
+                    let sd = (squares / Double(count) - mean * mean).squareRoot()
+                    let low = -limit, high = limit
+                    i = 0
+                    while i < count {
+                        let v = Float((Double(grain[i]) - mean) / sd)
+                        out[i &* 3 &+ channel] = v < low ? low : (v > high ? high : v)
+                        i &+= 1
+                    }
+                }
             }
         }
         return out
     }
 
+    /// One colour layer before normalising: fine crystals plus soft clumps.
+    private static func layer(_ channel: Int) -> [Float] {
+        let count = size * size
+        var random = FilmRandom(seed: 0x4155 + UInt64(channel) * 7919)
+        var white = [Float](repeating: 0, count: count)
+        white.withUnsafeMutableBufferPointer { buffer in
+            let white = buffer.baseAddress!
+            var i = 0
+            while i < count {
+                white[i] = Float(random.next() - 0.5)
+                i &+= 1
+            }
+        }
+        var grain = wrapBlur(white, sigma: 0.6)
+        let clump = wrapBlur(white, sigma: 1.5)
+        grain.withUnsafeMutableBufferPointer { a in
+            clump.withUnsafeBufferPointer { b in
+                let grain = a.baseAddress!, clump = b.baseAddress!
+                var i = 0
+                while i < count {
+                    grain[i] += 0.8 * clump[i]
+                    i &+= 1
+                }
+            }
+        }
+        return grain
+    }
+
     /// A separable Gaussian that wraps at the edges.
     private static func wrapBlur(_ source: [Float], sigma: Double) -> [Float] {
-        let n = size, mask = size - 1
         let r = Int((sigma * 2.5).rounded(.up))
         var kernel = (-r...r).map { Float(exp(-Double($0 * $0) / (2 * sigma * sigma))) }
         let total = kernel.reduce(0, +)
         kernel = kernel.map { $0 / total }
-        var rows = [Float](repeating: 0, count: n * n)
-        var out = rows
-        source.withUnsafeBufferPointer { src in
-            for y in 0..<n {
-                for x in 0..<n {
-                    var acc: Float = 0
-                    for i in -r...r { acc += src[y * n + ((x + i) & mask)] * kernel[i + r] }
-                    rows[y * n + x] = acc
-                }
-            }
-        }
-        rows.withUnsafeBufferPointer { src in
-            for y in 0..<n {
-                for x in 0..<n {
-                    var acc: Float = 0
-                    for i in -r...r { acc += src[((y + i) & mask) * n + x] * kernel[i + r] }
-                    out[y * n + x] = acc
+        // Each pass blurs along rows and transposes, so two passes blur both ways.
+        return blurRowsTransposed(blurRowsTransposed(source, kernel: kernel, radius: r), kernel: kernel, radius: r)
+    }
+
+    private static func blurRowsTransposed(_ source: [Float], kernel: [Float], radius: Int) -> [Float] {
+        let n = size, mask = size - 1, taps = 2 * radius + 1
+        var out = [Float](repeating: 0, count: n * n)
+        source.withUnsafeBufferPointer { s in
+            kernel.withUnsafeBufferPointer { k in
+                out.withUnsafeMutableBufferPointer { o in
+                    let kernel = k.baseAddress!
+                    var y = 0
+                    while y < n {
+                        let row = s.baseAddress! + y &* n
+                        let column = o.baseAddress! + y
+                        var x = 0
+                        while x < n {
+                            var acc: Float = 0
+                            var i = 0
+                            while i < taps {
+                                acc += row[(x &+ i &- radius) & mask] * kernel[i]
+                                i &+= 1
+                            }
+                            column[x &* n] = acc
+                            x &+= 1
+                        }
+                        y &+= 1
+                    }
                 }
             }
         }
@@ -367,6 +437,27 @@ public enum FilmDust {
         public let width: Int
         public let height: Int
         public fileprivate(set) var data: [UInt8]
+
+        /// The marks as premultiplied RGBA: colour × coverage, with the coverage as alpha.
+        public func premultipliedRGBA() -> [UInt8] {
+            let count = data.count
+            var bytes = [UInt8](repeating: 0, count: count * 4)
+            data.withUnsafeBufferPointer { source in
+                bytes.withUnsafeMutableBufferPointer { out in
+                    guard let src = source.baseAddress, let dst = out.baseAddress else { return }
+                    var i = 0
+                    while i < count {
+                        if src[i] > 0 {
+                            let a = Double(src[i]) * FilmDust.opacity
+                            for c in 0..<3 { dst[i &* 4 &+ c] = UInt8(a * FilmDust.colour[c]) }
+                            dst[i &* 4 &+ 3] = UInt8(a)
+                        }
+                        i &+= 1
+                    }
+                }
+            }
+            return bytes
+        }
 
         mutating func dot(_ cx: Double, _ cy: Double, radius: Double, strength: Double) {
             // Marks thinner than a pixel fade instead of growing.

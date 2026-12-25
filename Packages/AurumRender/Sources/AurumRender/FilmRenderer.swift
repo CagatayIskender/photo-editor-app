@@ -88,18 +88,17 @@ enum FilmRenderer {
     /// The shared grain tile as an image: 0.5 is zero, ±0.5 is ±`limit` deviations.
     private static let grainTile: CIImage = {
         let n = FilmGrain.size
-        let tile = FilmGrain.tile
-        var bytes = [UInt8](repeating: 255, count: n * n * 4)
-        for i in 0..<(n * n) {
-            for c in 0..<3 {
-                bytes[i * 4 + c] = UInt8(((tile[i * 3 + c] / FilmGrain.limit * 0.5 + 0.5) * 255).rounded())
-            }
-        }
+        let bytes = FilmGrain.tileBytes()
         return CIImage(bitmapData: Data(bytes), bytesPerRow: n * 4, size: CGSize(width: n, height: n), format: .RGBA8, colorSpace: nil)
     }()
 
+    /// Builds the grain tile ahead of time, so the first film preview does not wait for it.
+    static func warmUp() { _ = grainTile }
+
     static func grain(_ image: CIImage, amount: Double, size: Double, chroma: Double, scale: Double, seed: UInt64, extent: CGRect) -> CIImage {
         let cell = FilmGrain.cell(scale: scale, size: size)
+        // On a thumbnail the crystals average out to less than one level.
+        guard FilmGrain.amplitude(amount, cell: cell) >= 0.01 else { return image }
         let step = CGFloat(max(cell, 0.8))
         var random = FilmRandom(seed: seed)
         let ox = CGFloat(random.next() * Double(FilmGrain.size)), oy = CGFloat(random.next() * Double(FilmGrain.size))
@@ -179,13 +178,7 @@ enum FilmRenderer {
 
     static func dust(_ image: CIImage, amount: Double, seed: UInt64, extent: CGRect) -> CIImage {
         let plane = FilmDust.plane(imageWidth: Int(extent.width), imageHeight: Int(extent.height), amount: amount, seed: seed)
-        // Premultiplied marks: colour × coverage, with the coverage as alpha.
-        var bytes = [UInt8](repeating: 0, count: plane.data.count * 4)
-        for (i, value) in plane.data.enumerated() where value > 0 {
-            let a = Double(value) * FilmDust.opacity
-            for c in 0..<3 { bytes[i * 4 + c] = UInt8(a * FilmDust.colour[c]) }
-            bytes[i * 4 + 3] = UInt8(a)
-        }
+        let bytes = plane.premultipliedRGBA()
         let marks = CIImage(
             bitmapData: Data(bytes), bytesPerRow: plane.width * 4,
             size: CGSize(width: plane.width, height: plane.height), format: .RGBA8, colorSpace: nil
