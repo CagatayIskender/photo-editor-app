@@ -45,7 +45,9 @@ public final class StudioViewModel: ObservableObject, Identifiable {
     @Published public private(set) var isLoading = true
     @Published public private(set) var loadFailed = false
     @Published public private(set) var favouriteLookIDs: Set<String>
-    @Published public var isExportPresented = false
+    @Published public var isExportPresented = false {
+        didSet { if !isExportPresented { renderNextThumbnail() } }
+    }
     @Published public var isComparing = false {
         didSet { if isComparing != oldValue { render() } }
     }
@@ -55,7 +57,9 @@ public final class StudioViewModel: ObservableObject, Identifiable {
     let deps: AppDependencies
     let currentEntitlement: () -> Entitlement
     private var thumbnailProxy: CIImage?
-    private var thumbnailsInFlight: Set<String> = []
+    /// Looks waiting for a thumbnail, oldest first, and the one being rendered.
+    private var thumbnailQueue: [String] = []
+    private var renderingThumbnail: String?
     private var isInteracting = false
 
     /// Longest side of the on-screen proxy and of look thumbnails, in pixels.
@@ -234,15 +238,28 @@ public final class StudioViewModel: ObservableObject, Identifiable {
     }
 
     /// Requests a thumbnail of the user's photo with a look applied. Cached by the engine.
+    ///
+    /// The engine renders one thing at a time, so thumbnails are handed to it
+    /// singly: a preview or an export waits for one thumbnail at most, not
+    /// for the whole strip.
     public func requestThumbnail(for lookID: String) {
-        guard thumbnails[lookID] == nil, !thumbnailsInFlight.contains(lookID), let proxy = thumbnailProxy else { return }
-        thumbnailsInFlight.insert(lookID)
+        guard thumbnails[lookID] == nil, renderingThumbnail != lookID, !thumbnailQueue.contains(lookID), thumbnailProxy != nil else { return }
+        thumbnailQueue.append(lookID)
+        renderNextThumbnail()
+    }
+
+    /// Pauses while the export sheet is up, so the export has the engine to itself.
+    private func renderNextThumbnail() {
+        guard renderingThumbnail == nil, !isExportPresented, let proxy = thumbnailProxy, !thumbnailQueue.isEmpty else { return }
+        let lookID = thumbnailQueue.removeFirst()
+        renderingThumbnail = lookID
         let engine = deps.engine
         let assetID = document.source.localIdentifier
         Task {
             let image = await engine.thumbnail(lookID: lookID, assetID: assetID, proxy: proxy)
-            thumbnailsInFlight.remove(lookID)
+            renderingThumbnail = nil
             if let image { thumbnails[lookID] = image }
+            renderNextThumbnail()
         }
     }
 

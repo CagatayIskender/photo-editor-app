@@ -49,6 +49,22 @@ final class StudioViewModelTests: XCTestCase {
         XCTAssertEqual(model.activeLook?.lookID, deps.catalog.looks[0].id)
     }
 
+    func testThumbnailsWaitWhileTheExportSheetIsUp() async throws {
+        let (model, deps) = try makeModel()
+        await model.loaded(proxy: Self.card(), startingLook: nil, preset: nil)
+        let ids = deps.catalog.looks.prefix(3).map(\.id)
+        func settle(until count: Int) async throws {
+            for _ in 0..<100 where model.thumbnails.count < count { try await Task.sleep(nanoseconds: 50_000_000) }
+        }
+        model.isExportPresented = true
+        ids.forEach { model.requestThumbnail(for: $0) }
+        try await Task.sleep(nanoseconds: 300_000_000)
+        XCTAssertTrue(model.thumbnails.isEmpty)
+        model.isExportPresented = false
+        try await settle(until: ids.count)
+        XCTAssertEqual(Set(model.thumbnails.keys), Set(ids))
+    }
+
     func testSwipeCyclesThroughNeighbours() async throws {
         let (model, deps) = try makeModel()
         let first = deps.catalog.looks[0]

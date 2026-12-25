@@ -72,6 +72,18 @@ final class FilmRendererTests: XCTestCase {
         XCTAssertEqual(Double(at(on, 5, 5)[0]), Double(at(off, 5, 5)[0]), accuracy: 3)
     }
 
+    /// Large images blur the halo on a reduced copy; it must stay centred on the light.
+    func testHalationStaysCentredAtExportSize() {
+        let w = 1601, h = 401
+        let scene = image(w, h) { x, y in (780...820).contains(x) && (180...220).contains(y) ? (255, 255, 255) : (16, 16, 16) }
+        let on = develop(params { _, film in film.halation = 1 }, scene)
+        func red(_ x: Int, _ y: Int) -> Double { Double(on[(y * w + x) * 4]) }
+        XCTAssertGreaterThan(red(826, 200), red(5, 5) + 15)
+        XCTAssertEqual(red(826, 200), red(774, 200), accuracy: 6)
+        XCTAssertEqual(red(800, 226), red(800, 174), accuracy: 6)
+        XCTAssertEqual(red(826, 200), red(800, 226), accuracy: 6)
+    }
+
     func testGrainKeepsTheAverageAndLivesInTheMidtones() {
         func stats(_ level: UInt8) -> (mean: Double, deviation: Double) {
             let out = develop(params { p, _ in p.grain = 0.5 }, image(1080, 120) { _, _ in (level, level, level) })

@@ -67,14 +67,28 @@ enum FilmRenderer {
         let mask = clamp(matrix(image, luma, luma, luma, bias: -t * k))
         let size = min(max(film.halationSize, 0.5), 2) * scale
 
+        // The halo is smooth, so it is blurred on a reduced copy of the mask,
+        // small enough to be fast and large enough to keep the tight ring round.
+        let reduction = max(1, (FilmLight.haloNearSigma * size / 2).rounded(.down))
+        let down = CGAffineTransform(scaleX: 1 / reduction, y: 1 / reduction)
+        let smallExtent = extent.applying(down).integral
+        let small = mask.clampedToExtent()
+            .transformed(by: down, highQualityDownsample: true)
+            .cropped(to: smallExtent)
+            .insertingIntermediate(cache: true)
+
         func ring(_ sigma: Double, _ colour: [Double], _ gain: Double) -> CIImage {
-            let spread = blur(mask, sigma: sigma * size, extent: extent)
+            let spread = blur(small, sigma: sigma * size / reduction, extent: smallExtent)
             func row(_ i: Int) -> CIVector { CIVector(x: CGFloat(colour[i] * gain * film.halation), y: 0, z: 0, w: 0) }
             return matrix(spread, row(0), row(1), row(2), bias: 0)
         }
         let near = ring(FilmLight.haloNearSigma, FilmLight.haloNear, FilmLight.haloNearGain)
         let far = ring(FilmLight.haloFarSigma, FilmLight.haloFar, FilmLight.haloFarGain)
         let halo = EffectRenderer.screen(near, over: far)
+            .clampedToExtent()
+            .samplingLinear()
+            .transformed(by: down.inverted())
+            .cropped(to: extent)
 
         let outside = matrix(mask, CIVector(x: -1, y: 0, z: 0, w: 0), CIVector(x: -1, y: 0, z: 0, w: 0), CIVector(x: -1, y: 0, z: 0, w: 0), bias: 1)
         let limited = CIFilter.multiplyBlendMode()
@@ -100,6 +114,8 @@ enum FilmRenderer {
 
     static func grain(_ image: CIImage, amount: Double, size: Double, chroma: Double, scale: Double, seed: UInt64, extent: CGRect) -> CIImage {
         let cell = FilmGrain.cell(scale: scale, size: size)
+        // On a thumbnail the crystals average out to less than one level.
+        guard FilmGrain.amplitude(amount, cell: cell) >= 0.01 else { return image }
         let step = CGFloat(max(cell, 0.8))
         var random = FilmRandom(seed: seed)
         let ox = CGFloat(random.next() * Double(FilmGrain.size)), oy = CGFloat(random.next() * Double(FilmGrain.size))
