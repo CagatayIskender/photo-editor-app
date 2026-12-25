@@ -50,6 +50,9 @@ struct MainTabsView: View {
             if isDropTargeted { DropTargetHighlight().transition(.opacity) }
         }
         .animation(Motion.respectingReduceMotion(Motion.velvet), value: isDropTargeted)
+        .onChange(of: app.isShellCovered) { covered in
+            Task { await app.gallery.setPaused(covered) }
+        }
         .sheet(isPresented: $app.isPickerPresented, onDismiss: { app.pickerDidDismiss() }) {
             PickerView(app: app)
         }

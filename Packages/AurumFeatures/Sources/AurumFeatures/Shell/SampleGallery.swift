@@ -31,10 +31,12 @@ extension LookCatalog {
     var filmCollectionID: String? { filmLooks.first?.collection }
 }
 
-/// Renders looks over the bundled photos. It has an engine of its own, so a
-/// page of sample frames never queues ahead of the user's photo in the Studio.
+/// Renders looks over the bundled photos. It has an engine of its own and
+/// stops while the picker or a full-screen flow is open, so sample frames
+/// never compete with the user's photo.
 actor SampleGallery {
     private let engine: RenderEngine
+    private let gate = RenderGate()
     private var originals: [String: CGImage] = [:]
 
     init(catalog: LookCatalog) {
@@ -46,7 +48,15 @@ actor SampleGallery {
         let key = "\(sample.rawValue)@\(maxPixelSize)"
         guard let original = original(sample, key: key, maxPixelSize: maxPixelSize) else { return nil }
         guard let lookID else { return original }
-        return await engine.thumbnail(lookID: lookID, assetID: key, proxy: CIImage(cgImage: original))
+        guard await gate.enter() else { return nil }
+        let image = await engine.thumbnail(lookID: lookID, assetID: key, proxy: CIImage(cgImage: original))
+        await gate.leave()
+        return image
+    }
+
+    /// Holds new renders until resumed. One already running finishes.
+    func setPaused(_ paused: Bool) async {
+        await gate.setPaused(paused)
     }
 
     private func original(_ sample: SamplePhoto, key: String, maxPixelSize: Int) -> CGImage? {
@@ -86,7 +96,7 @@ struct SampleFrame: View {
             .clipped()
             .animation(Motion.settle, value: image == nil)
             .task(id: "\(sample.rawValue)|\(look?.id ?? "")") {
-                image = await gallery.image(sample, lookID: look?.id, maxPixelSize: maxPixelSize)
+                if let rendered = await gallery.image(sample, lookID: look?.id, maxPixelSize: maxPixelSize) { image = rendered }
             }
             .accessibilityHidden(true)
     }
@@ -114,7 +124,7 @@ struct SampleLookTile: View {
         .task(id: look.id) {
             // UI tests time the whole import on a slow simulator; leave the swatches there.
             guard Motion.loopsEnabled else { return }
-            image = await gallery.image(sample, lookID: look.id, maxPixelSize: 260)
+            if let rendered = await gallery.image(sample, lookID: look.id, maxPixelSize: 260) { image = rendered }
         }
     }
 }

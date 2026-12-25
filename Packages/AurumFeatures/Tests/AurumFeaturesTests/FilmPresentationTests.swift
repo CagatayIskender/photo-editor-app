@@ -26,4 +26,38 @@ final class FilmPresentationTests: XCTestCase {
     func testSamplePhotosCycle() {
         XCTAssertEqual(SamplePhoto.at(0), SamplePhoto.at(SamplePhoto.allCases.count))
     }
+
+    func testSampleRendersWaitWhilePausedAndRunOneAtATime() async {
+        let gate = RenderGate()
+        await gate.setPaused(true)
+        let counter = RenderCounter()
+        let tasks = (0..<5).map { _ in
+            Task {
+                guard await gate.enter() else { return }
+                await counter.begin()
+                await Task.yield()
+                await counter.end()
+                await gate.leave()
+            }
+        }
+        try? await Task.sleep(nanoseconds: 50_000_000)
+        let whilePaused = await counter.finished
+        XCTAssertEqual(whilePaused, 0)
+
+        tasks[0].cancel()
+        await gate.setPaused(false)
+        for task in tasks { await task.value }
+        let finished = await counter.finished
+        let mostAtOnce = await counter.mostAtOnce
+        XCTAssertEqual(finished, 4, "A cancelled render gives up its turn")
+        XCTAssertEqual(mostAtOnce, 1)
+    }
+}
+
+private actor RenderCounter {
+    private var running = 0
+    private(set) var finished = 0
+    private(set) var mostAtOnce = 0
+    func begin() { running += 1; mostAtOnce = max(mostAtOnce, running) }
+    func end() { running -= 1; finished += 1 }
 }
