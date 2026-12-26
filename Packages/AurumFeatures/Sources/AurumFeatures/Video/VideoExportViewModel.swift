@@ -142,8 +142,8 @@ public final class VideoExportViewModel: ObservableObject {
                 self.phase = .rendering(min(max(value, 0), 1))
             }
             if toPhotos {
-                try await deps.photos.saveVideo(at: url)
-                await recordPrint()
+                let asset = try await deps.photos.saveVideo(at: url)
+                await recordPrint(assetID: asset)
                 phase = .saved
                 deps.analytics.track(.shared(destination: "photos"))
             } else {
@@ -158,11 +158,11 @@ public final class VideoExportViewModel: ObservableObject {
     }
 
     /// Lists the finished video among the prints, so its edit no longer waits to be finished.
-    private func recordPrint() async {
+    private func recordPrint(assetID: String?) async {
         // Pictured at the video's own shape; the store keeps a small copy.
         guard let poster = try? await VideoPoster.render(project, media: media, engine: deps.engine, maxPixelSize: Int(StudioViewModel.draftPixelSize)),
               let jpeg = StudioViewModel.jpegThumbnail(of: poster) else { return }
-        await deps.prints.record(kind: PrintRecord.video, documentID: original.id, lookID: project.lookID, picture: jpeg)
+        await deps.prints.record(kind: PrintRecord.video, documentID: original.id, lookID: project.lookID, assetID: assetID, picture: jpeg)
     }
 
     public func reset() {

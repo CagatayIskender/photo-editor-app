@@ -211,9 +211,9 @@ public final class DepthMotionViewModel: ObservableObject {
                     self.phase = .exporting(value)
                 }
             }
-            try await deps.photos.saveVideo(at: url)
+            let asset = try await deps.photos.saveVideo(at: url)
             try? FileManager.default.removeItem(at: url)
-            await recordPrint(of: motion, at: started)
+            await recordPrint(of: motion, assetID: asset, at: started)
             phase = .saved
             deps.analytics.track(.exportCompleted(format: "mp4", watermark: watermark != nil, seconds: Date().timeIntervalSince(started)))
         } catch PhotoLibraryError.notAuthorized {
@@ -224,10 +224,10 @@ public final class DepthMotionViewModel: ObservableObject {
     }
 
     /// Lists the video among the prints, shown by a still from the middle of the move.
-    private func recordPrint(of motion: DepthMotion, at date: Date) async {
+    private func recordPrint(of motion: DepthMotion, assetID: String?, at date: Date) async {
         guard let still = await previewer.frame(motion: motion, at: Self.duration / 4, duration: Self.duration),
               let jpeg = StudioViewModel.jpegThumbnail(of: still) else { return }
-        await deps.prints.record(kind: PrintRecord.video, documentID: keeper.id, createdAt: date, picture: jpeg)
+        await deps.prints.record(kind: PrintRecord.video, documentID: keeper.id, assetID: assetID, createdAt: date, picture: jpeg)
         onPrinted()
     }
 

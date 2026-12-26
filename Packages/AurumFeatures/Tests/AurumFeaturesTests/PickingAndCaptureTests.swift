@@ -196,5 +196,5 @@ private final class UndecidedLibrary: PhotoLibraryService, @unchecked Sendable {
     func recentPhotos(limit: Int) async -> [LibraryPhoto] { isAllowed ? await sample.recentPhotos(limit: limit) : [] }
     func thumbnail(for id: String, side: CGFloat) async -> UIImage? { await sample.thumbnail(for: id, side: side) }
     func image(for id: String, maxPixelSize: CGFloat?) async throws -> CIImage { try await sample.image(for: id, maxPixelSize: maxPixelSize) }
-    func save(_ data: Data, fileExtension: String) async throws { try await sample.save(data, fileExtension: fileExtension) }
+    func save(_ data: Data, fileExtension: String) async throws -> String? { try await sample.save(data, fileExtension: fileExtension) }
 }

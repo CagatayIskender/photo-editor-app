@@ -1,12 +1,16 @@
+import AVKit
 import SwiftUI
 import AurumCore
 import AurumDesign
 import AurumServices
 
-/// A finished print up close: take the edit up again, or give another photo the same look.
+/// A finished print up close: share it, take the edit up again, or give another photo the same look.
 struct PrintView: View {
     @ObservedObject var app: AppModel
     let print: PrintSummary
+    @State private var isReading = false
+    @State private var shared: SharedPrint?
+    @State private var playing: PlayedPrint?
 
     private var record: PrintRecord { print.record }
     private var canEdit: Bool {
@@ -22,6 +26,10 @@ struct PrintView: View {
             HStack {
                 IconButton(.close, label: String(localized: "Close")) { app.openPrint = nil }
                 Spacer()
+                if record.assetID != nil {
+                    IconButton(.share, label: String(localized: "Share"), isEnabled: !isReading, action: share)
+                        .accessibilityIdentifier("print.share")
+                }
                 Button { app.removePrint(print) } label: {
                     Image(systemName: "trash").font(.system(size: 18, weight: .light))
                         .foregroundColor(AurumColor.textPrimary)
@@ -33,6 +41,13 @@ struct PrintView: View {
             .padding(Spacing.xs)
             StoredPicture(url: print.thumbnailURL, maxPixelSize: 720)
                 .aspectRatio(shape, contentMode: .fit)
+                .overlay {
+                    if isReading {
+                        GoldProgressRing(progress: nil, size: 36)
+                    } else if record.kind == PrintRecord.video, record.assetID != nil {
+                        playButton
+                    }
+                }
                 .padding(9)
                 .background(AurumColor.textPrimary)
                 .clipShape(RoundedRectangle(cornerRadius: 3))
@@ -60,5 +75,80 @@ struct PrintView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(AurumColor.background.ignoresSafeArea())
         .accessibilityAddTraits(.isModal)
+        .sheet(item: $shared) { ShareSheet(file: $0.file).presentationDetents([.medium, .large]) }
+        .fullScreenCover(item: $playing) { PrintPlayer(player: $0.player) }
+    }
+
+    private var playButton: some View {
+        Button(action: play) {
+            Image(systemName: "play.fill").font(.system(size: 24))
+                .foregroundColor(AurumColor.accent)
+                .frame(width: 64, height: 64)
+                .background(Circle().fill(AurumColor.background.opacity(0.66)))
+                .contentShape(Circle())
+        }
+        .buttonStyle(.pressable)
+        .accessibilityLabel("Play")
+        .accessibilityIdentifier("print.play")
+    }
+
+    private func share() {
+        read { if let file = await app.file(of: record) { shared = SharedPrint(file: file) } }
+    }
+
+    private func play() {
+        read { if let asset = await app.video(of: record) { playing = PlayedPrint(player: AVPlayer(playerItem: AVPlayerItem(asset: asset))) } }
+    }
+
+    /// The original can take a while: it may have to come from iCloud first.
+    private func read(_ work: @escaping () async -> Void) {
+        guard !isReading else { return }
+        isReading = true
+        Task {
+            await work()
+            isReading = false
+        }
+    }
+}
+
+private struct SharedPrint: Identifiable {
+    let file: URL
+    var id: URL { file }
+}
+
+private struct PlayedPrint: Identifiable {
+    let id = UUID()
+    let player: AVPlayer
+}
+
+/// The system's share sheet for one file.
+private struct ShareSheet: UIViewControllerRepresentable {
+    let file: URL
+
+    func makeUIViewController(context: Context) -> UIActivityViewController {
+        UIActivityViewController(activityItems: [file], applicationActivities: nil)
+    }
+
+    func updateUIViewController(_ controller: UIActivityViewController, context: Context) {}
+}
+
+/// A finished video on the whole screen, in the system's player.
+private struct PrintPlayer: View {
+    let player: AVPlayer
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack {
+                IconButton(.close, label: String(localized: "Close")) { dismiss() }
+                Spacer()
+            }
+            .padding(Spacing.xs)
+            VideoPlayer(player: player)
+        }
+        .background(Color.black.ignoresSafeArea())
+        .onAppear { player.play() }
+        .onDisappear { player.pause() }
+        .preferredColorScheme(.dark)
     }
 }

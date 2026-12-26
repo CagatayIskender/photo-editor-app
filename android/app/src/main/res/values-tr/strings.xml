@@ -49,6 +49,7 @@
     <string name="s_a_roll_of_film_frame_by_frame">Kare kare bir film rulosu.</string>
     <string name="s_a_slow_day_in_good_light">Güzel ışıkta sakin bir gün.</string>
     <string name="s_aurum_can_see_only_the_photos_you_pick_nothing_i">AURUM yalnızca seçtiğin fotoğrafları görebilir. Hiçbir şey yüklenmez.</string>
+    <string name="s_aurum_may_not_see_this_one_in_settings_let_it_se">AURUM\'un bunu görme izni yok. Ayarlar\'dan bütün fotoğraflara izin ver ya da Fotoğraflar uygulamasında aç.</string>
     <string name="s_aurum_needs_permission_to_add_photos_you_can_all">AURUM\'un fotoğraf ekleyebilmesi için izne ihtiyacı var. Ayarlar\'dan izin verebilirsin.</string>
     <string name="s_aurum_needs_permission_to_add_videos_you_can_all">AURUM\'un video ekleyebilmesi için izin gerekiyor. Bunu Ayarlar\'dan verebilirsin.</string>
     <string name="s_above">Yukarıdan</string>
@@ -584,9 +585,11 @@
     <string name="s_the_whole_roll_in">Bütün rulo %s olsun.</string>
     <string name="s_the_work_you_left">Yarım bıraktığın çalışma</string>
     <string name="s_they_are_all_in_the_aurum_album">Hepsi AURUM albümünde.</string>
+    <string name="s_this_couldn_t_be_shared_please_try_again">Paylaşılamadı. Lütfen tekrar dene.</string>
     <string name="s_this_draft_could_not_be_opened">Bu taslak açılamadı.</string>
     <string name="s_this_edit_uses_member_items">Bu düzenleme üye öğeleri kullanıyor</string>
     <string name="s_this_image_couldn_t_be_opened">Bu görsel açılamadı.</string>
+    <string name="s_this_one_is_no_longer_in_your_gallery">Bu artık galerinde değil.</string>
     <string name="s_this_part_of_the_atelier_is_still_being_made_for">Atölyenin bu bölümü Android için hâlâ hazırlanıyor. Fotoğraf düzenleme şimdiden hazır.</string>
     <string name="s_this_photo_couldn_t_be_opened">Bu fotoğraf açılamadı.</string>
     <string name="s_this_photo_needs_little_tap_to_make_a_fix_tap_ag">Bu fotoğrafın pek bir şeye ihtiyacı yok. Dokununca uygulanır, yeniden dokununca geri alınır.</string>
@@ -599,6 +602,7 @@
     <string name="s_timing">Zaman</string>
     <string name="s_tint">Ton</string>
     <string name="s_title_card">Başlık Kartı</string>
+    <string name="s_to_open_your_saved_pictures_here_allow_aurum_to">Kaydettiklerini buradan açmak için Ayarlar\'dan AURUM\'un fotoğraflarını görmesine izin ver.</string>
     <string name="s_to_shoot_with_a_look_applied_allow_aurum_to_use">Görünüm uygulanmış halde çekim yapmak için Ayarlar\'dan AURUM\'un kamerayı kullanmasına izin ver. Fotoğrafların iPhone\'unda kalır.</string>
     <string name="s_to_shoot_with_a_look_applied_allow_aurum_to_use_975870">Görünüm uygulayarak çekim yapmak için Ayarlar\'dan AURUM\'un kamerayı kullanmasına izin ver. Fotoğrafların telefonunda kalır.</string>
     <string name="s_today">Bugün</string>
