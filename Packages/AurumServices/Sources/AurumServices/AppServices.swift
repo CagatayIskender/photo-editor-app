@@ -5,7 +5,7 @@ import Foundation
 /// The product funnel from the spec: import → apply → export → share, plus
 /// paywall conversion. Events carry no photo content and no personal data.
 public enum AnalyticsEvent: Equatable, Sendable {
-    case onboardingCompleted(vibes: [String])
+    case onboardingCompleted
     case photoImported(source: String)
     case lookApplied(lookID: String, premium: Bool)
     case toolOpened(tool: String)
@@ -107,10 +107,18 @@ public final class Preferences: @unchecked Sendable {
         set { defaults.set(newValue, forKey: Key.onboarded) }
     }
 
-    /// Collection IDs the user picked in "Choose your aesthetic".
+    /// The collections of the looks kept on the six frames, the latest first.
     public var vibes: [String] {
         get { defaults.stringArray(forKey: Key.vibes) ?? [] }
         set { defaults.set(newValue, forKey: Key.vibes) }
+    }
+
+    private static let maxVibes = 3
+
+    /// Remembers the collection of a look the person kept, so the next photo's
+    /// frames start from it.
+    public func learnTaste(_ collectionID: String) {
+        vibes = Array(([collectionID] + vibes.filter { $0 != collectionID }).prefix(Self.maxVibes))
     }
 
     public var favouriteLookIDs: Set<String> {

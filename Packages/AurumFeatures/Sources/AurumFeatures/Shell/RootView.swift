@@ -4,8 +4,8 @@ import AurumCore
 import AurumDesign
 
 /// The app's root: onboarding on first launch, then the Salon and Vault tabs
-/// around a centre "+" that opens the photo picker. The Studio covers
-/// everything while editing.
+/// around a centre "+" that opens the photo picker. The picker and the Studio
+/// are presented here, so both work from onboarding too.
 public struct RootView: View {
     @ObservedObject var app: AppModel
     @State private var showsOpening = OpeningTitle.isWanted
@@ -15,7 +15,7 @@ public struct RootView: View {
     }
 
     public var body: some View {
-        Group {
+        ZStack {
             if app.hasCompletedOnboarding {
                 MainTabsView(app: app)
             } else {
@@ -24,6 +24,43 @@ public struct RootView: View {
             }
         }
         .animation(Motion.respectingReduceMotion(Motion.settle), value: app.hasCompletedOnboarding)
+        .sheet(isPresented: $app.isPickerPresented, onDismiss: { app.pickerDidDismiss() }) {
+            PickerView(app: app)
+        }
+        .fullScreenCover(item: Binding(get: { app.cover }, set: { if $0 == nil { app.coverDismissed() } })) { cover in
+            switch cover {
+            case .studio(let model):
+                StudioView(model: model, onClose: { app.closeStudio() }, app: app)
+            case .flow(.video(let model)):
+                VideoEditorView(model: model, app: app, onClose: { app.closeVideoEditor() })
+            case .flow(.templates):
+                TemplatesView(app: app)
+            case .flow(.camera):
+                CameraView(app: app)
+            case .flow(.mediaPicker):
+                MediaPickerView(app: app, required: nil, title: String(localized: "Choose photos and clips")) { picked in
+                    app.openVideo(MediaPickerView.project(from: picked), source: "picker")
+                } onCancel: {
+                    app.closeFlow()
+                }
+            case .flow(.autoStudio):
+                AutoStudioView(app: app)
+            case .flow(.depthMotion):
+                DepthMotionView(app: app)
+            case .flow(.collage):
+                CollageView(app: app)
+            case .flow(.carousel):
+                CarouselView(app: app)
+            }
+        }
+        .overlay(alignment: .top) {
+            if let notice = app.notice {
+                NoticeBanner(text: notice) { app.notice = nil }
+                    .padding(.top, Spacing.xs)
+                    .transition(.move(edge: .top).combined(with: .opacity))
+            }
+        }
+        .animation(Motion.respectingReduceMotion(Motion.atelier), value: app.notice)
         .overlay {
             if showsOpening {
                 OpeningTitle(title: app.deps.brand.appName) { showsOpening = false }
@@ -66,43 +103,6 @@ struct MainTabsView: View {
         .onChange(of: app.isShellCovered) { covered in
             Task { await app.gallery.setPaused(covered) }
         }
-        .sheet(isPresented: $app.isPickerPresented, onDismiss: { app.pickerDidDismiss() }) {
-            PickerView(app: app)
-        }
-        .fullScreenCover(item: Binding(get: { app.cover }, set: { if $0 == nil { app.coverDismissed() } })) { cover in
-            switch cover {
-            case .studio(let model):
-                StudioView(model: model, onClose: { app.closeStudio() }, app: app)
-            case .flow(.video(let model)):
-                VideoEditorView(model: model, app: app, onClose: { app.closeVideoEditor() })
-            case .flow(.templates):
-                TemplatesView(app: app)
-            case .flow(.camera):
-                CameraView(app: app)
-            case .flow(.mediaPicker):
-                MediaPickerView(app: app, required: nil, title: String(localized: "Choose photos and clips")) { picked in
-                    app.openVideo(MediaPickerView.project(from: picked), source: "picker")
-                } onCancel: {
-                    app.closeFlow()
-                }
-            case .flow(.autoStudio):
-                AutoStudioView(app: app)
-            case .flow(.depthMotion):
-                DepthMotionView(app: app)
-            case .flow(.collage):
-                CollageView(app: app)
-            case .flow(.carousel):
-                CarouselView(app: app)
-            }
-        }
-        .overlay(alignment: .top) {
-            if let notice = app.notice {
-                NoticeBanner(text: notice) { app.notice = nil }
-                    .padding(.top, Spacing.xs)
-                    .transition(.move(edge: .top).combined(with: .opacity))
-            }
-        }
-        .animation(Motion.respectingReduceMotion(Motion.atelier), value: app.notice)
     }
 
     private var openSheet: MonthlySheet? {

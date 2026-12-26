@@ -46,8 +46,6 @@
     <string name="s_a_soft_blurred_background_behind_people">A soft, blurred background behind people</string>
     <string name="s_aurum_can_see_only_the_photos_you_pick_nothing_i">AURUM can see only the photos you pick. Nothing is uploaded.</string>
     <string name="s_aurum_can_see_only_the_photos_you_selected_you_c">AURUM can see only the photos you selected. You can change this in Settings.</string>
-    <string name="s_aurum_edits_on_your_iphone_and_your_photos_are_n">AURUM edits on your iPhone, and your photos are never uploaded. You can choose to share only some photos.</string>
-    <string name="s_aurum_edits_on_your_phone_your_photos_are_never">AURUM edits on your phone. Your photos are never uploaded. You choose which photos AURUM can see.</string>
     <string name="s_aurum_needs_permission_to_add_photos_you_can_all">AURUM needs permission to add photos. You can allow it in Settings.</string>
     <string name="s_aurum_needs_permission_to_add_videos_you_can_all">AURUM needs permission to add videos. You can allow it in Settings.</string>
     <string name="s_above">Above</string>
@@ -62,7 +60,6 @@
     <string name="s_all_lld_looks_without_the_2048_px_limit_or_the_m">All %d looks, without the 2048 px limit or the mark.</string>
     <string name="s_all_faces">All faces</string>
     <string name="s_allow_camera">Allow camera</string>
-    <string name="s_allow_photo_access">Allow photo access</string>
     <string name="s_also_waiting">Also waiting</string>
     <string name="s_applies_a_light_natural_retouch">Applies a light, natural retouch</string>
     <string name="s_aspect">Aspect</string>
@@ -76,7 +73,6 @@
     <string name="s_background_colour">Background colour</string>
     <string name="s_balance_colour">Balance colour</string>
     <string name="s_before_and_after">Before and after</string>
-    <string name="s_begin">Begin</string>
     <string name="s_blacks">Blacks</string>
     <string name="s_blemishes">Blemishes</string>
     <string name="s_blur">Blur</string>
@@ -115,7 +111,6 @@
     <string name="s_choose_photos">Choose photos</string>
     <string name="s_choose_photos_and_clips">Choose photos and clips</string>
     <string name="s_choose_the_photo_to_put_behind">Choose the photo to put behind.</string>
-    <string name="s_choose_your_aesthetic">Choose your aesthetic</string>
     <string name="s_clarity">Clarity</string>
     <string name="s_clear">Clear</string>
     <string name="s_clip_lld">Clip %d</string>
@@ -140,8 +135,6 @@
     <string name="s_couldn_t_reach_the_app_store_check_your_connecti">Couldn\'t reach the App Store. Check your connection and try again.</string>
     <string name="s_couldn_t_restore_purchases_please_try_again">Couldn\'t restore purchases. Please try again.</string>
     <string name="s_create">Create</string>
-    <string name="s_create_something_today_to_keep_your_lld_day_stre">Create something today to keep your %d-day streak.</string>
-    <string name="s_create_something_today_to_keep_your_streak">Create something today to keep your streak.</string>
     <string name="s_crescent">Crescent</string>
     <string name="s_crop">Crop</string>
     <string name="s_curated_looks_made_for_faces">Curated looks made for faces</string>
@@ -230,6 +223,7 @@
     <string name="s_gallery">Gallery</string>
     <string name="s_gallery_frame">Gallery Frame</string>
     <string name="s_gilded">Gilded</string>
+    <string name="s_give_us_a_photo_we_ll_put_it_on_film">Give us a photo,\nwe\'ll put it on film.</string>
     <string name="s_glitter">Glitter</string>
     <string name="s_glow">Glow</string>
     <string name="s_golden">Golden</string>
@@ -273,9 +267,9 @@
     <string name="s_light_leak_3ba663">Light leak</string>
     <string name="s_lips">Lips</string>
     <string name="s_look">Look</string>
+    <string name="s_look_around_first">Look around first</string>
     <string name="s_looking_at_your_photo">Looking at your photo…</string>
     <string name="s_looks">Looks</string>
-    <string name="s_make_every_photo_look_considered">Make every photo\nlook considered.</string>
     <string name="s_manage_membership">Manage membership</string>
     <string name="s_marquee">Marquee</string>
     <string name="s_matte_film">Matte Film</string>
@@ -342,7 +336,6 @@
     <string name="s_outline">Outline</string>
     <string name="s_outro">Outro</string>
     <string name="s_oval_frame">Oval Frame</string>
-    <string name="s_page_lld_of_3">Page %d of 3</string>
     <string name="s_paint">Paint</string>
     <string name="s_panel_lld_of_lld">Panel %1$d of %2$d</string>
     <string name="s_panels">Panels</string>
@@ -360,9 +353,7 @@
     <string name="s_photos_composed">Photos, composed</string>
     <string name="s_pick_a_photo_to_edit">Pick a photo to edit</string>
     <string name="s_pick_a_photo_to_edit_with_this_look">Pick a photo to edit with this look</string>
-    <string name="s_pick_a_photo_choose_a_look_export_most_edits_tak">Pick a photo, choose a look, export. Most edits take less than ten seconds.</string>
     <string name="s_pick_at_least_one_photo_or_clip">Pick at least one photo or clip.</string>
-    <string name="s_pick_up_to_three_we_ll_start_your_edits_from_the">Pick up to three. We\'ll start your edits from these.</string>
     <string name="s_plain">Plain</string>
     <string name="s_play">Play</string>
     <string name="s_play_the_reel">Play the reel</string>
@@ -457,7 +448,6 @@
     <string name="s_six_more">Six more</string>
     <string name="s_skin">Skin</string>
     <string name="s_skin_retouch">Skin Retouch</string>
-    <string name="s_skip_for_now">Skip for now</string>
     <string name="s_slide">Slide</string>
     <string name="s_slower_clips_last_longer_on_the_timeline">Slower clips last longer on the timeline.</string>
     <string name="s_smooth_skin">Smooth skin</string>
@@ -578,13 +568,14 @@
     <string name="s_working_13b7bf">Working…</string>
     <string name="s_works_best_on_small_things_against_plain_or_repe">Works best on small things against plain or repeating backgrounds, such as sky, sand, walls or grass.</string>
     <string name="s_yearly">Yearly</string>
+    <string name="s_you_ll_see_six_frames_pick_one_and_you_re_done">You\'ll see six frames. Pick one and you\'re done.</string>
     <string name="s_your_print_is_ready">Your %s print is ready</string>
     <string name="s_your_free_trial_ends_on">Your free trial ends on %s</string>
     <string name="s_your_latest_print">Your latest print</string>
     <string name="s_your_photo">Your photo</string>
+    <string name="s_your_photo_never_leaves_your_phone">Your photo never leaves your phone.</string>
     <string name="s_your_photo_with_the_look">Your photo, with the %s look</string>
     <string name="s_your_photo_drag_to_brush_over_what_should_be_rem">Your photo. Drag to brush over what should be removed.</string>
-    <string name="s_your_photos_stay_yours">Your photos stay yours</string>
     <string name="s_your_purchase_is_waiting_for_approval_we_ll_unlo">Your purchase is waiting for approval. We\'ll unlock membership as soon as it\'s approved.</string>
     <string name="s_your_words">Your words</string>
     <string name="s_zoom">Zoom</string>

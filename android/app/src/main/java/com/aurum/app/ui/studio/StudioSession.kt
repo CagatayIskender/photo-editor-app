@@ -129,6 +129,7 @@ class StudioSession(
     fun keepLook(look: LookRecipe) {
         lookSheet?.finishedPrint(look.id)?.let { if (document.operations.isEmpty()) preview = it }
         commit(document.applyLook(look.id, LookPicks.startingIntensity(look)))
+        container.prefs.learnTaste(look.collection)
         closeLookSheet()
     }
 

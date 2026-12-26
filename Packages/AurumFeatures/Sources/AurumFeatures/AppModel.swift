@@ -172,11 +172,12 @@ public final class AppModel: ObservableObject {
 
     // MARK: Onboarding
 
-    public func completeOnboarding(vibes: [String]) {
-        deps.preferences.vibes = vibes
+    /// Leaves the first screen: by choosing a photo, or to look around first.
+    public func completeOnboarding() {
+        guard !hasCompletedOnboarding else { return }
         deps.preferences.hasCompletedOnboarding = true
         hasCompletedOnboarding = true
-        deps.analytics.track(.onboardingCompleted(vibes: vibes))
+        deps.analytics.track(.onboardingCompleted)
     }
 
     // MARK: Opening the Studio
@@ -214,6 +215,7 @@ public final class AppModel: ObservableObject {
         if let model = pendingStudio {
             pendingStudio = nil
             studio = model
+            completeOnboarding()
         }
     }
 
