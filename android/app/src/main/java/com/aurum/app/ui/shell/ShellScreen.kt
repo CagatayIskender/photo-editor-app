@@ -44,6 +44,7 @@ import com.aurum.app.ui.common.motion
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -54,6 +55,7 @@ import com.aurum.app.l10n.tr
 import com.aurum.app.ui.AppViewModel
 import com.aurum.app.ui.Tab
 import com.aurum.app.ui.common.AurumIcons
+import com.aurum.app.ui.common.TextAction
 import com.aurum.app.ui.theme.AurumType
 import com.aurum.app.ui.theme.LocalPalette
 import com.aurum.app.ui.theme.Spacing
@@ -98,33 +100,41 @@ fun ShellScreen(model: AppViewModel) {
     }
 }
 
-/** A quiet line for links and errors. It leaves by itself or with a tap. */
+/** Quiet lines for links and errors, and for things that can be taken back. They leave by themselves or with a tap. */
 @Composable
 fun NoticeLine(model: AppViewModel, modifier: Modifier = Modifier) {
     val p = LocalPalette.current
-    val notice = model.notice
-    // Keeps the last text on screen while the notice animates out.
-    var shown by remember { mutableStateOf("") }
-    if (notice != null) {
-        shown = notice
-        LaunchedEffect(notice) {
-            delay(4000)
-            model.notice = null
+    Column(modifier.padding(Spacing.m), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+        PassingLine(model.notice, 4000, onGone = { model.notice = null }) { notice ->
+            Text(notice, style = AurumType.body, color = p.textPrimary, modifier = Modifier.clickable { model.notice = null }.padding(Spacing.m))
+        }
+        PassingLine(model.offer, 8000, onGone = { model.offer = null }) { offer ->
+            Row(Modifier.padding(start = Spacing.m, end = Spacing.xs), verticalAlignment = Alignment.CenterVertically) {
+                Text(offer.text, style = AurumType.body, color = p.textPrimary, modifier = Modifier.weight(1f, fill = false).padding(end = Spacing.xs, top = 12.dp, bottom = 12.dp))
+                TextAction(offer.action, {
+                    model.offer = null
+                    offer.onAction()
+                }, Modifier.heightIn(min = 48.dp))
+            }
         }
     }
-    AnimatedVisibility(notice != null, modifier, enter = aurumRiseIn(), exit = aurumRiseOut()) {
-        Text(
-            shown,
-            style = AurumType.body,
-            color = p.textPrimary,
-            modifier = Modifier
-                .padding(Spacing.m)
-                .clip(RoundedCornerShape(12.dp))
-                .background(p.surfaceRaised)
-                .clickable { model.notice = null }
-                .padding(Spacing.m)
-                .semantics { liveRegion = LiveRegionMode.Polite },
-        )
+}
+
+/** Shows [content] for [millis], longer when the phone's accessibility settings ask for it. It keeps its last content while it leaves. */
+@Composable
+private fun <T : Any> PassingLine(content: T?, millis: Long, onGone: () -> Unit, line: @Composable (T) -> Unit) {
+    val p = LocalPalette.current
+    val accessibility = LocalAccessibilityManager.current
+    var last by remember { mutableStateOf(content) }
+    if (content != null) {
+        last = content
+        LaunchedEffect(content) {
+            delay(accessibility?.calculateRecommendedTimeoutMillis(millis, containsText = true, containsControls = true) ?: millis)
+            onGone()
+        }
+    }
+    AnimatedVisibility(content != null, enter = aurumRiseIn(), exit = aurumRiseOut()) {
+        Box(Modifier.clip(RoundedCornerShape(12.dp)).background(p.surfaceRaised).semantics { liveRegion = LiveRegionMode.Polite }) { last?.let { line(it) } }
     }
 }
 

@@ -8,6 +8,7 @@ import android.graphics.Matrix
 import android.net.Uri
 import androidx.annotation.RequiresApi
 import android.os.Build
+import android.util.Log
 import androidx.exifinterface.media.ExifInterface
 import com.aurum.core.PixelSize
 import kotlin.math.max
@@ -16,12 +17,21 @@ import kotlin.math.roundToInt
 /** Decodes photos upright (EXIF orientation applied) as software ARGB_8888 bitmaps. */
 object ImageLoader {
 
-    /** The photo's upright size in pixels, without decoding it. */
+    /**
+     * The photo's upright size in pixels, without decoding it. Null when it can't be read:
+     * a deleted photo or a lost permission is an ordinary answer here, not an error.
+     */
     fun size(context: Context, uri: Uri): PixelSize? {
         val opts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        // decodeStream returns null when it only reads bounds, so only a missing stream means failure.
-        val stream = context.contentResolver.openInputStream(uri) ?: return null
-        stream.use { BitmapFactory.decodeStream(it, null, opts) }
+        try {
+            // decodeStream returns null when it only reads bounds, so only a missing stream means failure.
+            val stream = context.contentResolver.openInputStream(uri) ?: return null
+            stream.use { BitmapFactory.decodeStream(it, null, opts) }
+        } catch (e: Exception) {
+            // Providers throw FileNotFound, Security, IllegalState and IllegalArgument exceptions alike.
+            Log.w("AURUM", "photo not readable", e)
+            return null
+        }
         if (opts.outWidth <= 0 || opts.outHeight <= 0) return null
         val turned = orientation(context, uri).let { it.rotation % 180 != 0 }
         return if (turned) PixelSize(opts.outHeight, opts.outWidth) else PixelSize(opts.outWidth, opts.outHeight)
