@@ -93,6 +93,7 @@ struct VaultView: View {
                 }
             }
             .padding(.bottom, Spacing.xl)
+            .animation(Motion.respectingReduceMotion(Motion.velvet), value: app.prints.map(\.id))
         }
     }
 
@@ -127,16 +128,26 @@ struct VaultView: View {
                 ForEach(Array(work.enumerated()), id: \.element.id) { index, draft in
                     Button { app.open(draft) } label: { DraftTile(work: draft) }
                         .buttonStyle(.pressable)
-                        .aurumEntrance(min(index, 8), distance: 10)
                         .contextMenu {
-                            Button(role: .destructive) { Task { await app.deleteDraft(id: draft.id) } } label: {
-                                Label("Delete draft", systemImage: "trash")
-                            }
+                            Button(role: .destructive) { delete(draft) } label: { Label("Delete draft", systemImage: "trash") }
                         }
-                        .accessibilityAction(named: "Delete draft") { Task { await app.deleteDraft(id: draft.id) } }
+                        .accessibilityAction(named: "Delete draft") { delete(draft) }
+                        .overlay(alignment: .topTrailing) {
+                            // A dark disc keeps the bin readable on a bright photo.
+                            BinButton(label: "Delete draft", onDisc: true) { delete(draft) }
+                        }
+                        .aurumEntrance(min(index, 8), distance: 10)
                 }
             }
+            .padding(.bottom, Spacing.xl)
+            .animation(Motion.respectingReduceMotion(Motion.velvet), value: work.map(\.id))
         }
+    }
+
+    private func delete(_ draft: UnfinishedWork) {
+        // Stays here when this was the last one, so "Undo" brings it back in sight.
+        app.vaultSection = .drafts
+        app.removeDraft(id: draft.id)
     }
 
     @ViewBuilder
@@ -151,6 +162,7 @@ struct VaultView: View {
                     Divider().overlay(AurumColor.hairline)
                 }
             }
+            .animation(Motion.respectingReduceMotion(Motion.velvet), value: app.presets.map(\.id))
         }
     }
 }
@@ -187,13 +199,32 @@ struct PresetRow: View {
             Button("Use") { app.usePreset(preset) }
                 .buttonStyle(GoldButtonStyle(compact: true))
                 .accessibilityLabel("Use \(preset.name) on a photo")
+            BinButton(label: "Delete preset") { app.removePreset(id: preset.id) }
         }
         .padding(.vertical, Spacing.s)
-        .contextMenu {
-            Button(role: .destructive) { Task { await app.deletePreset(id: preset.id) } } label: {
-                Label("Delete preset", systemImage: "trash")
-            }
+    }
+}
+
+/// Deletes at once; the line with "Undo" is the way back.
+struct BinButton: View {
+    let label: LocalizedStringKey
+    var onDisc = false
+    let action: () -> Void
+
+    var body: some View {
+        Button {
+            Haptics.detent()
+            action()
+        } label: {
+            Image(systemName: "trash").font(.system(size: onDisc ? 14 : 17, weight: .light))
+                .foregroundColor(AurumColor.textPrimary)
+                .frame(width: 30, height: 30)
+                .background(Circle().fill(AurumColor.background.opacity(onDisc ? 0.6 : 0)))
+                .frame(width: Size.touch, height: Size.touch)
+                .contentShape(Rectangle())
         }
+        .buttonStyle(.pressable)
+        .accessibilityLabel(label)
     }
 }
 
