@@ -183,8 +183,8 @@ public final class RollModel: ObservableObject {
         do {
             let source = try await deps.photos.image(for: photo.id, maxPixelSize: options.maxPixelSize.map { CGFloat($0) * 1.5 })
             let data = try await deps.engine.export(edit, source: source, options: options)
-            try await deps.photos.save(data, fileExtension: format.fileExtension)
-            if let print = await deps.prints.record(lookID: edit.lookApplications.last?.lookID, rollID: rollID, picture: data) {
+            let asset = try await deps.photos.save(data, fileExtension: format.fileExtension)
+            if let print = await deps.prints.record(lookID: edit.lookApplications.last?.lookID, assetID: asset, rollID: rollID, picture: data) {
                 latest = Print(picture: print.thumbnail)
             }
             if let file = ExportViewModel.shareFile(data, id: edit.id, format: format, appName: deps.brand.appName) { files.append(file) }

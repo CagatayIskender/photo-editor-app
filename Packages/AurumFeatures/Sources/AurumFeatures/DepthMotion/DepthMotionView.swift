@@ -7,18 +7,24 @@ import AurumRender
 /// live and exported as a looping video.
 struct DepthMotionView: View {
     @ObservedObject var app: AppModel
-    @StateObject private var model: DepthMotionViewModel
+    @ObservedObject var model: DepthMotionViewModel
     @State private var isPicking = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    init(app: AppModel) {
-        self.app = app
-        _model = StateObject(wrappedValue: DepthMotionViewModel(deps: app.deps, entitlement: { [weak app] in app?.entitlement ?? .free }))
-    }
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         VStack(spacing: 0) {
-            AtelierHeader(title: String(localized: "3D Motion"), onClose: { app.closeFlow() })
+            AtelierHeader(title: String(localized: "3D Motion"), onClose: { app.closeFlow() }) {
+                Button("Save") {
+                    Task {
+                        await model.export()
+                        if model.phase == .saved { Haptics.success() }
+                    }
+                }
+                .buttonStyle(GoldButtonStyle(compact: true))
+                .disabled(!model.canExport)
+                .accessibilityIdentifier("depthMotion.export")
+            }
             preview
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .padding(.horizontal, Spacing.m)
@@ -47,6 +53,10 @@ struct DepthMotionView: View {
                 model.isPaywallPresented = false
             }
         }
+        // The system may end the app any time after it leaves the screen.
+        .onChange(of: scenePhase) { phase in
+            if phase == .background { model.keeper.keep(withPicture: true) }
+        }
         .onAppear { if model.photo == nil { isPicking = true } }
     }
 
@@ -71,6 +81,11 @@ struct DepthMotionView: View {
                 Text("Finding depth…").aurumText(.caption, color: AurumColor.textSecondary)
             }
             .transition(.opacity)
+        case .failed(let message) where model.frame == nil:
+            Button { isPicking = true } label: {
+                AtelierImage(image: nil, placeholder: message)
+            }
+            .buttonStyle(.pressable)
         default:
             AtelierImage(image: model.frame)
                 .accessibilityLabel(String(localized: "Preview of your photo with the \(model.preset.title) move"))
@@ -91,28 +106,23 @@ struct DepthMotionView: View {
             HStack(spacing: Spacing.xs) {
                 ForEach(DepthMotionPreset.allCases, id: \.self) { preset in
                     Chip(preset.title, isSelected: model.preset == preset, leadingIcon: preset.tier == .member ? .crown : nil) {
-                        model.preset = preset
+                        model.choosePreset(preset)
                         Haptics.detent()
                     }
                 }
             }
-            AurumSlider(value: $model.intensity, in: 0...1, label: String(localized: "Depth"))
-            status
+            FilmDial(
+                String(localized: "Depth"), value: Binding(get: { model.intensity }, set: { model.turnIntensity($0) }), in: 0...1,
+                onEditingChanged: { isTurning in if !isTurning { model.endTurning() } }
+            )
             HStack(spacing: Spacing.s) {
-                Button("Change photo") { isPicking = true }
-                    .buttonStyle(TextActionButtonStyle())
-                Spacer()
-                Button {
-                    Task {
-                        await model.export()
-                        if model.phase == .saved { Haptics.success() }
-                    }
-                } label: {
-                    Label { Text("Save video") } icon: { IconView(.download, size: 18) }
+                status
+                Spacer(minLength: 0)
+                if model.photo != nil {
+                    Button("Change photo") { isPicking = true }
+                        .buttonStyle(TextActionButtonStyle())
+                        .disabled(model.isExporting)
                 }
-                .buttonStyle(GoldButtonStyle(compact: true))
-                .disabled(model.photo == nil || !(model.phase == .ready || model.phase == .saved))
-                .accessibilityIdentifier("depthMotion.export")
             }
         }
         .padding(Spacing.m)
@@ -139,7 +149,7 @@ struct DepthMotionView: View {
             }
             .transition(.aurumPop)
         case .failed(let message):
-            Text(message).aurumText(.caption, color: AurumColor.textSecondary)
+            if model.frame != nil { Text(message).aurumText(.caption, color: AurumColor.textSecondary) }
         default:
             if model.requiresMembership {
                 HStack(spacing: Spacing.xs) {

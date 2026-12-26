@@ -43,6 +43,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -92,6 +93,7 @@ import com.aurum.app.ui.theme.AurumType
 import com.aurum.app.ui.theme.LocalPalette
 import com.aurum.app.ui.theme.LocalReduceMotion
 import com.aurum.app.ui.theme.Spacing
+import com.aurum.core.BrandConfig
 import com.aurum.core.TrialTimeline
 import kotlinx.coroutines.launch
 import java.time.Instant
@@ -143,7 +145,9 @@ fun PaywallScreen(container: AppContainer, onClose: () -> Unit, onMember: () -> 
     // Asked only once a trial has started: that is when a reminder means something.
     val askForNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { onMember() }
 
-    LaunchedEffect(Unit) {
+    // Goes up with every "Try again".
+    var attempt by remember { mutableIntStateOf(0) }
+    LaunchedEffect(attempt) {
         container.membership.plans()
             .onSuccess { list ->
                 plans = list
@@ -219,10 +223,18 @@ fun PaywallScreen(container: AppContainer, onClose: () -> Unit, onMember: () -> 
                 }
 
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs), horizontalAlignment = Alignment.CenterHorizontally) {
-                    GoldButton(
-                        if (trial != null) tr("Start %lld-day free trial", trial) else tr("Join"),
-                        enabled = plan != null, busy = busy, sheen = true, onClick = buy,
-                    )
+                    if (list != null && list.isEmpty()) {
+                        GoldButton(tr("Try again"), busy = busy, onClick = {
+                            message = null
+                            plans = null
+                            attempt += 1
+                        })
+                    } else {
+                        GoldButton(
+                            if (trial != null) tr("Start %lld-day free trial", trial) else tr("Join"),
+                            enabled = plan != null, busy = busy, sheen = true, onClick = buy,
+                        )
+                    }
                     if (plan != null) {
                         val terms = when {
                             trial != null && plan.period == PlanPeriod.yearly -> tr("Free for %lld days, then %@ per year. Cancel anytime in Google Play.", trial, plan.displayPrice)
@@ -245,8 +257,7 @@ fun PaywallScreen(container: AppContainer, onClose: () -> Unit, onMember: () -> 
                                 busy = false
                             }
                         }, color = p.textSecondary, enabled = !busy)
-                        TextAction(tr("Terms"), { context.openUrl(config.termsUrl) }, color = p.textSecondary)
-                        TextAction(tr("Privacy"), { context.openUrl(config.privacyUrl) }, color = p.textSecondary)
+                        LegalLinks(container.brand.links)
                     }
                 }
             }
@@ -436,6 +447,15 @@ private tailrec fun Context.findActivity(): Activity? = when (this) {
     else -> null
 }
 
-private fun Context.openUrl(url: String) {
+/** Terms and Privacy, as far as they exist. */
+@Composable
+internal fun LegalLinks(links: BrandConfig.Links) {
+    val p = LocalPalette.current
+    val context = LocalContext.current
+    links.termsUrl?.let { TextAction(tr("Terms"), { context.openUrl(it) }, color = p.textSecondary) }
+    links.privacyUrl?.let { TextAction(tr("Privacy"), { context.openUrl(it) }, color = p.textSecondary) }
+}
+
+internal fun Context.openUrl(url: String) {
     runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
 }

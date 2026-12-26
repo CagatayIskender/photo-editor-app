@@ -121,19 +121,21 @@ struct StudioView: View {
     // MARK: Top bar
 
     private var topBar: some View {
-        HStack(spacing: Spacing.xs) {
+        HStack(spacing: 0) {
             IconButton(.close, label: String(localized: "Close")) {
                 close()
             }
             .accessibilityIdentifier("studio.close")
-            Spacer()
+            Spacer(minLength: 0)
+            CompareButton(isComparing: $model.isComparing)
+                .disabled(model.isLoading || model.loadFailed)
             IconButton(.undo, label: String(localized: "Undo"), isEnabled: model.canUndo) { model.undo() }
                 .keyboardShortcut("z", modifiers: .command)
             IconButton(.redo, label: String(localized: "Redo"), isEnabled: model.canRedo) { model.redo() }
                 .keyboardShortcut("z", modifiers: [.command, .shift])
-            Spacer()
+            Spacer(minLength: Spacing.xxs)
             Button("Export") {
-                model.isExportPresented = true
+                model.openExport()
             }
             .buttonStyle(GoldButtonStyle(compact: true))
             .disabled(model.isLoading)
@@ -141,7 +143,9 @@ struct StudioView: View {
             .accessibilityIdentifier("studio.export")
         }
         .padding(.horizontal, Spacing.s)
-        .frame(height: 52)
+        .frame(minHeight: 52)
+        // Beyond this the bar would push its own buttons off a narrow phone.
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .opacity(chromeShown ? 1 : 0)
         .offset(y: chromeShown || reduceMotion ? 0 : -10)
     }
@@ -150,7 +154,8 @@ struct StudioView: View {
 
     private func toolSheet(_ tool: StudioTool) -> some View {
         ToolSheet {
-            toolContent(tool)
+            // Beyond this the controls would leave no room for the photo.
+            toolContent(tool).dynamicTypeSize(...DynamicTypeSize.accessibility1)
         }
     }
 
@@ -236,6 +241,33 @@ struct StudioView: View {
         case .text: return .text
         case .stickers: return .stickers
         }
+    }
+}
+
+/// Press and hold to see the photo as it was taken. The photo itself answers
+/// to the same press; this is the one that can be seen.
+private struct CompareButton: View {
+    @Binding var isComparing: Bool
+    @GestureState private var isPressed = false
+    @Environment(\.isEnabled) private var isEnabled
+
+    var body: some View {
+        IconView(.compare, size: 22)
+            .foregroundColor(!isEnabled ? AurumColor.textTertiary.opacity(0.6) : isComparing ? AurumColor.accent : AurumColor.textPrimary)
+            .reachable()
+            .gesture(DragGesture(minimumDistance: 0).updating($isPressed) { _, pressed, _ in pressed = true })
+            .onChange(of: isPressed) { pressed in
+                isComparing = pressed
+                if pressed { Haptics.detent() }
+            }
+            .hoverEffect(.highlight)
+            .accessibilityElement()
+            .accessibilityLabel("Original")
+            .accessibilityHint("Touch and hold to see the original")
+            .accessibilityAddTraits(isComparing ? [.isButton, .isSelected] : .isButton)
+            // A press can't be held with VoiceOver, so there it stays until the next one.
+            .accessibilityAction { isComparing.toggle() }
+            .accessibilityIdentifier("studio.compare")
     }
 }
 
@@ -370,6 +402,7 @@ struct StudioCanvas: View {
                             .monospacedDigit()
                             .padding(.horizontal, Spacing.s).padding(.vertical, Spacing.xs)
                             .background(Capsule().fill(AurumColor.background.opacity(0.72)))
+                            .reachable()
                     }
                     .buttonStyle(.plain)
                     .accessibilityHint("Fit to screen")

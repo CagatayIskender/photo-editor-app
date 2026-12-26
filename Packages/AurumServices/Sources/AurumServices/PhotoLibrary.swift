@@ -46,12 +46,17 @@ public protocol PhotoLibraryService: Sendable {
     /// Loads the photo as a CIImage, downscaled so its longest side is at most
     /// `maxPixelSize` (nil loads full resolution).
     func image(for id: String, maxPixelSize: CGFloat?) async throws -> CIImage
-    /// Saves encoded image data as a new photo.
-    func save(_ data: Data, fileExtension: String) async throws
+    /// Saves encoded image data as a new photo and returns its identifier. With
+    /// add-only access the identifier can't be read until the user allows more.
+    @discardableResult
+    func save(_ data: Data, fileExtension: String) async throws -> String?
     /// The video for a library identifier, downloading from iCloud if needed.
     func videoAsset(for id: String) async throws -> AVAsset
-    /// Saves a movie file as a new video in the library.
-    func saveVideo(at url: URL) async throws
+    /// Saves a movie file as a new video in the library and returns its identifier.
+    @discardableResult
+    func saveVideo(at url: URL) async throws -> String?
+    /// Writes the photo or video as it stands in the library to a temporary file, to be shared.
+    func file(for id: String) async throws -> URL
     /// False when the photo or video is no longer in the library.
     func contains(_ id: String) async -> Bool
 }
@@ -59,7 +64,8 @@ public protocol PhotoLibraryService: Sendable {
 extension PhotoLibraryService {
     public func contains(_ id: String) async -> Bool { true }
     public func videoAsset(for id: String) async throws -> AVAsset { throw PhotoLibraryError.notFound }
-    public func saveVideo(at url: URL) async throws { throw PhotoLibraryError.notFound }
+    public func saveVideo(at url: URL) async throws -> String? { throw PhotoLibraryError.notFound }
+    public func file(for id: String) async throws -> URL { throw PhotoLibraryError.notFound }
 }
 
 public enum PhotoLibraryError: Error {
@@ -171,24 +177,34 @@ public final class LivePhotoLibrary: PhotoLibraryService, @unchecked Sendable {
         }
     }
 
-    public func saveVideo(at url: URL) async throws {
-        let status = await PHPhotoLibrary.requestAuthorization(for: .addOnly)
-        guard status == .authorized || status == .limited else { throw PhotoLibraryError.notAuthorized }
-        try await PHPhotoLibrary.shared().performChanges {
-            PHAssetCreationRequest.forAsset().addResource(with: .video, fileURL: url, options: nil)
-        }
+    public func saveVideo(at url: URL) async throws -> String? {
+        try await add { $0.addResource(with: .video, fileURL: url, options: nil) }
     }
 
-    public func save(_ data: Data, fileExtension: String) async throws {
-        let status = await PHPhotoLibrary.requestAuthorization(for: .addOnly)
-        guard status == .authorized || status == .limited else { throw PhotoLibraryError.notAuthorized }
-        try await PHPhotoLibrary.shared().performChanges {
-            let request = PHAssetCreationRequest.forAsset()
+    public func save(_ data: Data, fileExtension: String) async throws -> String? {
+        try await add { request in
             let options = PHAssetResourceCreationOptions()
             options.uniformTypeIdentifier = fileExtension == "png" ? "public.png" : (fileExtension == "heic" ? "public.heic" : "public.jpeg")
             request.addResource(with: .photo, data: data, options: options)
         }
     }
+
+    private func add(_ fill: @escaping (PHAssetCreationRequest) -> Void) async throws -> String? {
+        let status = await PHPhotoLibrary.requestAuthorization(for: .addOnly)
+        guard status == .authorized || status == .limited else { throw PhotoLibraryError.notAuthorized }
+        let created = CreatedItem()
+        try await PHPhotoLibrary.shared().performChanges {
+            let request = PHAssetCreationRequest.forAsset()
+            fill(request)
+            created.id = request.placeholderForCreatedAsset?.localIdentifier
+        }
+        return created.id
+    }
+}
+
+/// Carries the new item's identifier out of the change block, which ends before it is read.
+private final class CreatedItem: @unchecked Sendable {
+    var id: String?
 }
 
 /// In-memory photos built from gradients, for previews, UI tests and the
@@ -255,8 +271,16 @@ public final class SamplePhotoLibrary: PhotoLibraryService, @unchecked Sendable 
         return CIImage(cgImage: cg)
     }
 
-    public func save(_ data: Data, fileExtension: String) async throws {
+    public func save(_ data: Data, fileExtension: String) async throws -> String? {
         if refusesSaves { throw PhotoLibraryError.notAuthorized }
         saved.append(data)
+        return "saved-\(saved.count - 1)"
+    }
+
+    public func file(for id: String) async throws -> URL {
+        guard id.hasPrefix("saved-"), saved.indices.contains(Self.index(of: id)) else { throw PhotoLibraryError.notFound }
+        let url = try SharedFile.new(fileExtension: "jpg")
+        try saved[Self.index(of: id)].write(to: url)
+        return url
     }
 }

@@ -3,6 +3,7 @@ package com.aurum.app.imaging
 import android.content.Context
 import android.graphics.Bitmap
 import android.net.Uri
+import com.aurum.app.ondevice.FaceCache
 import com.aurum.app.ondevice.PixelImage
 import com.aurum.app.ondevice.SceneAnalyzer
 import com.aurum.core.AutoSuggestion
@@ -91,7 +92,7 @@ class PhotoTouching(private val context: Context, private val uri: Uri) {
 
     private fun scene(): SceneAnalyzer.Result = scene ?: working().let { image ->
         val bitmap = image.toBitmap()
-        SceneAnalyzer.analyze(bitmap, image).also {
+        SceneAnalyzer.analyze(bitmap, image, FaceCache.faces(uri.toString(), bitmap)).also {
             scene = it
             bitmap.recycle()
         }

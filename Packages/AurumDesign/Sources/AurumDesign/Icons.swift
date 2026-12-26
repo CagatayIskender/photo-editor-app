@@ -8,6 +8,7 @@ public enum AurumIcon: String, CaseIterable, Sendable {
     case looks, effects, threeD, wand, retouch, adjust, text, stickers, music, layers, crop
     case crown, compare, sparkle, check, camera, rotate, flip, share, download
     case film, play, pause
+    case video, clapper, collage, panels
     case minus, sound, soundOff, bookmark
     case flash, flashOff
 
@@ -130,6 +131,20 @@ public enum AurumIcon: String, CaseIterable, Sendable {
             for y in [CGFloat(9.7), 14.3] {
                 path.move(to: p(3, y)); path.addLine(to: p(7, y)); path.move(to: p(17, y)); path.addLine(to: p(21, y))
             }
+        case .video:
+            path.addRect(CGRect(x: r.minX + 3 * s, y: r.minY + 6 * s, width: 18 * s, height: 12 * s))
+            path.move(to: p(10, 9.2)); path.addLine(to: p(15, 12)); path.addLine(to: p(10, 14.8)); path.closeSubpath()
+        case .clapper:
+            path.addRect(CGRect(x: r.minX + 4 * s, y: r.minY + 10 * s, width: 16 * s, height: 10 * s))
+            path.move(to: p(4, 10)); path.addLine(to: p(3.4, 6.6)); path.addLine(to: p(18.8, 3.9)); path.addLine(to: p(19.4, 7.3)); path.addLine(to: p(4, 10))
+            path.move(to: p(8.4, 5.7)); path.addLine(to: p(10.6, 8.8)); path.move(to: p(13.4, 4.9)); path.addLine(to: p(15.6, 7.9))
+        case .collage:
+            path.addRect(CGRect(x: r.minX + 4 * s, y: r.minY + 4 * s, width: 16 * s, height: 16 * s))
+            path.move(to: p(13, 4)); path.addLine(to: p(13, 20)); path.move(to: p(13, 11)); path.addLine(to: p(20, 11))
+        case .panels:
+            // One picture cut into three.
+            path.addRect(CGRect(x: r.minX + 3 * s, y: r.minY + 6 * s, width: 18 * s, height: 12 * s))
+            path.move(to: p(9, 6)); path.addLine(to: p(9, 18)); path.move(to: p(15, 6)); path.addLine(to: p(15, 18))
         case .play:
             path.move(to: p(8, 5)); path.addLine(to: p(19, 12)); path.addLine(to: p(8, 19)); path.closeSubpath()
         case .pause:

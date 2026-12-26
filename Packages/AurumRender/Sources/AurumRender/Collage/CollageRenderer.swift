@@ -88,11 +88,12 @@ public enum CollageRenderer {
 /// Cuts one wide photo into carousel panels.
 public enum CarouselRenderer {
     /// `count` panels of `panelAspect` (width / height), left to right, each
-    /// moved to the origin so it can be encoded on its own.
-    public static func panels(_ image: CIImage, count: Int, panelAspect: Double) -> [CIImage] {
+    /// moved to the origin so it can be encoded on its own. `position` slides
+    /// the cut along the photo's free side; see `Carousel.panels`.
+    public static func panels(_ image: CIImage, count: Int, panelAspect: Double, position: Double = 0.5) -> [CIImage] {
         let e = image.extent
         guard e.width > 0, e.height > 0, !e.isInfinite else { return [] }
-        let rects = Carousel.panels(for: Double(e.width / e.height), count: count, panelAspect: panelAspect)
+        let rects = Carousel.panels(for: Double(e.width / e.height), count: count, panelAspect: panelAspect, position: position)
         return rects.map { r in
             let rect = CGRect(
                 x: e.minX + CGFloat(r.x) * e.width,

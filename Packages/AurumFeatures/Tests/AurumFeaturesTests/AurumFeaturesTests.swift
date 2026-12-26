@@ -117,6 +117,55 @@ final class StudioViewModelTests: XCTestCase {
         XCTAssertTrue(model.document.overlays.isEmpty)
     }
 
+    func testAnEmptyTextStaysOutOfTheDocument() async throws {
+        let (model, _) = try makeModel()
+        await model.loaded(proxy: Self.card(), startingLook: nil, preset: nil)
+        model.activeTool = .text
+        let before = model.document
+        model.addText()
+        model.updateSelectedText { $0.style = .glow }
+        XCTAssertEqual(model.document, before)
+        XCTAssertEqual(model.overlays.count, 1)
+        XCTAssertTrue(model.makeExportModel().document.overlays.isEmpty)
+        model.undo()
+        XCTAssertTrue(model.overlays.isEmpty)
+        XCTAssertFalse(model.canUndo)
+        // The first letter brings it in; taking the last one away brings it out, and undo back.
+        model.addText()
+        model.updateSelectedText { $0.text = "M" }
+        XCTAssertEqual(model.document.overlays.count, 1)
+        XCTAssertNil(model.pendingText)
+        model.updateSelectedText { $0.text = "" }
+        XCTAssertTrue(model.document.overlays.isEmpty)
+        XCTAssertNotNil(model.selectedOverlay)
+        model.undo()
+        XCTAssertEqual(model.document.overlays.count, 1)
+        // Another tool leaves nothing behind.
+        model.selectedOverlayID = nil
+        model.addText()
+        model.activeTool = .adjust
+        XCTAssertEqual(model.overlays.count, 1)
+        XCTAssertNil(model.selectedOverlayID)
+    }
+
+    func testRetouchCountsOnlyWhereThereIsAFace() async throws {
+        let (model, deps) = try makeModel()
+        await model.loaded(proxy: Self.card(), startingLook: nil, preset: nil)
+        model.applyNaturalRetouch()
+        model.openExport()
+        for _ in 0..<100 where !model.isExportPresented { try await Task.sleep(nanoseconds: 50_000_000) }
+        XCTAssertEqual(model.hasFace, false)
+        XCTAssertTrue(model.makeExportModel().premiumItems.isEmpty)
+        let (portrait, others) = try makeModel()
+        await others.engine.faceCache.store([FaceGeometry(bounds: NormalizedRect(x: 0.3, y: 0.3, width: 0.3, height: 0.3), regions: [:])], for: portrait.document.source.localIdentifier)
+        await portrait.loaded(proxy: Self.card(), startingLook: nil, preset: nil)
+        portrait.applyNaturalRetouch()
+        portrait.openExport()
+        for _ in 0..<100 where !portrait.isExportPresented { try await Task.sleep(nanoseconds: 50_000_000) }
+        XCTAssertTrue(portrait.makeExportModel().premiumItems.contains(.retouch))
+        _ = deps
+    }
+
     func testCropAspectKeepsRotation() async throws {
         let (model, _) = try makeModel()
         await model.loaded(proxy: Self.card(), startingLook: nil, preset: nil)
@@ -263,6 +312,28 @@ final class ExportViewModelTests: XCTestCase {
     }
 }
 
+/// The store can't be reached the first time it is asked for plans.
+@MainActor
+private final class UnreachableOncePurchases: PurchaseService {
+    private let store = MockPurchaseService()
+    private var wasAsked = false
+    var entitlement: Entitlement { store.entitlement }
+    var trial: TrialState { store.trial }
+    var onEntitlementChange: ((Entitlement) -> Void)?
+
+    func start() async {}
+    func refresh() async {}
+    func restore() async throws { throw URLError(.notConnectedToInternet) }
+    func purchase(planID: String) async throws -> PurchaseOutcome { try await store.purchase(planID: planID) }
+    func plans() async throws -> [MembershipPlan] {
+        guard wasAsked else {
+            wasAsked = true
+            throw URLError(.notConnectedToInternet)
+        }
+        return try await store.plans()
+    }
+}
+
 @MainActor
 final class PaywallViewModelTests: XCTestCase {
     func testHighlightedPlanIsPreselectedAndTermsAreExplicit() async {
@@ -271,6 +342,20 @@ final class PaywallViewModelTests: XCTestCase {
         XCTAssertEqual(model.selectedPlan?.period, .yearly)
         XCTAssertEqual(model.termsLine, "Free for 7 days, then $39.99 per year. Cancel anytime in Settings.")
         XCTAssertEqual(model.buttonTitle, "Start 7-day free trial")
+    }
+
+    func testStoreOutOfReachCanBeAskedAgain() async {
+        let purchases = UnreachableOncePurchases()
+        let model = PaywallViewModel(purchases: purchases, analytics: RecordingAnalytics(), config: .defaults, trigger: "test")
+        XCTAssertFalse(model.hasNothingToSell, "Nothing is known while loading")
+        await model.load()
+        XCTAssertTrue(model.hasNothingToSell)
+        await model.restore()
+        XCTAssertTrue(model.hasNothingToSell, "Restoring does not take the button away")
+        await model.load()
+        XCTAssertFalse(model.hasNothingToSell)
+        XCTAssertEqual(model.state, .ready)
+        XCTAssertEqual(model.selectedPlan?.period, .yearly)
     }
 
     func testPurchaseCompletes() async {

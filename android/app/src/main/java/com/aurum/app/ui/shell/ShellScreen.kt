@@ -101,6 +101,9 @@ fun ShellScreen(model: AppViewModel) {
         val sheet = remember(prints, month) { MonthlySheet.of(prints.map { it.record }, month, ZoneId.systemDefault()) }
         if (sheet != null) MonthlySheetScreen(sheet, prints, onClose = model::closeMonth)
     }
+    ShellPage(if (model.isHelpOpen) Unit else null, onBack = { model.isHelpOpen = false }) {
+        MembershipHelpScreen(model.container, onClose = { model.isHelpOpen = false })
+    }
 }
 
 /** Quiet lines for links and errors, and for things that can be taken back. They leave by themselves or with a tap. */
@@ -124,7 +127,7 @@ fun NoticeLine(model: AppViewModel, modifier: Modifier = Modifier) {
 /** What was just deleted, with the way back. It waits while the app is in the background or something lies over the tabs. */
 @Composable
 private fun UndoLine(model: AppViewModel) {
-    val covered = model.openPrint != null || model.openMonth != null
+    val covered = model.openPrint != null || model.openMonth != null || model.isHelpOpen
     PassingLine(model.undoable.ifEmpty { null }, 8000, onGone = model::finishRemoving, waits = covered) { removals ->
         val text = remember(removals) { model.removedText(removals) }
         LineWithAction(text, tr("Undo"), model::undoRemoving)

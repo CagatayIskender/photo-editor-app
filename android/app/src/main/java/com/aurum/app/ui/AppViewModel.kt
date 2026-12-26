@@ -80,6 +80,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     /** A finished print shown up close, over the tabs. */
     var openPrint by mutableStateOf<PrintSummary?>(null)
 
+    /** The page about membership and help, over the tabs. */
+    var isHelpOpen by mutableStateOf(false)
+
     /** The month whose print is shown, over the tabs. */
     var openMonth by mutableStateOf<YearMonth?>(null)
         private set

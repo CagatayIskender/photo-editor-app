@@ -83,6 +83,9 @@ public actor FaceCache {
         return found
     }
 
+    /// What was found before; nil when the asset has not been looked at.
+    public func known(for assetID: String) -> [FaceGeometry]? { storage[assetID] }
+
     /// Stores faces found elsewhere, or corrected by the user.
     public func store(_ found: [FaceGeometry], for assetID: String) {
         storage[assetID] = found

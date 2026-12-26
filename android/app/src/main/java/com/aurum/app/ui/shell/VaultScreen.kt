@@ -4,6 +4,7 @@ import android.content.Intent
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -22,6 +24,7 @@ import androidx.compose.foundation.lazy.grid.LazyGridItemScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -72,9 +75,13 @@ fun VaultScreen(model: AppViewModel) {
     val section = model.vaultSection ?: if (prints.isEmpty() && unfinished.isNotEmpty()) VaultSection.drafts else VaultSection.prints
 
     Column(Modifier.fillMaxSize()) {
-        Column(Modifier.padding(Spacing.m), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
-            Text(tr("Vault"), style = AurumType.title, color = p.textPrimary, modifier = Modifier.semantics { heading() })
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+        Column(Modifier.padding(vertical = Spacing.s), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(Modifier.fillMaxWidth().padding(start = Spacing.m, end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(tr("Vault"), style = AurumType.title, color = p.textPrimary, modifier = Modifier.weight(1f).semantics { heading() })
+                TextAction(tr("Membership and help"), { model.isHelpOpen = true }, color = p.textSecondary)
+            }
+            // Scrolls when large text makes the three names wider than the screen.
+            Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = Spacing.m), horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                 Chip(tr("Prints"), section == VaultSection.prints, { model.vaultSection = VaultSection.prints })
                 Chip(tr("Drafts"), section == VaultSection.drafts, { model.vaultSection = VaultSection.drafts })
                 Chip(tr("Presets"), section == VaultSection.presets, { model.vaultSection = VaultSection.presets })
@@ -204,12 +211,12 @@ private fun Presets(model: AppViewModel) {
                             style = AurumType.caption, color = p.textTertiary,
                         )
                     }
-                    Text(
-                        tr("Use"),
-                        style = AurumType.headline, color = p.accent,
-                        modifier = Modifier.clickable(role = Role.Button, onClickLabel = tr("Use %@ on a photo", preset.name)) { model.usePreset(preset) }
-                            .padding(12.dp),
-                    )
+                    Box(
+                        Modifier.heightIn(min = 48.dp).widthIn(min = 48.dp)
+                            .clickable(role = Role.Button, onClickLabel = tr("Use %@ on a photo", preset.name)) { model.usePreset(preset) }
+                            .padding(horizontal = 12.dp),
+                        contentAlignment = Alignment.Center,
+                    ) { Text(tr("Use"), style = AurumType.headline, color = p.accent, maxLines = 1) }
                     IconAction(AurumIcons.share, shareTitle, {
                         val send = Intent(Intent.ACTION_SEND).apply {
                             type = "text/plain"

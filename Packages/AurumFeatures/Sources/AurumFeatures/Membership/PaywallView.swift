@@ -210,24 +210,29 @@ struct PaywallView: View {
                     .aurumText(.caption, color: AurumColor.textSecondary)
                     .transition(.aurumRise)
             }
-            Button {
-                Task { await model.purchase() }
-            } label: {
-                if model.state == .purchasing { ProgressView().tint(AurumColor.onAccent) } else { Text(model.buttonTitle) }
+            if model.hasNothingToSell {
+                Button("Try again") { Task { await model.load() } }
+                    .buttonStyle(GoldButtonStyle())
+                    .disabled(model.state == .purchasing)
+                    .accessibilityIdentifier("paywall.retry")
+            } else {
+                Button {
+                    Task { await model.purchase() }
+                } label: {
+                    if model.state == .purchasing { ProgressView().tint(AurumColor.onAccent) } else { Text(model.buttonTitle) }
+                }
+                .buttonStyle(GoldSheenButtonStyle())
+                .disabled(model.selectedPlan == nil || model.state == .purchasing)
+                .accessibilityIdentifier("paywall.purchase")
+                .animation(Motion.respectingReduceMotion(Motion.velvet), value: model.state == .purchasing)
             }
-            .buttonStyle(GoldSheenButtonStyle())
-            .disabled(model.selectedPlan == nil || model.state == .purchasing)
-            .accessibilityIdentifier("paywall.purchase")
-            .animation(Motion.respectingReduceMotion(Motion.velvet), value: model.state == .purchasing)
             Text(model.termsLine)
                 .aurumText(.caption, color: AurumColor.textTertiary)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity)
-            // Placeholder URLs: replace with the real terms and privacy pages before release.
             HStack(spacing: Spacing.l) {
                 Button("Restore") { Task { await model.restore() } }
-                Link("Terms", destination: URL(string: "https://aurum.app/terms")!)
-                Link("Privacy", destination: URL(string: "https://aurum.app/privacy")!)
+                LegalLinks(links: app.deps.brand.links)
             }
             .buttonStyle(TextActionButtonStyle())
             .font(AurumTextStyle.caption.font)

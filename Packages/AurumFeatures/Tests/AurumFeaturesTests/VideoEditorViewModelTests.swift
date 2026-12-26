@@ -65,8 +65,8 @@ final class VideoEditorViewModelTests: XCTestCase {
         func print(_ t: Double) -> PrintSummary {
             PrintSummary(record: PrintRecord(createdAt: Date(timeIntervalSince1970: t), kind: PrintRecord.video, documentID: summary.id, width: 1, height: 1), thumbnailURL: nil)
         }
-        XCTAssertEqual(UnfinishedWork.list(drafts: [], videos: [work], prints: [print(99)]).map(\.duration), [9])
-        XCTAssertTrue(UnfinishedWork.list(drafts: [], videos: [work], prints: [print(100)]).isEmpty)
+        XCTAssertEqual(UnfinishedWork.list(drafts: [], others: [work], prints: [print(99)]).map(\.duration), [9])
+        XCTAssertTrue(UnfinishedWork.list(drafts: [], others: [work], prints: [print(100)]).isEmpty)
     }
 
     func testSplitTooCloseToAnEdgeDoesNothing() throws {
@@ -379,6 +379,19 @@ final class VideoEditorViewModelTests: XCTestCase {
         let decision = model.makeExportModel().decision
         XCTAssertFalse(decision.requiresMembership)
         XCTAssertFalse(decision.watermark)
+    }
+
+    func testAStoppedExportSavesNothingAndCanBeTriedAgain() async throws {
+        let (model, _) = try makeModel()
+        let export = model.makeExportModel()
+        export.startExport(toPhotos: true)
+        for _ in 0..<1000 where !export.isBusy { await Task.yield() }
+        export.cancelExport()
+        XCTAssertTrue(export.isCancelling)
+        for _ in 0..<500 where export.isBusy { try await Task.sleep(nanoseconds: 10_000_000) }
+        XCTAssertEqual(export.phase, .ready)
+        XCTAssertTrue(export.wasCancelled)
+        XCTAssertFalse(export.isCancelling)
     }
 
     func testPickedMediaBecomesATimelineInPickingOrder() {

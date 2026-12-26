@@ -42,14 +42,12 @@ object OnDeviceFaces {
             val s = DETECTION_SIDE.toDouble() / longest
             Bitmap.createScaledBitmap(bitmap, max(1, (bitmap.width * s).roundToInt()), max(1, (bitmap.height * s).roundToInt()), true)
         } else bitmap
-        val detector = FaceDetection.getClient(options)
         return try {
-            val found = Tasks.await(detector.process(InputImage.fromBitmap(input, 0)))
+            val found = FaceDetection.getClient(options).use { Tasks.await(it.process(InputImage.fromBitmap(input, 0))) }
             FaceGeometry.readingOrder(found.map { geometry(it, input.width.toDouble(), input.height.toDouble()) })
         } catch (e: Exception) {
             emptyList()
         } finally {
-            detector.close()
             if (input !== bitmap) input.recycle()
         }
     }
@@ -124,6 +122,9 @@ object FaceCache {
         synchronized(storage) { storage[key] = found }
         return found
     }
+
+    /** What was found before; null when the photo has not been looked at. */
+    fun known(key: String): List<FaceGeometry>? = synchronized(storage) { storage[key] }
 
     fun store(found: List<FaceGeometry>, key: String) = synchronized(storage) { storage[key] = found }
 }

@@ -1,6 +1,7 @@
 package com.aurum.app.ui.studio
 
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -30,6 +31,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
@@ -53,7 +55,7 @@ import com.aurum.core.LookRecipe
 import com.aurum.core.RefineOverrides
 import com.aurum.core.Tier
 
-private const val SAVED = "__saved"
+private const val SAVED = StudioSession.SAVED_LOOKS
 private const val SIX = "__six"
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -64,7 +66,7 @@ fun LooksPanel(session: StudioSession) {
     val doc = session.document
     val active: LookApplication? = doc.lookApplications.lastOrNull()
     val activeRecipe = active?.let { catalog.look(it.lookID) }
-    var collectionID by rememberSaveable { mutableStateOf(activeRecipe?.collection ?: catalog.collections.firstOrNull()?.id ?: "") }
+    var collectionID by session::collectionID
     var searching by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
     var savingPreset by remember { mutableStateOf(false) }
@@ -73,11 +75,11 @@ fun LooksPanel(session: StudioSession) {
 
     val looks = when {
         searching -> if (query.isBlank()) catalog.looks else catalog.search(query)
-        collectionID == SAVED -> catalog.looks.filter { it.id in session.favouriteLookIDs }
-        else -> catalog.looks(collectionID)
+        else -> session.collectionLooks
     }
 
-    Column(Modifier.fillMaxWidth().padding(vertical = Spacing.xs), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+    // The rows keep their own distance: each is as tall as a finger needs, which is more than it looks.
+    Column(Modifier.fillMaxWidth().padding(top = 4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 4.dp)) {
             IconAction(
                 if (searching) AurumIcons.close else AurumIcons.search,
@@ -119,12 +121,19 @@ fun LooksPanel(session: StudioSession) {
         LaunchedEffect(active?.lookID) {
             if (!searching && activeRecipe != null && looks.none { it.id == activeRecipe.id }) collectionID = activeRecipe.collection
         }
+        // The photo as it was taken comes before the looks.
+        val leading = if (searching) 0 else 1
+        val laidOut = remember { arrayOfNulls<String>(1) }
         LaunchedEffect(active?.lookID, collectionID) {
-            val index = looks.indexOfFirst { it.id == active?.lookID }
-            if (index < 0) {
-                strip.scrollToItem(0)
+            val isNewStrip = laidOut[0] != collectionID
+            laidOut[0] = collectionID
+            val place = looks.indexOfFirst { it.id == active?.lookID }
+            if (place < 0) {
+                // Taking a look off leaves the strip where the finger is.
+                if (isNewStrip) strip.scrollToItem(0)
                 return@LaunchedEffect
             }
+            val index = place + leading
             val lead = ((strip.layoutInfo.viewportSize.width - framePixels) / 2).toInt().coerceAtLeast(0)
             if (reduce) strip.scrollToItem(index, -lead) else strip.animateScrollToItem(index, -lead)
         }
@@ -142,6 +151,21 @@ fun LooksPanel(session: StudioSession) {
                 },
             ),
         ) {
+            if (!searching) {
+                item(key = StudioSession.NO_LOOK) {
+                    LookThumbnail(
+                        name = tr("Original photo"),
+                        image = session.thumbnails[StudioSession.NO_LOOK],
+                        swatch = emptyList(),
+                        selected = active == null,
+                        premium = false,
+                        nameSpacing = if (showsFilm) 20.dp else 6.dp,
+                        modifier = Modifier
+                            .clickable(role = Role.Button) { if (active != null) session.removeLook() }
+                            .semantics { selected = active == null },
+                    )
+                }
+            }
             items(looks, key = { it.id }) { look ->
                 val isActive = look.id == active?.lookID
                 val favourite = look.id in session.favouriteLookIDs
@@ -159,7 +183,7 @@ fun LooksPanel(session: StudioSession) {
                             role = Role.Button,
                             onLongClickLabel = favouriteLabel,
                             onLongClick = { session.toggleFavourite(look.id) },
-                            onClick = { if (!isActive) session.selectLook(look) },
+                            onClick = { if (isActive) session.removeLook() else session.selectLook(look) },
                         )
                         .semantics {
                             customActions = listOf(CustomAccessibilityAction(favouriteLabel) { session.toggleFavourite(look.id); true })

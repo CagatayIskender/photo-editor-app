@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 import AurumCore
 import AurumDesign
 
@@ -28,7 +29,7 @@ struct RetouchSheet: View {
         let eraser = ControlNames<Choice>.Item(id: .eraser, name: String(localized: "Erase"), isChanged: model.document.touch(.remove) != nil)
         return [eraser] + Self.groups.flatMap { group in
             group.controls.map { c in
-                ControlNames<Choice>.Item(id: .face(c), name: Localized.dynamic(c.displayName), isChanged: model.retouchValue(c) != 0, heading: c == group.controls.first ? group.title : nil)
+                ControlNames<Choice>.Item(id: .face(c), name: Localized.dynamic(c.displayName), isChanged: model.hasFace == true && model.retouchValue(c) != 0, heading: c == group.controls.first ? group.title : nil, isEnabled: model.hasFace == true)
             }
         }
     }
@@ -50,16 +51,32 @@ struct RetouchSheet: View {
     var body: some View {
         VStack(spacing: Spacing.xs) {
             ControlNames(items: names, selection: choice)
-            if model.isEraserOut { eraser } else { face }
+            if model.hasFace == false {
+                Text("No face was found in this photo, so skin retouching is off.")
+                    .aurumText(.caption, color: AurumColor.textSecondary)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, Spacing.m)
+            }
+            if model.isEraserOut {
+                eraser
+            } else if model.hasFace == nil {
+                Text("Looking at your photo…").aurumText(.caption, color: AurumColor.textSecondary).padding(.vertical, Spacing.l)
+            } else {
+                face
+            }
         }
         .padding(.bottom, Spacing.s)
+        .task { await model.analyse() }
         .onAppear(perform: pickUpEraser)
-        .onChange(of: model.analysis != nil) { _ in pickUpEraser() }
+        .onChange(of: model.hasFace) { _ in pickUpEraser() }
     }
 
     /// Nothing to smooth without a face, so the eraser is what comes to hand.
     private func pickUpEraser() {
-        if let found = model.analysis, found.faces.isEmpty { model.isEraserOut = true }
+        guard model.hasFace == false else { return }
+        model.isEraserOut = true
+        UIAccessibility.post(notification: .announcement, argument: String(localized: "No face was found in this photo, so skin retouching is off."))
     }
 
     private var eraser: some View {

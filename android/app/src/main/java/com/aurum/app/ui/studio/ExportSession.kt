@@ -19,7 +19,12 @@ import kotlinx.coroutines.launch
  * One visit to Export. It belongs to the [StudioSession], not to the screen,
  * so turning the phone never loses a save that is running or its result.
  */
-class ExportSession(val studio: StudioSession, private val scope: CoroutineScope) {
+class ExportSession(
+    val studio: StudioSession,
+    /** The edit being saved. The Studio is covered meanwhile, so it cannot change. */
+    val document: EditDocument,
+    private val scope: CoroutineScope,
+) {
     sealed interface State {
         data object Ready : State
         data object Working : State
@@ -34,9 +39,6 @@ class ExportSession(val studio: StudioSession, private val scope: CoroutineScope
 
     private val container = studio.container
     val exporter = PhotoExporter(studio.appContext, container.renderer, studio.painter, container.brand.watermarkText)
-
-    /** The edit being saved. The Studio is covered meanwhile, so it cannot change. */
-    val document: EditDocument = studio.document
 
     var state by mutableStateOf<State>(State.Ready)
         private set

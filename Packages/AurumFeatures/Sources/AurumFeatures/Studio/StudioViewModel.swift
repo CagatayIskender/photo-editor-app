@@ -40,7 +40,10 @@ public final class StudioViewModel: ObservableObject, Identifiable {
     @Published public private(set) var history: EditHistory
     @Published public var activeTool: StudioTool? = .looks {
         // The crop tool works on the photo before the crop.
-        didSet { if (activeTool == .crop) != (oldValue == .crop) { render() } }
+        didSet {
+            if (activeTool == .crop) != (oldValue == .crop) { render() }
+            if activeTool != .text { dropPendingText() }
+        }
     }
     /// True while the straighten control is moving; the crop stage lays a finer grid over the photo.
     @Published public var isStraightening = false
@@ -48,7 +51,16 @@ public final class StudioViewModel: ObservableObject, Identifiable {
     @Published public private(set) var detail: CGImage?
     @Published public var selectedCollectionID: String
     @Published public var lookQuery = ""
-    @Published public var selectedOverlayID: UUID?
+    @Published public var selectedOverlayID: UUID? {
+        didSet { if pendingText != nil, selectedOverlayID != pendingText?.id { pendingText = nil } }
+    }
+    /// The selected text while it has no words. It is shown on the photo as a
+    /// hint and can be placed and styled, but joins the document only with its
+    /// first letter, so an empty text is never undone, kept or exported.
+    @Published public private(set) var pendingText: Overlay?
+    /// Where in the stack `pendingText` belongs, and whether its words were in the document before.
+    private var pendingIndex = 0
+    private var isPendingErased = false
     @Published public private(set) var thumbnails: [String: CGImage] = [:]
     @Published public private(set) var isLoading = true
     @Published public private(set) var loadFailed = false
@@ -64,6 +76,8 @@ public final class StudioViewModel: ObservableObject, Identifiable {
     @Published public private(set) var analysis: SceneAnalysis?
     /// Someone is in the photo, so there is a background to change.
     @Published public private(set) var hasPerson = false
+    /// Whether there is a face to retouch; nil until the photo has been looked at.
+    @Published public private(set) var hasFace: Bool?
     /// The photo in miniature with each suggestion made.
     @Published public private(set) var fixPictures: [AutoSuggestion.Kind: CGImage] = [:]
     /// True when the last touch could not be made and was taken off again.
@@ -87,6 +101,7 @@ public final class StudioViewModel: ObservableObject, Identifiable {
     private var lookSheetGround: LookSheetGround?
     let touching: PhotoTouching
     private var isAnalysing = false
+    private var isOpeningExport = false
     /// Looks waiting for a thumbnail, oldest first, and the one being rendered.
     private var thumbnailQueue: [String] = []
     private var renderingThumbnail: String?
@@ -264,16 +279,23 @@ public final class StudioViewModel: ObservableObject, Identifiable {
         render()
     }
 
-    public var canUndo: Bool { history.canUndo }
+    public var canUndo: Bool { history.canUndo || pendingText != nil }
     public var canRedo: Bool { history.canRedo }
 
     public func undo() {
+        if pendingText != nil {
+            // Takes back the empty text, and with it any words just erased.
+            let wasErased = isPendingErased
+            dropPendingText()
+            guard wasErased else { return }
+        }
         history.undo()
         keepChange()
         render()
     }
 
     public func redo() {
+        dropPendingText()
         history.redo()
         keepChange()
         render()
@@ -329,7 +351,22 @@ public final class StudioViewModel: ObservableObject, Identifiable {
         defer { isAnalysing = false }
         let found = (try? await touching.analysis()) ?? SceneAnalysis()
         hasPerson = (try? await touching.hasPerson()) ?? false
+        hasFace = await !faces(foundIn: found).isEmpty
         analysis = found
+    }
+
+    /// The faces a retouch will work on: one answer for the controls, the
+    /// preview and the export, whoever looked first.
+    private func faces(foundIn analysis: SceneAnalysis) async -> [FaceGeometry] {
+        let id = document.source.localIdentifier
+        let cache = deps.engine.faceCache
+        if let known = await cache.known(for: id) { return known }
+        if !analysis.faces.isEmpty {
+            await cache.store(analysis.faces, for: id)
+            return analysis.faces
+        }
+        guard let proxy else { return [] }
+        return await cache.faces(for: id, image: proxy)
     }
 
     /// What to offer: what this photo needs most first, then what faces and people make possible.
@@ -570,16 +607,34 @@ public final class StudioViewModel: ObservableObject, Identifiable {
 
     // MARK: Overlays
 
-    public var selectedOverlay: Overlay? {
-        selectedOverlayID.flatMap { id in document.overlays.first { $0.id == id } }
+    /// What lies on the photo while it is edited: the document's overlays and `pendingText`.
+    public var overlays: [Overlay] {
+        var all = document.overlays
+        if let pendingText { all.insert(pendingText, at: min(pendingIndex, all.count)) }
+        return all
     }
 
+    public var selectedOverlay: Overlay? {
+        selectedOverlayID.flatMap { id in overlays.first { $0.id == id } }
+    }
+
+    /// Adds a text to the photo. Without words it waits as `pendingText`.
     @discardableResult
-    public func addText(_ text: String = String(localized: "Your words")) -> UUID {
+    public func addText(_ text: String = "") -> UUID {
         let overlay = Overlay(content: .text(TextOverlay(text: text)))
-        edit { $0.addOverlay(overlay) }
+        if overlay.isBlank {
+            pendingIndex = document.overlays.count
+            isPendingErased = false
+            pendingText = overlay
+        } else {
+            edit { $0.addOverlay(overlay) }
+        }
         selectedOverlayID = overlay.id
         return overlay.id
+    }
+
+    private func dropPendingText() {
+        if pendingText != nil { selectedOverlayID = nil }
     }
 
     @discardableResult
@@ -591,7 +646,19 @@ public final class StudioViewModel: ObservableObject, Identifiable {
     }
 
     public func updateOverlay(_ overlay: Overlay) {
-        edit { $0.updateOverlay(overlay) }
+        let index = document.overlays.firstIndex { $0.id == overlay.id }
+        if overlay.isBlank {
+            pendingText = overlay
+            guard let index else { return }
+            pendingIndex = index
+            isPendingErased = true
+            edit { $0.removeOverlay(id: overlay.id) }
+        } else if index == nil, pendingText?.id == overlay.id {
+            pendingText = nil
+            edit { $0.overlays.insert(overlay, at: min(pendingIndex, $0.overlays.count)) }
+        } else {
+            edit { $0.updateOverlay(overlay) }
+        }
     }
 
     /// Changes the selected overlay's text settings.
@@ -604,7 +671,7 @@ public final class StudioViewModel: ObservableObject, Identifiable {
 
     public func removeSelectedOverlay() {
         guard let id = selectedOverlayID else { return }
-        edit { $0.removeOverlay(id: id) }
+        if document.overlays.contains(where: { $0.id == id }) { edit { $0.removeOverlay(id: id) } }
         selectedOverlayID = nil
     }
 
@@ -717,7 +784,27 @@ public final class StudioViewModel: ObservableObject, Identifiable {
 
     // MARK: Export
 
+    /// Opens the export. A retouch counts, and asks for membership, only where
+    /// there is a face for it, so a photo nobody has looked at is looked at first.
+    public func openExport() {
+        dropPendingText()
+        guard !document.retouch.isNeutral, hasFace == nil else {
+            isExportPresented = true
+            return
+        }
+        guard !isOpeningExport else { return }
+        isOpeningExport = true
+        Task {
+            defer { isOpeningExport = false }
+            let found = (try? await touching.analysis()) ?? SceneAnalysis()
+            hasFace = await !faces(foundIn: found).isEmpty
+            isExportPresented = true
+        }
+    }
+
     public func makeExportModel() -> ExportViewModel {
+        var document = self.document
+        if hasFace == false, !document.retouch.isNeutral { document.retouch = RetouchSettings() }
         let model = ExportViewModel(document: document, deps: deps, entitlement: entitlement, touching: touching)
         model.onPrinted = { [weak self] date in self?.didPrint(at: date) }
         return model

@@ -5,6 +5,35 @@ import Foundation
 ///
 /// To rename the app, edit `Brand/brand.json` (and the display name in project.yml).
 public struct Brand: Codable, Equatable, Sendable {
+    /// The pages behind "Terms" and "Privacy" and where people can write for
+    /// help (an e-mail address or a page). Empty until the real ones exist; the
+    /// app leaves out what is empty. The stores ask for the first two before release.
+    public struct Links: Codable, Equatable, Sendable {
+        public var terms: String
+        public var privacy: String
+        public var support: String
+
+        public init(terms: String = "", privacy: String = "", support: String = "") {
+            self.terms = terms
+            self.privacy = privacy
+            self.support = support
+        }
+
+        public var termsURL: URL? { Self.page(terms) }
+        public var privacyURL: URL? { Self.page(privacy) }
+        public var supportURL: URL? {
+            if let page = Self.page(support) { return page }
+            let address = support.trimmingCharacters(in: .whitespaces)
+            guard address.range(of: #"^[^@\s?&]+@[^@\s?&]+\.[^@\s?&]+$"#, options: .regularExpression) != nil else { return nil }
+            return URL(string: "mailto:" + address)
+        }
+
+        private static func page(_ value: String) -> URL? {
+            let address = value.trimmingCharacters(in: .whitespaces)
+            return address.hasPrefix("https://") ? URL(string: address) : nil
+        }
+    }
+
     public struct Products: Codable, Equatable, Sendable {
         public var weekly: String
         public var yearly: String
@@ -38,6 +67,7 @@ public struct Brand: Codable, Equatable, Sendable {
     public var membershipName: String
     public var watermarkText: String
     public var urlScheme: String
+    public var links: Links
     public var products: Products
     public var colors: Colors
     public var fonts: Fonts
@@ -48,6 +78,7 @@ public struct Brand: Codable, Equatable, Sendable {
         membershipName: "AURUM Membership",
         watermarkText: "AURUM",
         urlScheme: "aurum",
+        links: Links(),
         products: Products(weekly: "aurum.membership.weekly", yearly: "aurum.membership.yearly", credits20: "aurum.credits.20", credits100: "aurum.credits.100"),
         colors: Colors(onyx: "#0B0B0C", graphite: "#161618", graphiteRaised: "#222226", hairline: "#2E2E33", ivory: "#F4EFE6", ivoryDim: "#B9B2A6", stone: "#8E887E", champagne: "#C9A86A", ivoryThemeBackground: "#F4EFE6", ivoryThemeText: "#1A1918", ivoryThemeAccent: "#7A5C22"),
         fonts: Fonts(display: "PlayfairDisplay-Medium", displayItalic: "PlayfairDisplay-Italic", text: "Inter-Regular", textMedium: "Inter-Medium", textSemibold: "Inter-SemiBold"),

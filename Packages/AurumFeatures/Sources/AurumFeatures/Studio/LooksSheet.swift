@@ -23,6 +23,8 @@ struct LooksSheet: View {
     @State private var isNamingPreset = false
     @State private var presetName = ""
     @State private var savedPreset: Preset?
+    /// How tall a look's name is, which grows with the text size.
+    @ScaledMetric(relativeTo: .caption2) private var nameLine: CGFloat = 13
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s) {
@@ -54,7 +56,7 @@ struct LooksSheet: View {
             } label: {
                 IconView(isSearching ? .close : .search, size: 20)
                     .foregroundColor(AurumColor.textSecondary)
-                    .frame(width: Size.touch, height: 36)
+                    .reachable()
             }
             .buttonStyle(.plain)
             .accessibilityLabel(isSearching ? String(localized: "Close search") : String(localized: "Search looks"))
@@ -66,7 +68,8 @@ struct LooksSheet: View {
                     .font(AurumTextStyle.body.font)
                     .foregroundColor(AurumColor.textPrimary)
                     .padding(.horizontal, Spacing.s)
-                    .frame(height: 36)
+                    .padding(.vertical, 6)
+                    .frame(minHeight: 36)
                     .background(Capsule().fill(AurumColor.surfaceRaised))
                     .padding(.trailing, Spacing.m)
             } else {
@@ -143,7 +146,7 @@ struct LooksSheet: View {
                     }
                 }
             }
-            .frame(height: showsFilm ? 134 : 112)
+            .frame(height: (showsFilm ? 134 : 112) + max(0, nameLine - 13))
             .animation(Motion.respectingReduceMotion(Motion.atelier), value: model.selectedCollectionID)
             .onChange(of: model.activeLook?.lookID) { id in
                 guard let id else { return }
@@ -263,6 +266,8 @@ struct ControlNames<ID: Hashable>: View {
         let isChanged: Bool
         /// Set before the name, where a group begins.
         var heading: String?
+        /// False dims the name, which then can't be chosen.
+        var isEnabled = true
     }
 
     let items: [Item]
@@ -276,6 +281,7 @@ struct ControlNames<ID: Hashable>: View {
                         if let heading = item.heading {
                             Text(heading).aurumText(.label, color: AurumColor.textTertiary)
                                 .padding(.leading, Spacing.xs)
+                                .opacity(item.isEnabled ? 1 : 0.4)
                                 .accessibilityAddTraits(.isHeader)
                         }
                         Button {
@@ -286,16 +292,18 @@ struct ControlNames<ID: Hashable>: View {
                             Text(item.name)
                                 .aurumText(.caption, color: item.id == selection ? AurumColor.accent : AurumColor.textSecondary)
                                 .padding(.horizontal, 10)
-                                .frame(minHeight: 40)
+                                .frame(minHeight: Size.touch)
                                 .overlay(alignment: .top) {
                                     if item.isChanged {
-                                        Circle().fill(AurumColor.accent).frame(width: 4, height: 4).padding(.top, 3)
+                                        Circle().fill(AurumColor.accent).frame(width: 4, height: 4).padding(.top, 5)
                                             .accessibilityHidden(true)
                                     }
                                 }
                                 .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
+                        .disabled(!item.isEnabled)
+                        .opacity(item.isEnabled ? 1 : 0.4)
                         .id(item.id)
                         .accessibilityAddTraits(item.id == selection ? .isSelected : [])
                         .accessibilityValue(item.isChanged ? String(localized: "Changed") : "")

@@ -3,6 +3,11 @@
   "membershipName": "AURUM Membership",
   "watermarkText": "AURUM",
   "urlScheme": "aurum",
+  "links": {
+    "terms": "",
+    "privacy": "",
+    "support": ""
+  },
   "products": {
     "weekly": "aurum.membership.weekly",
     "yearly": "aurum.membership.yearly",

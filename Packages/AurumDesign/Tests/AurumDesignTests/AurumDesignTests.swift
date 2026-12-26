@@ -33,8 +33,21 @@ final class AurumDesignTests: XCTestCase {
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
             .deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("Brand/brand.json")
-        let brand = try JSONDecoder().decode(Brand.self, from: Data(contentsOf: url))
+        var brand = try JSONDecoder().decode(Brand.self, from: Data(contentsOf: url))
+        // The links are set in the file alone.
+        brand.links = Brand.Links()
         XCTAssertEqual(brand, .default, "Brand.default must mirror Brand/brand.json")
+    }
+
+    func testLinksShowOnlyOnceTheyAreReal() {
+        let none = Brand.Links()
+        XCTAssertNil(none.termsURL ?? none.privacyURL ?? none.supportURL)
+        let odd = Brand.Links(terms: "http://example.com", privacy: "javascript:x", support: "a@b.c?bcc=d")
+        XCTAssertNil(odd.termsURL ?? odd.privacyURL ?? odd.supportURL)
+        let real = Brand.Links(terms: "https://example.com/terms", privacy: " https://example.com/privacy ", support: "help@example.com")
+        XCTAssertEqual(real.termsURL?.absoluteString, "https://example.com/terms")
+        XCTAssertEqual(real.privacyURL?.absoluteString, "https://example.com/privacy")
+        XCTAssertEqual(real.supportURL?.absoluteString, "mailto:help@example.com")
     }
 
     func testEveryIconDrawsSomething() {

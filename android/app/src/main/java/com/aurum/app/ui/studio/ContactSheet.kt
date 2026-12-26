@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -52,6 +53,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
@@ -79,7 +81,7 @@ import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 private val FRAME_CORNER = 3.dp
-private val CAPTION_HEIGHT = 30.dp
+private val CROWN = 12.dp
 
 /**
  * Six frames of the person's own photo on a strip of film. Tap one to bring
@@ -119,7 +121,7 @@ fun ContactSheet(
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().graphicsLayer { alpha = 1f - rise.value }) {
             Row(Modifier.fillMaxWidth().padding(horizontal = Spacing.xs), verticalAlignment = Alignment.CenterVertically) {
                 IconAction(AurumIcons.close, tr("Close"), onClose)
-                Text(tr("Six frames of this photo"), style = AurumType.body, color = p.textSecondary, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                Text(tr("Six frames of this photo"), style = AurumType.body, color = p.textSecondary, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                 TextAction(tr("All %lld", lookCount), onShowAll)
             }
             Column(Modifier.padding(horizontal = Spacing.m).padding(top = Spacing.xs, bottom = Spacing.m)) {
@@ -161,8 +163,24 @@ private fun Frames(state: LookSheetState?, aspect: Double, openIndex: Int?, modi
     ) {
         val gapX = 10.dp
         val gapY = 6.dp
-        val layout = LookPicks.layout(aspect, maxWidth.value.toDouble(), maxHeight.value.toDouble(), gapX.value.toDouble(), gapY.value.toDouble(), CAPTION_HEIGHT.value.toDouble())
         val looks = state?.looks.orEmpty()
+        val measurer = rememberTextMeasurer()
+        val density = LocalDensity.current
+        fun captionHeight(lines: Int) = with(density) { AurumType.caption.lineHeight.toDp() } * lines + 14.dp
+        fun layout(lines: Int) = LookPicks.layout(
+            aspect, maxWidth.value.toDouble(), maxHeight.value.toDouble(), gapX.value.toDouble(), gapY.value.toDouble(), captionHeight(lines).value.toDouble(),
+        )
+        // The names get a second line only where one of them needs it, as with large text; the photos keep the rest.
+        val lines = remember(looks.toList(), maxWidth, maxHeight, density, aspect) {
+            val room = layout(1).frameWidth.dp
+            val isTight = looks.any { look ->
+                val name = with(density) { measurer.measure(look.name, AurumType.caption, maxLines = 1).size.width.toDp() }
+                name + (if (look.tier == Tier.member) CROWN else 0.dp) > room
+            }
+            if (isTight) 2 else 1
+        }
+        val caption = captionHeight(lines)
+        val layout = layout(lines)
         Column(verticalArrangement = Arrangement.spacedBy(gapY)) {
             repeat(layout.rows) { row ->
                 Row(horizontalArrangement = Arrangement.spacedBy(gapX)) {
@@ -173,12 +191,12 @@ private fun Frames(state: LookSheetState?, aspect: Double, openIndex: Int?, modi
                             val size = Modifier.size(layout.frameWidth.dp, layout.frameHeight.dp)
                             if (state == null || look == null) {
                                 SkeletonBlock(size, FRAME_CORNER)
-                                Spacer(Modifier.height(CAPTION_HEIGHT))
+                                Spacer(Modifier.height(caption))
                             } else {
                                 SheetFrame(state, look, size.onGloballyPositioned { onPlaced(i, it.boundsInRoot()) }, hidden = openIndex == i) { onOpen(i) }
-                                Row(Modifier.height(CAPTION_HEIGHT).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                    Text(look.name, style = AurumType.caption, color = p.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                                    if (look.tier == Tier.member) CrownBadge(12.dp)
+                                Row(Modifier.height(caption).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                    Text(look.name, style = AurumType.caption, color = p.textPrimary, maxLines = lines, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                                    if (look.tier == Tier.member) CrownBadge(CROWN)
                                 }
                             }
                         }
@@ -240,7 +258,7 @@ private fun Enlarged(
         Row(Modifier.fillMaxWidth().padding(horizontal = Spacing.xs).graphicsLayer { alpha = rise() }, verticalAlignment = Alignment.CenterVertically) {
             IconAction(AurumIcons.back, tr("Back to the six frames"), onBack)
             Text("${pager.currentPage + 1} / ${looks.size}", style = AurumType.body, color = p.textSecondary, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
-            Spacer(Modifier.size(44.dp))
+            Spacer(Modifier.size(48.dp))
         }
         var area by remember { mutableStateOf(Rect.Zero) }
         Box(Modifier.weight(1f).fillMaxWidth().onGloballyPositioned { area = it.boundsInRoot() }) {
@@ -264,8 +282,8 @@ private fun Enlarged(
             Modifier.fillMaxWidth().padding(horizontal = Spacing.l, vertical = Spacing.m).graphicsLayer { alpha = rise() },
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text(looks[pager.currentPage].name, style = AurumType.title, color = p.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() })
-            Row(Modifier.height(24.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(looks[pager.currentPage].name, style = AurumType.title, color = p.textPrimary, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() })
+            Row(Modifier.heightIn(min = 24.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 if (looks[pager.currentPage].tier == Tier.member) {
                     CrownBadge(12.dp)
                     Text(tr("Members only"), style = AurumType.caption, color = p.textSecondary)

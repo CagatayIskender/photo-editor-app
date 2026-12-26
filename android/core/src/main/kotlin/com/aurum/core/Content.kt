@@ -10,11 +10,30 @@ data class BrandConfig(
     val membershipName: String,
     val watermarkText: String,
     val urlScheme: String,
+    val links: Links = Links(),
     val products: Products,
     val colors: Colors,
     val fonts: Fonts,
     val freeExportMaxPixelSize: Int = ExportGate.FREE_MAX_PIXEL_SIZE,
 ) {
+    /**
+     * The pages behind "Terms" and "Privacy" and where people can write for help
+     * (an e-mail address or a page). Empty until the real ones exist; the app
+     * leaves out what is empty. The stores ask for the first two before release.
+     */
+    @Serializable
+    data class Links(private val terms: String = "", private val privacy: String = "", private val support: String = "") {
+        val termsUrl: String? get() = page(terms)
+        val privacyUrl: String? get() = page(privacy)
+        val supportUrl: String? get() = page(support) ?: support.trim().takeIf { ADDRESS.matches(it) }?.let { "mailto:$it" }
+
+        private fun page(value: String): String? = value.trim().takeIf { it.startsWith("https://") }
+
+        private companion object {
+            val ADDRESS = Regex("[^@\\s?&]+@[^@\\s?&]+\\.[^@\\s?&]+")
+        }
+    }
+
     @Serializable
     data class Products(val weekly: String, val yearly: String, val credits20: String? = null, val credits100: String? = null)
 

@@ -26,12 +26,12 @@ struct AurumSidebar: View {
                     .padding(.top, Spacing.l)
                     .padding(.bottom, Spacing.xxs)
                     .accessibilityAddTraits(.isHeader)
-                flowRow(icon: .layers, title: String(localized: "Video"), id: "video") { app.startVideo() }
-                flowRow(icon: .sparkle, title: String(localized: "Templates"), id: "templates") { app.openTemplates() }
+                flowRow(icon: .video, title: String(localized: "Video"), id: "video") { app.startVideo() }
+                flowRow(icon: .clapper, title: String(localized: "Templates"), id: "templates") { app.openTemplates() }
                 flowRow(icon: .camera, title: String(localized: "Camera"), id: "camera") { app.openCamera() }
                 flowRow(icon: .threeD, title: String(localized: "3D Motion"), id: "depthMotion") { app.openDepthMotion() }
-                flowRow(icon: .compare, title: String(localized: "Collage"), id: "collage") { app.openCollage() }
-                flowRow(icon: .crop, title: String(localized: "Carousel"), id: "carousel") { app.openCarousel() }
+                flowRow(icon: .collage, title: String(localized: "Collage"), id: "collage") { app.openCollage() }
+                flowRow(icon: .panels, title: String(localized: "Carousel"), id: "carousel") { app.openCarousel() }
             }
             .padding(.horizontal, Spacing.s)
             .padding(.vertical, Spacing.l)

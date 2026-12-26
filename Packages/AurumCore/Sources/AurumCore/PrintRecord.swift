@@ -16,7 +16,7 @@ public struct PrintRecord: Codable, Equatable, Identifiable, Sendable {
     public var documentID: UUID?
     /// The topmost look, if any.
     public var lookID: String?
-    /// The saved photo in the library, when known. Saving with add-only access gives no readable id.
+    /// The saved photo in the library, when known. With add-only access it can't be read until the user allows more.
     public var assetID: String?
     public var width: Int
     public var height: Int
