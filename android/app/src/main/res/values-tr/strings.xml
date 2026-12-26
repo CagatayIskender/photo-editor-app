@@ -72,7 +72,6 @@
     <string name="s_aspect">En-boy</string>
     <string name="s_atelier">Atölye</string>
     <string name="s_atelier_diary">Atölye Günlüğü</string>
-    <string name="s_auto_studio">Otomatik Stüdyo</string>
     <string name="s_back">Geri</string>
     <string name="s_back_to_the_six_frames">Altı kareye dön</string>
     <string name="s_background">Arka plan</string>
@@ -182,7 +181,6 @@
     <string name="s_end">Bitiş</string>
     <string name="s_end_here">Burada bitir</string>
     <string name="s_enhance">İyileştir</string>
-    <string name="s_enhance_retouch_remove">İyileştir, rötuşla, kaldır</string>
     <string name="s_envelope">Zarf</string>
     <string name="s_erase">Sil</string>
     <string name="s_eraser_size">Silgi boyutu</string>

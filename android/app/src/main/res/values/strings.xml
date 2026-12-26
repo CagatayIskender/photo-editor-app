@@ -72,7 +72,6 @@
     <string name="s_aspect">Aspect</string>
     <string name="s_atelier">Atelier</string>
     <string name="s_atelier_diary">Atelier Diary</string>
-    <string name="s_auto_studio">Auto Studio</string>
     <string name="s_back">Back</string>
     <string name="s_back_to_the_six_frames">Back to the six frames</string>
     <string name="s_background">Background</string>
@@ -182,7 +181,6 @@
     <string name="s_end">End</string>
     <string name="s_end_here">End here</string>
     <string name="s_enhance">Enhance</string>
-    <string name="s_enhance_retouch_remove">Enhance, retouch, remove</string>
     <string name="s_envelope">Envelope</string>
     <string name="s_erase">Erase</string>
     <string name="s_eraser_size">Eraser size</string>
