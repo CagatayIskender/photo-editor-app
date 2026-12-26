@@ -103,13 +103,14 @@ There is also `render/PixelRenderer`: a CPU renderer for looks and adjustments, 
   - Drafts are saved automatically when you leave the Studio.
 - **Export**:
   - It applies the `ExportGate` rules:
-    - A free edit that uses member items shows the gate, with "Join" or "Export without them".
+    - A free edit that uses member items shows the gate: the member look beside the closest free look on the user's photo, with "Join" or "Save with the closest free look". Without a member look it offers "Export without them". The edit itself stays as it is.
     - Free exports are capped at 2048 px and carry the watermark: Playfair at 26 units, ivory at 0.8, 32-unit margin, as on iOS.
-    - Members export at full resolution with no mark.
+    - Members export with no size limit and no mark, as large as the phone's memory allows.
   - Exports are saved as JPEG (quality 92) to `Pictures/AURUM` through MediaStore. Android 8–9 asks for `WRITE_EXTERNAL_STORAGE`; later versions don't need it.
-  - After export you can share the photo.
+  - After a save, `SavedScreen` offers the same look for more photos (`RollSession`): three frames free, no limit for members, one photo at a time, failed photos passed over.
 - **Paywall**:
-  - It is reachable only from export ("Join", or "Remove mark").
+  - It is reachable only from export ("Join", "Remove mark", or the roll's free limit).
+  - The trial is laid out day by day from the store's trial length (`TrialTimeline`). `TrialReminder` sends one local notification two days before it ends; it is promised only when notifications allow it, and the store is asked again before it shows.
   - Purchases go through the `MembershipStore` interface:
     - `FakeMembershipStore` in debug builds: no Google Play calls, and membership is simulated. Clear app data to become a free user again.
     - `PlayBillingMembershipStore` in release builds: Play Billing 7, using the product ids from `brand.json`, with free trials read from the offer phases and purchases acknowledged.

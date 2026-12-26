@@ -30,12 +30,24 @@ public enum PurchaseOutcome: Equatable, Sendable {
     case cancelled
 }
 
+/// What the store says about the free trial.
+public enum TrialState: Equatable, Sendable {
+    /// Not asked yet, or the store could not be reached.
+    case unknown
+    case none
+    /// `renews` is false once the user has cancelled it.
+    case active(endsAt: Date, renews: Bool)
+}
+
 @MainActor
 public protocol PurchaseService: AnyObject {
     var entitlement: Entitlement { get }
+    var trial: TrialState { get }
     /// Called whenever the entitlement changes, including at launch.
     var onEntitlementChange: ((Entitlement) -> Void)? { get set }
     func start() async
+    /// Asks the store again, for example after a visit to Settings.
+    func refresh() async
     func plans() async throws -> [MembershipPlan]
     func purchase(planID: String) async throws -> PurchaseOutcome
     func restore() async throws
@@ -47,6 +59,7 @@ public protocol PurchaseService: AnyObject {
 @MainActor
 public final class StoreKitPurchaseService: PurchaseService {
     public private(set) var entitlement: Entitlement = .free
+    public private(set) var trial: TrialState = .unknown
     public var onEntitlementChange: ((Entitlement) -> Void)?
 
     private let productIDs: [String]
@@ -67,16 +80,34 @@ public final class StoreKitPurchaseService: PurchaseService {
         await refreshEntitlement()
     }
 
+    public func refresh() async { await refreshEntitlement() }
+
     func refreshEntitlement() async {
         var active = false
+        var trial = TrialState.none
         for await result in Transaction.currentEntitlements {
             if case .verified(let t) = result, productIDs.contains(t.productID), t.revocationDate == nil {
                 if let expiry = t.expirationDate, expiry < Date() { continue }
                 active = true
+                if t.offerType == .introductory, let endsAt = t.expirationDate { trial = await trialState(of: t.productID, endsAt: endsAt) }
             }
         }
+        self.trial = trial
         entitlement = active ? .member : .free
         onEntitlementChange?(entitlement)
+    }
+
+    /// The introductory period is a trial only when the product's offer is free.
+    private func trialState(of productID: String, endsAt: Date) async -> TrialState {
+        if products[productID] == nil { _ = try? await plans() }
+        guard let subscription = products[productID]?.subscription, let statuses = try? await subscription.status else { return .unknown }
+        guard subscription.introductoryOffer?.paymentMode == .freeTrial else { return .none }
+        for status in statuses {
+            if case .verified(let renewal) = status.renewalInfo, renewal.currentProductID == productID {
+                return .active(endsAt: endsAt, renews: renewal.willAutoRenew)
+            }
+        }
+        return .unknown
     }
 
     public func plans() async throws -> [MembershipPlan] {
@@ -127,6 +158,7 @@ public final class StoreKitPurchaseService: PurchaseService {
 @MainActor
 public final class MockPurchaseService: PurchaseService {
     public private(set) var entitlement: Entitlement
+    public private(set) var trial: TrialState = .none
     public var onEntitlementChange: ((Entitlement) -> Void)?
 
     public init(entitlement: Entitlement = .free) {
@@ -134,6 +166,8 @@ public final class MockPurchaseService: PurchaseService {
     }
 
     public func start() async { onEntitlementChange?(entitlement) }
+
+    public func refresh() async { onEntitlementChange?(entitlement) }
 
     public func plans() async throws -> [MembershipPlan] {
         [
@@ -144,6 +178,7 @@ public final class MockPurchaseService: PurchaseService {
 
     public func purchase(planID: String) async throws -> PurchaseOutcome {
         entitlement = .member
+        if planID == "yearly" { trial = .active(endsAt: Date().addingTimeInterval(7 * 86_400), renews: true) }
         onEntitlementChange?(entitlement)
         return .purchased
     }

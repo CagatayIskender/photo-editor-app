@@ -178,7 +178,9 @@ final class ExportViewModelTests: XCTestCase {
         let model = ExportViewModel(document: document(with: member.id), deps: deps, entitlement: .free)
         guard case .requiresMembership(let items) = model.decision else { return XCTFail("expected paywall") }
         XCTAssertEqual(items, [.look(id: member.id, name: member.name)])
-        model.exportWithoutPremium()
+        model.chooseFreeVersion()
+        XCTAssertEqual(model.version, .closestFree)
+        XCTAssertEqual(model.document.lookApplications.last?.lookID, model.alternative?.look.id)
         XCTAssertEqual(model.decision, .allowed(watermark: true, maxPixelSize: ExportGate.freeMaxPixelSize))
         model.membershipChanged(to: .member)
         XCTAssertEqual(model.decision, .allowed(watermark: false, maxPixelSize: nil))
@@ -192,6 +194,25 @@ final class ExportViewModelTests: XCTestCase {
         await model.export(toPhotos: true)
         XCTAssertEqual(model.phase, .saved)
         XCTAssertEqual((deps.photos as? SamplePhotoLibrary)?.saved.count, 1)
+        XCTAssertNotNil(model.savedPicture)
+    }
+
+    func testRollPrintsAtMostThreeFramesForFree() async throws {
+        let catalog = try StudioViewModelTests.catalog()
+        let deps = AppDependencies.sample(catalog: catalog)
+        let free = try XCTUnwrap(catalog.looks.first { $0.tier == .free })
+        let model = ExportViewModel(document: document(with: free.id), deps: deps, entitlement: .free)
+        await model.export(toPhotos: true)
+        let roll = try XCTUnwrap(model.roll)
+        await roll.load()
+        XCTAssertEqual(roll.count(.chosen), 0, "Photos from another day are offered, not chosen")
+        for frame in roll.frames.prefix(5) { roll.toggle(frame.id) }
+        XCTAssertEqual(roll.count(.chosen), 3)
+        await roll.print()
+        XCTAssertEqual(roll.count(.printed), 3)
+        XCTAssertEqual((deps.photos as? SamplePhotoLibrary)?.saved.count, 4)
+        let prints = await deps.prints.list()
+        XCTAssertEqual(Set(prints.compactMap(\.record.rollID)).count, 1)
     }
 }
 
@@ -208,11 +229,16 @@ final class PaywallViewModelTests: XCTestCase {
     func testPurchaseCompletes() async {
         let purchases = MockPurchaseService()
         let analytics = RecordingAnalytics()
-        let model = PaywallViewModel(purchases: purchases, analytics: analytics, config: .defaults, trigger: "test")
+        let reminder = SilentTrialReminder()
+        let model = PaywallViewModel(purchases: purchases, analytics: analytics, config: .defaults, trigger: "test", reminder: reminder)
         await model.load()
         await model.purchase()
         XCTAssertEqual(model.state, .purchased)
         XCTAssertEqual(purchases.entitlement, .member)
         XCTAssertEqual(analytics.events.last, .purchaseCompleted(planID: "yearly"))
+        let asked = await reminder.asked
+        let last = await reminder.last
+        XCTAssertTrue(asked)
+        XCTAssertEqual(last, purchases.trial)
     }
 }

@@ -3,47 +3,81 @@ import AurumCore
 import AurumDesign
 import AurumServices
 
-/// The membership paywall. Close is visible from the start, the billed price
-/// is the largest number on each plan, and the line under the button says
-/// exactly what will be charged and when.
+/// What the user was finishing when membership came up, so the page is about their photo.
+struct PaywallSubject {
+    /// The free way to finish, always on screen.
+    struct FreeWay {
+        var picture: CGImage?
+        var lookName: String
+        var onUse: () -> Void
+    }
+
+    /// Their photo as it would be saved with membership.
+    var picture: CGImage?
+    /// One sentence, already in the user's language.
+    var headline: String
+    var freeWay: FreeWay?
+}
+
+/// The membership paywall. Close is visible from the start, prices come from
+/// the App Store, the trial is laid out day by day, and the line under the
+/// button says exactly what will be charged and when.
 struct PaywallView: View {
     @StateObject private var model: PaywallViewModel
     @ObservedObject var app: AppModel
+    let subject: PaywallSubject?
     let onClose: () -> Void
+    @Environment(\.scenePhase) private var scenePhase
 
-    init(app: AppModel, trigger: String, onClose: @escaping () -> Void) {
-        _model = StateObject(wrappedValue: PaywallViewModel(purchases: app.deps.purchases, analytics: app.deps.analytics, config: app.config, trigger: trigger))
+    init(app: AppModel, trigger: String, subject: PaywallSubject? = nil, onClose: @escaping () -> Void) {
+        _model = StateObject(wrappedValue: PaywallViewModel(purchases: app.deps.purchases, analytics: app.deps.analytics, config: app.config, trigger: trigger, reminder: app.deps.reminder))
         self.app = app
+        self.subject = subject
         self.onClose = onClose
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Spacing.l) {
+        VStack(alignment: .leading, spacing: 0) {
             HStack {
-                CrownBadge(size: 28)
                 Spacer()
                 IconButton(.close, label: String(localized: "Close"), action: onClose)
                     .accessibilityIdentifier("paywall.close")
             }
-            .aurumEntrance(0, distance: 8)
-            Text(Localized.dynamic(model.config.paywallHeadline)).aurumText(.display)
-                .aurumEntrance(1)
-            benefits
-            Spacer(minLength: 0)
-            plans.aurumEntrance(5)
-            purchaseArea.aurumEntrance(6)
+            .padding(.horizontal, Spacing.s)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 20) {
+                    header
+                    if model.selectedPlan != nil {
+                        TrialSteps(timeline: model.timeline, reminder: model.reminderPermission)
+                            .id(model.selectedPlanID)
+                            .transition(.aurumRise)
+                    }
+                    plans.aurumEntrance(3)
+                    purchaseArea.aurumEntrance(4)
+                }
+                .padding(.horizontal, Spacing.l)
+                .padding(.bottom, Spacing.l)
+            }
+            // Outside the scroll, so the way out without paying never has to be looked for.
+            if let way = subject?.freeWay {
+                freeWayCard(way)
+                    .padding(.horizontal, Spacing.l)
+                    .padding(.vertical, Spacing.xs)
+            }
         }
-        .padding(Spacing.l)
         .formSheetWidth()
         .background(
             ZStack {
                 AurumColor.background
-                AmbientGlow(intensity: 1.1)
+                AmbientGlow(intensity: 0.7)
             }
             .ignoresSafeArea()
         )
         .preferredColorScheme(.dark)
         .task { await model.load() }
+        .onChange(of: scenePhase) { phase in
+            if phase == .active { Task { await model.refreshReminderPermission() } }
+        }
         .onChange(of: model.state) { state in
             if state == .purchased {
                 app.membershipDidChange()
@@ -51,6 +85,58 @@ struct PaywallView: View {
                 onClose()
             }
         }
+    }
+
+    /// The user's own print beside the promise, or the plain headline and benefits when there is no photo.
+    @ViewBuilder
+    private var header: some View {
+        if let subject, let picture = subject.picture {
+            let size = PrintCard.size(of: picture, maxWidth: 124, maxHeight: 148)
+            HStack(spacing: Spacing.m) {
+                PrintCard(picture: picture)
+                    .frame(width: size.width, height: size.height)
+                    .aurumEntrance(0, distance: 22)
+                VStack(alignment: .leading, spacing: Spacing.xs) {
+                    Text(subject.headline).aurumText(.title).accessibilityAddTraits(.isHeader)
+                    Text("All \(app.catalog.looks.count) looks, without the 2048 px limit or the mark.")
+                        .aurumText(.caption, color: AurumColor.textSecondary)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                .aurumEntrance(1)
+            }
+        } else {
+            VStack(alignment: .leading, spacing: Spacing.m) {
+                CrownBadge(size: 28)
+                Text(subject?.headline ?? Localized.dynamic(model.config.paywallHeadline)).aurumText(.display)
+                    .accessibilityAddTraits(.isHeader)
+                    .aurumEntrance(1)
+                benefits
+            }
+        }
+    }
+
+    /// Saving with the closest free look: as easy to find as the purchase.
+    private func freeWayCard(_ way: PaywallSubject.FreeWay) -> some View {
+        Button(action: way.onUse) {
+            HStack(spacing: Spacing.s) {
+                if let picture = way.picture {
+                    Image(decorative: picture, scale: 1).resizable().scaledToFill()
+                        .frame(width: 48, height: 60)
+                        .clipShape(RoundedRectangle(cornerRadius: 3))
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Save with \(way.lookName)").aurumText(.headline)
+                    Text("The closest free look").aurumText(.caption, color: AurumColor.textSecondary)
+                }
+                Spacer(minLength: 0)
+                IconView(.back, size: 18).rotationEffect(.degrees(180)).foregroundColor(AurumColor.accent)
+            }
+            .padding(Spacing.s)
+            .background(RoundedRectangle(cornerRadius: Radius.thumbnail).fill(AurumColor.surface))
+        }
+        .buttonStyle(.pressable)
+        .disabled(model.state == .purchasing)
+        .accessibilityIdentifier("paywall.free")
     }
 
     private var benefits: some View {
@@ -68,57 +154,46 @@ struct PaywallView: View {
 
     @ViewBuilder
     private var plans: some View {
-        switch model.state {
-        case .loading:
-            VStack(spacing: Spacing.s) {
-                SkeletonBlock(cornerRadius: Radius.card).frame(height: 68)
-                SkeletonBlock(cornerRadius: Radius.card).frame(height: 68)
+        if model.state == .loading {
+            HStack(spacing: Spacing.s) {
+                SkeletonBlock(cornerRadius: Radius.thumbnail).frame(height: 92)
+                SkeletonBlock(cornerRadius: Radius.thumbnail).frame(height: 92)
             }
             .transition(.opacity)
-        default:
-            VStack(spacing: Spacing.s) {
-                ForEach(model.plans) { plan in
-                    planRow(plan)
-                }
+        } else {
+            HStack(spacing: Spacing.s) {
+                ForEach(model.plans) { plan in planCard(plan) }
             }
+            .fixedSize(horizontal: false, vertical: true)
             .transition(.opacity)
         }
     }
 
-    private func planRow(_ plan: MembershipPlan) -> some View {
+    private func planCard(_ plan: MembershipPlan) -> some View {
         let isSelected = model.selectedPlanID == plan.id
+        let isYearly = plan.period == .yearly
+        let hasTrial = (plan.trialDays ?? 0) > 0
         return Button {
-            guard model.selectedPlanID != plan.id else { return }
+            guard !isSelected else { return }
             withAnimation(Motion.respectingReduceMotion(Motion.atelier)) { model.selectedPlanID = plan.id }
             Haptics.detent()
         } label: {
-            HStack {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(plan.period == .yearly ? String(localized: "Yearly") : String(localized: "Weekly")).aurumText(.headline)
-                    if let days = plan.trialDays, days > 0 {
-                        Text("\(days)-day free trial").aurumText(.caption, color: AurumColor.accent)
-                    }
-                }
-                Spacer()
-                VStack(alignment: .trailing, spacing: 2) {
-                    Text(plan.period == .yearly ? String(localized: "\(plan.displayPrice) / year") : String(localized: "\(plan.displayPrice) / week")).aurumText(.headline)
-                    if plan.period == .yearly, let perWeek = plan.pricePerWeek {
-                        Text("\(perWeek) a week").aurumText(.caption, color: AurumColor.textTertiary)
-                    }
+            VStack(alignment: .leading, spacing: 3) {
+                Text(isYearly ? String(localized: "Yearly") : String(localized: "Weekly"))
+                    .aurumText(.caption, color: isSelected ? AurumColor.accent : AurumColor.textSecondary)
+                Text(isYearly ? String(localized: "\(plan.displayPrice) / year") : String(localized: "\(plan.displayPrice) / week"))
+                    .aurumText(.headline)
+                if isYearly, let perWeek = plan.pricePerWeek {
+                    Text("\(perWeek) a week").aurumText(.caption, color: AurumColor.textTertiary)
+                } else if !hasTrial {
+                    Text("No free trial").aurumText(.caption, color: AurumColor.textTertiary)
                 }
             }
-            .padding(Spacing.m)
-            .background(
-                RoundedRectangle(cornerRadius: Radius.card)
-                    .fill(LinearGradient(
-                        colors: [isSelected ? AurumColor.accent.opacity(0.10) : AurumColor.surfaceRaised, AurumColor.surface],
-                        startPoint: .topLeading, endPoint: .bottomTrailing
-                    ))
-            )
-            .overlay(RoundedRectangle(cornerRadius: Radius.card).stroke(isSelected ? AurumColor.accent : AurumColor.hairline, lineWidth: isSelected ? 1.5 : 0.5))
-            .shadow(color: AurumColor.accent.opacity(isSelected ? 0.18 : 0), radius: 14, y: 4)
-            .scaleEffect(isSelected ? 1.01 : 1)
-            .animation(Motion.respectingReduceMotion(Motion.atelier), value: isSelected)
+            .multilineTextAlignment(.leading)
+            .padding(14)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .background(RoundedRectangle(cornerRadius: Radius.thumbnail).fill(AurumColor.surface))
+            .overlay(RoundedRectangle(cornerRadius: Radius.thumbnail).strokeBorder(isSelected ? AurumColor.accent : AurumColor.hairline, lineWidth: isSelected ? 1.5 : 0.5))
         }
         .buttonStyle(.pressable)
         .accessibilityAddTraits(isSelected ? [.isSelected] : [])

@@ -5820,6 +5820,26 @@
           }
         }
       }
+    },
+    "Membership starts. Cancel at least a day before and you pay nothing." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Üyelik başlar. En az bir gün önce iptal edersen ödeme yok."
+          }
+        }
+      }
+    },
+    "If you'd rather not continue, cancel in Settings at least a day before and you won't be charged." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Devam etmek istemezsen en az bir gün önce Ayarlar'dan iptal et, ücret alınmaz."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

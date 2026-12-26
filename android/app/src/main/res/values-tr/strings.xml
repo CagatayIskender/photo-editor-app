@@ -252,6 +252,7 @@
     <string name="s_holly">Çobanpüskülü</string>
     <string name="s_horizon">Ufuk</string>
     <string name="s_if_you_d_rather_not_continue_cancel_in_google_pl">Devam etmek istemezsen o güne kadar Google Play\'den iptal et, ücret alınmaz.</string>
+    <string name="s_if_you_d_rather_not_continue_cancel_in_settings">Devam etmek istemezsen en az bir gün önce Ayarlar\'dan iptal et, ücret alınmaz.</string>
     <string name="s_import_a_song">Şarkı içe aktar</string>
     <string name="s_import_a_song_from_files_to_play_under_your_vide">Videonun altında çalması için Dosyalar\'dan bir şarkı içe aktar.</string>
     <string name="s_in">Giriş</string>
@@ -297,6 +298,7 @@
     <string name="s_membership">Üyelik</string>
     <string name="s_membership_isn_t_available_right_now">Üyelik şu anda kullanılamıyor.</string>
     <string name="s_membership_starts_and_is_charged_right_away_canc">Üyelik hemen başlar ve ücreti hemen alınır. İstediğin zaman iptal edebilirsin; ödediğin sürenin sonuna kadar açık kalır.</string>
+    <string name="s_membership_starts_cancel_at_least_a_day_before_a">Üyelik başlar. En az bir gün önce iptal edersen ödeme yok.</string>
     <string name="s_membership_starts_cancel_before_then_and_you_pay">Üyelik başlar. Öncesinde iptal edersen ödeme yok.</string>
     <string name="s_monogram">Monogram</string>
     <string name="s_month_s_print">Ayın baskısı</string>

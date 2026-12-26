@@ -3,13 +3,15 @@ import AurumCore
 import AurumDesign
 import AurumRender
 
-/// Format, then Save or Share. If the edit uses member items, the sheet
-/// lists them and offers two equal choices: join, or export without them.
+/// Format, then Save or Share. If the edit uses a member look, the sheet shows
+/// it beside the closest free look and offers two equal choices. After a save
+/// it becomes the print and the rest of the roll.
 struct ExportSheet: View {
     @StateObject private var model: ExportViewModel
     @ObservedObject var app: AppModel
-    /// The edit as last shown in the Studio, for the finished print.
+    /// The edit as last shown in the Studio, until the print itself is ready.
     let picture: CGImage?
+    @State private var isRollPaywall = false
     @Environment(\.dismiss) private var dismiss
 
     init(model: ExportViewModel, app: AppModel, picture: CGImage? = nil) {
@@ -18,29 +20,68 @@ struct ExportSheet: View {
         self.picture = picture
     }
 
+    private var isGate: Bool {
+        guard model.phase == .ready, case .requiresMembership = model.decision else { return false }
+        return true
+    }
+
+    private var detents: Set<PresentationDetent> {
+        if model.phase == .saved { return [.large] }
+        return isGate && model.alternative != nil ? [.fraction(0.74), .large] : [.medium]
+    }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: Spacing.m) {
-            HStack {
-                Text("Export").aurumText(.title)
-                Spacer()
-                IconButton(.close, label: String(localized: "Close")) { dismiss() }
+        Group {
+            if model.phase == .saved {
+                SavedView(model: model, roll: model.roll, picture: model.savedPicture ?? picture, showPaywall: {
+                    isRollPaywall = true
+                    model.showPaywall()
+                }, onDone: { dismiss() })
+            } else {
+                VStack(alignment: .leading, spacing: Spacing.m) {
+                    HStack {
+                        Text("Export").aurumText(.title)
+                        Spacer()
+                        IconButton(.close, label: String(localized: "Close")) { dismiss() }
+                    }
+                    content
+                        .transition(.aurumRise)
+                    Spacer(minLength: 0)
+                }
+                .padding(Spacing.m)
             }
-            content
-                .transition(.aurumRise)
         }
         .animation(Motion.respectingReduceMotion(Motion.atelier), value: model.phase)
-        .padding(Spacing.m)
         .formSheetWidth()
-        .background(AurumColor.surface.ignoresSafeArea())
-        .presentationDetents([.medium])
+        .background((model.phase == .saved ? AurumColor.background : AurumColor.surface).ignoresSafeArea())
+        .presentationDetents(detents)
         .preferredColorScheme(.dark)
-        .sheet(isPresented: $model.isPaywallPresented) {
-            PaywallView(app: app, trigger: "export") {
+        .sheet(isPresented: $model.isPaywallPresented, onDismiss: { isRollPaywall = false }) {
+            PaywallView(app: app, trigger: "export", subject: subject) {
                 model.isPaywallPresented = false
                 model.membershipChanged(to: app.entitlement)
             }
         }
         .onChange(of: app.entitlement) { model.membershipChanged(to: $0) }
+        .onChange(of: model.isPaywallPresented) { shown in
+            if shown { Task { await model.loadPictures() } }
+        }
+        .interactiveDismissDisabled(model.phase == .rendering)
+    }
+
+    private var subject: PaywallSubject {
+        if isRollPaywall {
+            let headline = model.roll?.look.map { String(localized: "The whole roll in \($0.name).") } ?? String(localized: "The whole roll at once.")
+            return PaywallSubject(picture: model.savedPicture ?? picture, headline: headline)
+        }
+        guard let alternative = model.alternative else {
+            return PaywallSubject(picture: model.picture ?? picture, headline: String(localized: "Keep this photo exactly as you made it."))
+        }
+        return PaywallSubject(
+            picture: model.picture ?? picture,
+            headline: String(localized: "Keep \(alternative.replaced.name) on this photo."),
+            freeWay: .init(picture: model.alternativePicture, lookName: alternative.look.name) { Task { await model.saveFreeVersion() } }
+        )
     }
 
     @ViewBuilder
@@ -53,7 +94,7 @@ struct ExportSheet: View {
             }
             .frame(maxWidth: .infinity, minHeight: 120)
         case .saved:
-            done(title: String(localized: "Saved to Photos"))
+            EmptyView() // its own page, above
         case .shareReady(let url):
             VStack(spacing: Spacing.s) {
                 ShareLink(item: url) {
@@ -110,41 +151,58 @@ struct ExportSheet: View {
         }
     }
 
+    /// Both ways to finish, side by side on the user's own photo when a free look can stand in.
     private func membershipChoice(_ items: [PremiumItem]) -> some View {
         VStack(alignment: .leading, spacing: Spacing.m) {
-            Text("This edit uses member items").aurumText(.headline)
-            VStack(alignment: .leading, spacing: 6) {
-                ForEach(items, id: \.self) { item in
-                    HStack(spacing: Spacing.xs) {
-                        CrownBadge(size: 16)
-                        Text(item.localizedName).aurumText(.body)
+            if let alternative = model.alternative {
+                Text("\(alternative.replaced.name) is a member look").aurumText(.headline)
+                HStack(alignment: .bottom, spacing: Spacing.m) {
+                    gatePrint(model.picture, name: alternative.replaced.name, caption: String(localized: "For members"), index: 0)
+                    gatePrint(model.alternativePicture, name: alternative.look.name, caption: String(localized: "Closest free look"), index: 2)
+                }
+                if !alternative.leftOut.isEmpty {
+                    let names = alternative.leftOut.map(\.localizedName).joined(separator: ", ")
+                    Text("Saving for free also leaves out: \(names)").aurumText(.caption, color: AurumColor.textSecondary)
+                }
+            } else {
+                Text("This edit uses member items").aurumText(.headline)
+                VStack(alignment: .leading, spacing: 6) {
+                    ForEach(items, id: \.self) { item in
+                        HStack(spacing: Spacing.xs) {
+                            CrownBadge(size: 16)
+                            Text(item.localizedName).aurumText(.body)
+                        }
                     }
                 }
             }
             Button("Join \(app.deps.brand.membershipName)") { model.showPaywall() }
                 .buttonStyle(GoldButtonStyle())
                 .accessibilityIdentifier("export.join")
-            Button("Export without them") { model.exportWithoutPremium() }
-                .buttonStyle(GlassButtonStyle())
-                .frame(maxWidth: .infinity)
-                .accessibilityIdentifier("export.withoutPremium")
+            Button {
+                Task { await model.saveFreeVersion(); if model.phase == .saved { Haptics.success() } }
+            } label: {
+                if model.alternative != nil { Text("Save with the closest free look") } else { Text("Export without them") }
+            }
+            .buttonStyle(GlassButtonStyle())
+            .accessibilityIdentifier("export.free")
         }
+        .task { await model.loadPictures() }
     }
 
-    private func done(title: String) -> some View {
-        VStack(spacing: Spacing.s) {
-            if let picture {
-                FreshPrint(picture: picture).frame(height: 176)
-            } else {
-                DrawnCheckmark(size: 56).transition(.aurumPop)
+    private func gatePrint(_ picture: CGImage?, name: String, caption: String, index: Int) -> some View {
+        VStack(spacing: 2) {
+            Group {
+                if let picture {
+                    PrintCard(picture: picture).aurumEntrance(index, distance: 24)
+                } else {
+                    SkeletonBlock(cornerRadius: 3)
+                }
             }
-            HStack(spacing: Spacing.xs) {
-                if picture != nil { DrawnCheckmark(size: 24) }
-                Text(title).aurumText(.headline)
-            }
-            .aurumEntrance(1, distance: 8)
-            Button("Done") { dismiss() }.buttonStyle(GoldButtonStyle()).aurumEntrance(2, distance: 8)
+            .frame(maxWidth: .infinity, minHeight: 120, maxHeight: 200)
+            Text(name).aurumText(.headline).padding(.top, Spacing.xxs)
+            Text(caption).aurumText(.caption, color: AurumColor.textTertiary)
         }
-        .frame(maxWidth: .infinity)
+        .multilineTextAlignment(.center)
+        .accessibilityElement(children: .combine)
     }
 }

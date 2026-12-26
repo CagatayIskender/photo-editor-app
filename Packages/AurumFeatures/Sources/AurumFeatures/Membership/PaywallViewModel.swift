@@ -5,6 +5,8 @@ import AurumServices
 /// Drives the membership paywall. Rules that keep it honest:
 /// - It is only shown when the user asks to export member items, or taps "Join".
 /// - Prices come from the App Store, with the billed amount shown first.
+/// - The trial is laid out day by day, and a reminder is promised only when
+///   notifications allow it.
 /// - The close button is visible from the first frame, and restore is always offered.
 @MainActor
 public final class PaywallViewModel: ObservableObject {
@@ -25,15 +27,30 @@ public final class PaywallViewModel: ObservableObject {
     let analytics: Analytics
     public let config: RemoteConfigValues
     let trigger: String
+    let reminder: TrialReminding
+    @Published public private(set) var reminderPermission: ReminderPermission = .canAsk
 
-    public init(purchases: PurchaseService, analytics: Analytics, config: RemoteConfigValues, trigger: String) {
+    public init(purchases: PurchaseService, analytics: Analytics, config: RemoteConfigValues, trigger: String, reminder: TrialReminding = SilentTrialReminder()) {
+        self.reminder = reminder
         self.purchases = purchases
         self.analytics = analytics
         self.config = config
         self.trigger = trigger
     }
 
+    /// Read again on return, in case notifications were switched on in Settings.
+    public func refreshReminderPermission() async {
+        reminderPermission = await reminder.permission()
+    }
+
+    /// The selected plan's trial day by day, from the length the App Store gives.
+    public var timeline: TrialTimeline? {
+        guard let days = selectedPlan?.trialDays, days > 0 else { return nil }
+        return TrialTimeline(startsAt: Date(), days: days)
+    }
+
     public func load() async {
+        await refreshReminderPermission()
         do {
             plans = try await purchases.plans()
             selectedPlanID = plans.first { $0.period.rawValue == config.highlightedPlan }?.id ?? plans.first?.id
@@ -68,10 +85,14 @@ public final class PaywallViewModel: ObservableObject {
 
     public func purchase() async {
         guard let id = selectedPlanID else { return }
+        let hasReminder = timeline?.reminderAt != nil
         state = .purchasing
         do {
             switch try await purchases.purchase(planID: id) {
             case .purchased:
+                // Asked only once a trial has started: that is when a reminder means something.
+                if hasReminder, await reminder.permission() == .canAsk { _ = await reminder.requestPermission() }
+                await reminder.sync(purchases.trial)
                 state = .purchased
                 analytics.track(.purchaseCompleted(planID: id))
             case .pending:

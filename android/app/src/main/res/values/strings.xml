@@ -252,6 +252,7 @@
     <string name="s_holly">Holly</string>
     <string name="s_horizon">Horizon</string>
     <string name="s_if_you_d_rather_not_continue_cancel_in_google_pl">If you\'d rather not continue, cancel in Google Play before then and you won\'t be charged.</string>
+    <string name="s_if_you_d_rather_not_continue_cancel_in_settings">If you\'d rather not continue, cancel in Settings at least a day before and you won\'t be charged.</string>
     <string name="s_import_a_song">Import a song</string>
     <string name="s_import_a_song_from_files_to_play_under_your_vide">Import a song from Files to play under your video.</string>
     <string name="s_in">In</string>
@@ -297,6 +298,7 @@
     <string name="s_membership">Membership</string>
     <string name="s_membership_isn_t_available_right_now">Membership isn\'t available right now.</string>
     <string name="s_membership_starts_and_is_charged_right_away_canc">Membership starts and is charged right away. Cancel anytime; it stays open until the end of the paid period.</string>
+    <string name="s_membership_starts_cancel_at_least_a_day_before_a">Membership starts. Cancel at least a day before and you pay nothing.</string>
     <string name="s_membership_starts_cancel_before_then_and_you_pay">Membership starts. Cancel before then and you pay nothing.</string>
     <string name="s_monogram">Monogram</string>
     <string name="s_month_s_print">Month\'s print</string>
