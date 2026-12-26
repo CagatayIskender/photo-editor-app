@@ -172,6 +172,15 @@ final class TemplateTests: XCTestCase {
         XCTAssertEqual(clip.trimEnd, 6, accuracy: 1e-9)
     }
 
+    func testABarBeginsAsTheIntroEnds() throws {
+        let photo = TemplateMedia(source: SourceAsset(localIdentifier: "p", pixelSize: PixelSize(width: 1, height: 1)), kind: .photo, duration: 0)
+        let music = MusicSelection(source: .library(trackID: "m"), title: "M", beats: BeatGrid(bpm: 120, offset: 0.25))
+        var template = TemplateDefinition(id: "t", name: "T", tagline: "", tier: .free, slots: [TemplateSlot(beats: 4)], intro: BookendEffect(presetID: "curtain", duration: 1.5))
+        XCTAssertEqual(try TemplateBuilder.build(template, media: [photo], music: music).music?.startOffset ?? -1, 0.75, accuracy: 1e-9)
+        template.intro = nil
+        XCTAssertEqual(try TemplateBuilder.build(template, media: [photo], music: music).music?.startOffset ?? -1, 0, accuracy: 1e-9)
+    }
+
     func testNoMediaIsAnError() {
         let template = TemplateDefinition(id: "t", name: "T", tagline: "", tier: .free, slots: [TemplateSlot(beats: 1)])
         XCTAssertThrowsError(try TemplateBuilder.build(template, media: []))

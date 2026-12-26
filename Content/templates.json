@@ -44,7 +44,8 @@
     "motion": "pullOut"
    }
   ],
-  "bpm": 100,
+  "musicTrackID": "dancing",
+  "bpm": 99.0,
   "lookID": "cinematic.opening-night",
   "effects": [],
   "intro": {
@@ -91,7 +92,8 @@
     "motion": "pullOut"
    }
   ],
-  "bpm": 84,
+  "musicTrackID": "first-snow",
+  "bpm": 82.0,
   "lookID": "film-analog.linen",
   "effects": [
    {
@@ -181,7 +183,8 @@
     "motion": "pushIn"
    }
   ],
-  "bpm": 120,
+  "musicTrackID": "rising-hero",
+  "bpm": 120.0,
   "lookID": "riviera.riviera",
   "effects": [
    {
@@ -242,7 +245,8 @@
     "motion": "pushIn"
    }
   ],
-  "bpm": 124,
+  "musicTrackID": "level-3",
+  "bpm": 120.0,
   "lookID": "prism.neon-atelier",
   "effects": [
    {
@@ -300,7 +304,8 @@
     "motion": "none"
    }
   ],
-  "bpm": 96,
+  "musicTrackID": "video-games",
+  "bpm": 95.0,
   "lookID": "retro.rewind",
   "effects": [
    {
@@ -357,7 +362,8 @@
     "motion": "pullOut"
    }
   ],
-  "bpm": 92,
+  "musicTrackID": "fire-place",
+  "bpm": 93.0,
   "lookID": "glow.gilt",
   "effects": [
    {
@@ -427,7 +433,8 @@
     "motion": "pushIn"
    }
   ],
-  "bpm": 72,
+  "musicTrackID": "spring-at-last",
+  "bpm": 70.0,
   "lookID": "noir.graphite",
   "effects": [
    {
@@ -480,7 +487,8 @@
     "motion": "driftRight"
    }
   ],
-  "bpm": 104,
+  "musicTrackID": "dancing",
+  "bpm": 99.0,
   "lookID": "riviera.corniche",
   "effects": [],
   "outro": {
@@ -519,7 +527,8 @@
     "motion": "pushIn"
    }
   ],
-  "bpm": 76,
+  "musicTrackID": "april-showers",
+  "bpm": 76.0,
   "lookID": "haze.velours",
   "effects": [
    {
@@ -605,14 +614,15 @@
     "motion": "pushIn"
    }
   ],
-  "bpm": 128,
+  "musicTrackID": "level-3",
+  "bpm": 120.0,
   "lookID": "seasons.winter-atelier",
   "effects": [
    {
     "id": "00000000-0000-0000-0000-000000000011",
     "kind": "zoomPulse",
     "intensity": 0.6,
-    "rate": 2.13,
+    "rate": 2,
     "start": 0,
     "seed": 11,
     "tier": "free"
@@ -671,7 +681,8 @@
     "motion": "pushIn"
    }
   ],
-  "bpm": 88,
+  "musicTrackID": "snow-drift",
+  "bpm": 85.0,
   "lookID": "nocturne.velvet-hour",
   "effects": [
    {
@@ -742,7 +753,8 @@
     "motion": "none"
    }
   ],
-  "bpm": 112,
+  "musicTrackID": "dancing",
+  "bpm": 99.0,
   "lookID": "film-analog.contact-sheet",
   "effects": [
    {

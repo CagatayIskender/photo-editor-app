@@ -93,6 +93,7 @@
     <string name="s_blur_background">Blur background</string>
     <string name="s_blush">Blush</string>
     <string name="s_bow">Bow</string>
+    <string name="s_bright">Bright</string>
     <string name="s_bright_eyes">Bright eyes</string>
     <string name="s_brighten_faces">Brighten faces</string>
     <string name="s_brightness">Brightness</string>
@@ -101,6 +102,7 @@
     <string name="s_brush_over_what_you_d_like_removed">Brush over what you\'d like removed.</string>
     <string name="s_brush_size">Brush size</string>
     <string name="s_brushed">Brushed</string>
+    <string name="s_calm">Calm</string>
     <string name="s_camera">Camera</string>
     <string name="s_camera_access_is_off">Camera access is off</string>
     <string name="s_camera_preview">Camera preview</string>
@@ -307,6 +309,7 @@
     <string name="s_light_leak_3ba663">Light leak</string>
     <string name="s_light_that_lingers_on_skin_and_silk">Light that lingers on skin and silk.</string>
     <string name="s_lips">Lips</string>
+    <string name="s_lively">Lively</string>
     <string name="s_look">Look</string>
     <string name="s_look_around_first">Look around first</string>
     <string name="s_looking_at_your_photo">Looking at your photo…</string>
@@ -566,6 +569,7 @@
     <string name="s_teal_shadows_amber_skin_a_story_in_every_still">Teal shadows, amber skin, a story in every still.</string>
     <string name="s_teeth">Teeth</string>
     <string name="s_templates">Templates</string>
+    <string name="s_tender">Tender</string>
     <string name="s_terms">Terms</string>
     <string name="s_text">Text</string>
     <string name="s_text_appears_at_the_playhead_for_three_seconds_t">Text appears at the playhead for three seconds. Tap its bar under the timeline to edit it.</string>
@@ -638,6 +642,7 @@
     <string name="s_vitrine">Vitrine</string>
     <string name="s_volume">Volume</string>
     <string name="s_waiting">Waiting</string>
+    <string name="s_warm">Warm</string>
     <string name="s_warm_film_noir">Warm, film, noir…</string>
     <string name="s_warmth">Warmth</string>
     <string name="s_wax_seal">Wax Seal</string>

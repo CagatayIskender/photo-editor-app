@@ -93,6 +93,7 @@
     <string name="s_blur_background">Arka planı bulanıklaştır</string>
     <string name="s_blush">Pudra</string>
     <string name="s_bow">Fiyonk</string>
+    <string name="s_bright">Neşeli</string>
     <string name="s_bright_eyes">Parlak gözler</string>
     <string name="s_brighten_faces">Yüzleri aydınlat</string>
     <string name="s_brightness">Parlaklık</string>
@@ -101,6 +102,7 @@
     <string name="s_brush_over_what_you_d_like_removed">Kaldırmak istediğin şeyin üzerini fırçala.</string>
     <string name="s_brush_size">Fırça boyutu</string>
     <string name="s_brushed">Fırçalandı</string>
+    <string name="s_calm">Dingin</string>
     <string name="s_camera">Kamera</string>
     <string name="s_camera_access_is_off">Kamera erişimi kapalı</string>
     <string name="s_camera_preview">Kamera önizlemesi</string>
@@ -307,6 +309,7 @@
     <string name="s_light_leak_3ba663">Işık sızıntısı</string>
     <string name="s_light_that_lingers_on_skin_and_silk">Tende ve ipekte oyalanan ışık.</string>
     <string name="s_lips">Dudaklar</string>
+    <string name="s_lively">Hareketli</string>
     <string name="s_look">Görünüm</string>
     <string name="s_look_around_first">Önce gezineyim</string>
     <string name="s_looking_at_your_photo">Fotoğrafına bakılıyor…</string>
@@ -566,6 +569,7 @@
     <string name="s_teal_shadows_amber_skin_a_story_in_every_still">Petrol mavisi gölgeler, kehribar tenler.</string>
     <string name="s_teeth">Dişler</string>
     <string name="s_templates">Şablonlar</string>
+    <string name="s_tender">Duygusal</string>
     <string name="s_terms">Koşullar</string>
     <string name="s_text">Yazı</string>
     <string name="s_text_appears_at_the_playhead_for_three_seconds_t">Yazı, oynatma imlecinin olduğu yerde üç saniye görünür. Düzenlemek için zaman çizelgesinin altındaki çubuğuna dokun.</string>
@@ -638,6 +642,7 @@
     <string name="s_vitrine">Vitrin</string>
     <string name="s_volume">Ses</string>
     <string name="s_waiting">Bekliyor</string>
+    <string name="s_warm">Sıcak</string>
     <string name="s_warm_film_noir">Sıcak, film, noir…</string>
     <string name="s_warmth">Sıcaklık</string>
     <string name="s_wax_seal">Mühür</string>

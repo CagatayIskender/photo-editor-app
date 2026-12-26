@@ -116,8 +116,8 @@ public struct AnimatedEffect: Codable, Equatable, Identifiable, Sendable {
     }
 }
 
-/// Royalty-free music: the catalogue lists tracks served from the CDN.
-/// Tracks must be licensed before launch; the bundled catalogue is empty.
+/// A track that ships with the app. Every one is CC0; sources are listed in
+/// Content/music/README.md.
 public struct MusicTrack: Codable, Equatable, Identifiable, Sendable {
     public var id: String
     public var title: String
@@ -126,9 +126,9 @@ public struct MusicTrack: Codable, Equatable, Identifiable, Sendable {
     public var duration: Seconds
     public var beats: BeatGrid
     public var tier: Tier
-    /// Path on the CDN, relative to the content base URL.
+    /// Path inside Content.
     public var path: String
-    /// Licence reference for the audit trail.
+    /// Licence and the page the track came from.
     public var licence: String
 
     public init(id: String, title: String, artist: String, mood: String, duration: Seconds, beats: BeatGrid, tier: Tier, path: String, licence: String) {

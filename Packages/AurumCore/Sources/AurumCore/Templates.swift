@@ -127,12 +127,18 @@ public enum TemplateBuilder {
     /// Builds a project: each slot gets the next media item (cycling if there
     /// are fewer items than slots), lasting exactly its beats so every cut
     /// lands on the beat. Videos use their middle section, which is usually
-    /// the best part of a phone clip.
+    /// the best part of a phone clip. Music starts part-way into a bar when
+    /// there's an intro, so a bar begins as the intro ends.
     public static func build(_ template: TemplateDefinition, media: [TemplateMedia], music: MusicSelection? = nil) throws -> VideoProject {
         guard !media.isEmpty else { throw BuildError.noMedia }
         let grid = music?.beats ?? BeatGrid(bpm: template.bpm)
         var project = VideoProject(aspect: template.aspect, templateID: template.id)
         project.music = music
+        if let intro = template.intro, intro.duration > 0, music?.beats != nil {
+            let bar = 4 * grid.beatLength
+            let into = (grid.offset - intro.duration).truncatingRemainder(dividingBy: bar)
+            project.music?.startOffset = into < 0 ? into + bar : into
+        }
         project.intro = template.intro
         project.outro = template.outro
         project.effects = template.effects

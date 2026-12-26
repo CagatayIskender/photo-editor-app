@@ -46,7 +46,14 @@ struct TemplatesView: View {
                     LazyVGrid(columns: columns, spacing: Spacing.s) {
                         ForEach(Array(model.templates.enumerated()), id: \.element.id) { index, template in
                             NavigationLink(value: template.id) {
-                                TemplateCard(template: template, swatch: model.swatch(for: template).map(Color.init(hex:)))
+                                TemplateCard(template: template) {
+                                    TemplatePreviewPicture(
+                                        template: template, gallery: app.gallery,
+                                        photos: TemplatePreviewPicture.photos(forCard: index),
+                                        swatch: model.swatch(for: template).map(Color.init(hex:)),
+                                        isPlaying: path.isEmpty
+                                    )
+                                }
                             }
                             .buttonStyle(.pressable)
                             .opacity(hasAppeared || reduceMotion ? 1 : 0)
@@ -89,17 +96,17 @@ struct TemplatesView: View {
     }
 }
 
-/// A template's card: its grade as a gradient, name, tagline, how many
+/// A template's card: the template itself playing, its name, tagline, how many
 /// photos or clips it takes, its length, and the crown if it's for members.
-struct TemplateCard: View {
+struct TemplateCard<Preview: View>: View {
     let template: TemplateDefinition
-    let swatch: [Color]
+    @ViewBuilder let preview: () -> Preview
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.xxs) {
             Spacer(minLength: 0)
             Text(Localized.dynamic(template.name)).aurumText(.editorial).lineLimit(2)
-            Text(Localized.dynamic(template.tagline)).aurumText(.caption, color: AurumColor.textSecondary).lineLimit(2)
+            Text(Localized.dynamic(template.tagline)).aurumText(.caption, color: AurumColor.textPrimary.opacity(0.86)).lineLimit(2)
             HStack(spacing: Spacing.xs) {
                 Text(TemplatesViewModel.mediaCountText(template.mediaCount))
                 Text(verbatim: "·")
@@ -107,20 +114,22 @@ struct TemplateCard: View {
             }
             .aurumText(.label, color: AurumColor.textSecondary)
             .padding(.top, Spacing.xxs)
-            Text("Use")
-                .font(AurumTextStyle.caption.font.weight(.semibold))
-                .foregroundColor(AurumColor.onAccent)
-                .padding(.horizontal, Spacing.s)
-                .frame(height: 28)
-                .background(Capsule().fill(AurumColor.accent))
-                .padding(.top, Spacing.xs)
         }
         .padding(Spacing.s)
-        .frame(maxWidth: .infinity, minHeight: 220, alignment: .leading)
-        .background(
-            LinearGradient(colors: swatch.isEmpty ? [AurumColor.surfaceRaised, AurumColor.surface] : swatch, startPoint: .topTrailing, endPoint: .bottomLeading)
-                .overlay(LinearGradient(colors: [.clear, AurumColor.background.opacity(0.92)], startPoint: .top, endPoint: .bottom))
-        )
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        .background {
+            // Dark enough under the words on any photo.
+            LinearGradient(
+                stops: [
+                    .init(color: .clear, location: 0.36),
+                    .init(color: AurumColor.background.opacity(0.7), location: 0.7),
+                    .init(color: AurumColor.background.opacity(0.92), location: 1)
+                ],
+                startPoint: .top, endPoint: .bottom
+            )
+        }
+        .background(preview())
+        .aspectRatio(0.62, contentMode: .fit)
         .clipShape(RoundedRectangle(cornerRadius: Radius.card))
         .overlay(RoundedRectangle(cornerRadius: Radius.card).stroke(
             LinearGradient(colors: [AurumColor.goldHairline, AurumColor.hairline], startPoint: .topLeading, endPoint: .bottomTrailing),

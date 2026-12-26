@@ -6380,6 +6380,56 @@
           }
         }
       }
+    },
+    "Calm" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dingin"
+          }
+        }
+      }
+    },
+    "Tender" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Duygusal"
+          }
+        }
+      }
+    },
+    "Warm" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sıcak"
+          }
+        }
+      }
+    },
+    "Bright" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neşeli"
+          }
+        }
+      }
+    },
+    "Lively" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hareketli"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

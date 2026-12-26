@@ -11,11 +11,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -23,7 +22,6 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
@@ -46,7 +44,6 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.aurum.app.l10n.tr
@@ -61,7 +58,6 @@ import com.aurum.app.ui.common.pressClickable
 import com.aurum.app.ui.theme.AurumType
 import com.aurum.app.ui.theme.LocalPalette
 import com.aurum.app.ui.theme.Spacing
-import com.aurum.app.ui.theme.hex
 import com.aurum.app.ui.video.timecode
 import com.aurum.app.video.MediaProbe
 import com.aurum.app.video.VideoContent
@@ -92,6 +88,7 @@ fun TemplatesScreen(model: AppViewModel) {
     var pickRequest by remember { mutableStateOf(0) }
     var building by remember { mutableStateOf(false) }
     var failure by remember { mutableStateOf<String?>(null) }
+    val clock = rememberPreviewClock()
     val pickAtLeastOne = tr("Pick at least one photo or clip.")
 
     BackHandler { model.closeFlow() }
@@ -157,7 +154,8 @@ fun TemplatesScreen(model: AppViewModel) {
                 itemsIndexed(templates, key = { _, t -> t.id }) { index, template ->
                     val swatch = template.lookID?.let { catalog.look(it)?.swatch }.orEmpty()
                     TemplateCard(
-                        template, swatch,
+                        template,
+                        preview = { TemplatePreviewPicture(template, model.container.gallery, previewPhotos(index), swatch, clock, it) },
                         Modifier.aurumEntrance(index + 1, distance = 16.dp).pressClickable(enabled = !building) {
                             chosen = template
                             pickRequest++
@@ -190,40 +188,36 @@ private fun length(template: TemplateDefinition): Seconds {
     return template.slots.sumOf { it.beats * beat } + (template.intro?.duration ?: 0.0) + (template.outro?.duration ?: 0.0)
 }
 
-/** A template's card: its look as a gradient, name, tagline, slot count, length, and the crown for members. */
+/** A template's card: the template itself playing, then its name, tagline, slot count and length, and the crown for members. */
 @Composable
-private fun TemplateCard(template: TemplateDefinition, swatch: List<String>, modifier: Modifier) {
+private fun TemplateCard(template: TemplateDefinition, preview: @Composable (Modifier) -> Unit, modifier: Modifier) {
     val p = LocalPalette.current
     val count = mediaCountText(template.mediaCount)
     val name = trDynamic(template.name)
     val tagline = trDynamic(template.tagline)
     val base = "$name, $tagline, $count"
     val label = if (template.tier == Tier.member) tr("%@, members only", base) else base
-    val colors = swatch.map(::hex).takeIf { it.size >= 2 } ?: (swatch.map(::hex).firstOrNull()?.let { listOf(it, p.surface) } ?: listOf(p.surfaceRaised, p.surface))
     val shape = RoundedCornerShape(16.dp)
     Box(
         modifier
             .fillMaxWidth()
-            .heightIn(min = 220.dp)
+            .aspectRatio(0.62f)
             .shadow(10.dp, shape, ambientColor = Color.Black.copy(alpha = 0.28f), spotColor = Color.Black.copy(alpha = 0.28f))
             .clip(shape)
-            .background(Brush.linearGradient(colors, start = androidx.compose.ui.geometry.Offset(Float.POSITIVE_INFINITY, 0f), end = androidx.compose.ui.geometry.Offset(0f, Float.POSITIVE_INFINITY)))
-            .background(Brush.verticalGradient(listOf(Color.Transparent, p.background.copy(alpha = 0.92f))))
             .border(1.dp, Brush.linearGradient(listOf(p.accent.copy(alpha = 0.45f), p.hairline)), shape)
             .clearAndSetSemantics { contentDescription = label },
     ) {
+        preview(Modifier.matchParentSize())
+        // Dark enough under the words on any photo.
+        Box(Modifier.matchParentSize().background(Brush.verticalGradient(0.36f to Color.Transparent, 0.7f to p.background.copy(alpha = 0.7f), 1f to p.background.copy(alpha = 0.92f))))
         Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(Spacing.s), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(name, style = AurumType.editorial, color = p.textPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text(tagline, style = AurumType.caption, color = p.textSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(tagline, style = AurumType.caption, color = p.textPrimary.copy(alpha = 0.86f), maxLines = 2, overflow = TextOverflow.Ellipsis)
             Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                 // The length always shows in full; a long count gives way.
                 Text(count, style = AurumType.caption, color = p.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                 Text("·", style = AurumType.caption, color = p.textSecondary, maxLines = 1, softWrap = false)
                 Text(timecode(length(template)), style = AurumType.caption, color = p.textSecondary, maxLines = 1, softWrap = false)
-            }
-            Spacer(Modifier.height(4.dp))
-            Box(Modifier.height(28.dp).clip(CircleShape).background(p.accent).padding(horizontal = Spacing.s), contentAlignment = Alignment.Center) {
-                Text(tr("Use"), style = AurumType.caption.copy(fontWeight = FontWeight.SemiBold), color = p.onAccent)
             }
         }
         if (template.tier == Tier.member) Box(Modifier.align(Alignment.TopEnd).padding(Spacing.xs)) { CrownBadge(22.dp) }

@@ -227,6 +227,12 @@ public final class AppModel: ObservableObject {
     /// True while the picker, the Studio or another flow is over the shell.
     var isShellCovered: Bool { isPickerPresented || pendingStudio != nil || studio != nil || flow != nil }
 
+    /// True while no sample photo is on screen, so none should be rendered. The template cards show them too.
+    var hidesSamples: Bool {
+        if case .templates? = flow { return false }
+        return isShellCovered
+    }
+
     /// The Studio waiting for the picker sheet to finish closing.
     private var pendingStudio: StudioViewModel?
 
