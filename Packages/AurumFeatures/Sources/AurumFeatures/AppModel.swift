@@ -62,6 +62,11 @@ public struct AppDependencies {
     }
 }
 
+/// What the Vault shows: finished prints, edits still waiting, and saved presets.
+public enum VaultSection: Hashable, CaseIterable {
+    case prints, drafts, presets
+}
+
 /// The top-level tabs. The centre "+" is an action, not a tab.
 public enum AppTab: Hashable {
     case salon, vault
@@ -126,6 +131,17 @@ public final class AppModel: ObservableObject {
     @Published public private(set) var presets: [Preset] = []
     /// Pictures saved to the library, newest first.
     @Published public private(set) var prints: [PrintSummary] = []
+    /// The Vault's section. Nil until the user picks one: the Vault then opens
+    /// on prints, or on drafts when there are none.
+    @Published public var vaultSection: VaultSection?
+    /// A finished print shown up close, over the tabs.
+    @Published public var openPrint: PrintSummary?
+    /// The month whose print is shown, over the tabs.
+    @Published public private(set) var openMonth: MonthStamp?
+    /// The last month whose print was opened, so the Salon stops offering it.
+    @Published public private(set) var seenMonth: MonthStamp?
+    /// Drafts whose picture was made again at a larger size in this session.
+    @Published private(set) var sharpened: Set<UUID> = []
     /// A look chosen in the Salon before a photo was picked.
     @Published public var queuedLookID: String?
     /// A preset opened from a shared link, applied to the next photo picked.
@@ -136,6 +152,7 @@ public final class AppModel: ObservableObject {
         self.deps = deps
         self.hasCompletedOnboarding = deps.preferences.hasCompletedOnboarding
         self.entitlement = deps.purchases.entitlement
+        self.seenMonth = deps.preferences.seenMonthlySheet
     }
 
     public var catalog: LookCatalog { deps.catalog }
@@ -345,6 +362,69 @@ public final class AppModel: ObservableObject {
         drafts = await deps.drafts.list()
         presets = await deps.presets.all()
         prints = await deps.prints.list()
+    }
+
+    /// Drafts that were changed since they were last printed, newest first.
+    public var unfinished: [UnfinishedWork] { UnfinishedWork.list(drafts: drafts, prints: prints) }
+
+    /// Takes up something unfinished exactly where it was left.
+    public func open(_ work: UnfinishedWork) {
+        Task { await openDraft(id: work.id) }
+    }
+
+    /// Opens the Vault on one of its sections.
+    public func showVault(_ section: VaultSection) {
+        vaultSection = section
+        selectedTab = .vault
+    }
+
+    /// Goes back to the edit a print was made from.
+    public func editPrint(_ print: PrintSummary) {
+        openPrint = nil
+        guard let id = print.record.documentID else { return }
+        Task { await openDraft(id: id) }
+    }
+
+    /// Takes a print out of the Vault; the photo in the library stays. Its
+    /// edit goes too when nothing else needs it, or it would come back as
+    /// unfinished work.
+    public func removePrint(_ print: PrintSummary) async {
+        openPrint = nil
+        if let edit = print.record.documentID,
+           !prints.contains(where: { $0.id != print.id && $0.record.documentID == edit }),
+           !unfinished.contains(where: { $0.id == edit }) {
+            try? await deps.drafts.delete(id: edit)
+        }
+        await deletePrint(id: print.id)
+        notice = String(localized: "Removed from the Vault. The photo stays in your library.")
+    }
+
+    public func showMonth(_ month: MonthStamp) {
+        openMonth = month
+        if seenMonth.map({ month > $0 }) ?? true {
+            seenMonth = month
+            deps.preferences.seenMonthlySheet = month
+        }
+    }
+
+    public func closeMonth() { openMonth = nil }
+
+    /// Drafts saved by earlier versions have a picture made for a small tile.
+    /// This renders it again, once, when it is about to be shown large. It
+    /// stays as it is when the photo can no longer be read.
+    func sharpenDraft(id: UUID) async {
+        guard !sharpened.contains(id),
+              let draft = drafts.first(where: { $0.id == id }), let url = draft.thumbnailURL,
+              let old = StoredPictures.read(url, maxPixelSize: Int(StudioViewModel.draftPixelSize)),
+              max(old.width, old.height) <= StudioViewModel.oldDraftPixelSize,
+              let document = try? await deps.drafts.load(id: id),
+              let source = try? await deps.photos.image(for: document.source.localIdentifier, maxPixelSize: StudioViewModel.draftPixelSize),
+              let picture = await deps.engine.renderPreview(document, proxy: source),
+              // The user may have reopened or deleted the draft meanwhile.
+              studio == nil, drafts.contains(where: { $0.id == id && $0.modifiedAt == draft.modifiedAt }),
+              let jpeg = StudioViewModel.jpegThumbnail(of: picture) else { return }
+        try? await deps.drafts.save(document, thumbnailJPEG: jpeg, modifiedAt: draft.modifiedAt)
+        sharpened.insert(id)
     }
 
     public func deleteDraft(id: UUID) async {
