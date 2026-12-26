@@ -150,11 +150,11 @@ struct SalonView: View {
         VStack(alignment: .leading, spacing: Spacing.s) {
             Text("Create").aurumText(.headline).padding(.horizontal, Spacing.m)
             HStack(spacing: Spacing.s) {
-                CreateTile(icon: .layers, title: String(localized: "Video"), subtitle: String(localized: "Clips and photos")) {
+                CreateTile(icon: .video, title: String(localized: "Video"), subtitle: String(localized: "Clips and photos")) {
                     app.startVideo()
                 }
                 .accessibilityIdentifier("salon.video")
-                CreateTile(icon: .sparkle, title: String(localized: "Templates"), subtitle: String(localized: "Cut to the beat")) {
+                CreateTile(icon: .clapper, title: String(localized: "Templates"), subtitle: String(localized: "Cut to the beat")) {
                     app.openTemplates()
                 }
                 .accessibilityIdentifier("salon.templates")
@@ -172,11 +172,11 @@ struct SalonView: View {
         VStack(alignment: .leading, spacing: Spacing.s) {
             Text("Create").aurumText(.headline)
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 168), spacing: Spacing.s)], spacing: Spacing.s) {
-                CreateTile(icon: .layers, title: String(localized: "Video"), subtitle: String(localized: "Clips and photos")) {
+                CreateTile(icon: .video, title: String(localized: "Video"), subtitle: String(localized: "Clips and photos")) {
                     app.startVideo()
                 }
                 .accessibilityIdentifier("salon.video")
-                CreateTile(icon: .sparkle, title: String(localized: "Templates"), subtitle: String(localized: "Cut to the beat")) {
+                CreateTile(icon: .clapper, title: String(localized: "Templates"), subtitle: String(localized: "Cut to the beat")) {
                     app.openTemplates()
                 }
                 .accessibilityIdentifier("salon.templates")
@@ -188,11 +188,11 @@ struct SalonView: View {
                     app.openDepthMotion()
                 }
                 .accessibilityIdentifier("salon.depthMotion")
-                CreateTile(icon: .compare, title: String(localized: "Collage"), subtitle: String(localized: "Photos, composed")) {
+                CreateTile(icon: .collage, title: String(localized: "Collage"), subtitle: String(localized: "Photos, composed")) {
                     app.openCollage()
                 }
                 .accessibilityIdentifier("salon.collage")
-                CreateTile(icon: .crop, title: String(localized: "Carousel"), subtitle: String(localized: "One photo, many panels")) {
+                CreateTile(icon: .panels, title: String(localized: "Carousel"), subtitle: String(localized: "One photo, many panels")) {
                     app.openCarousel()
                 }
                 .accessibilityIdentifier("salon.carousel")

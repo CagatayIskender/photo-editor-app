@@ -3581,16 +3581,6 @@
         }
       }
     },
-    "Save video" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Videoyu kaydet"
-          }
-        }
-      }
-    },
     "Rendering your video…" : {
       "localizations" : {
         "tr" : {
@@ -3877,16 +3867,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vitrin"
-          }
-        }
-      }
-    },
-    "Save all" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tümünü kaydet"
           }
         }
       }

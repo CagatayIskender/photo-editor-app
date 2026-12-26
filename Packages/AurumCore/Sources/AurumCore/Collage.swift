@@ -95,6 +95,8 @@ public struct CollageLayout: Codable, Equatable, Identifiable, Sendable {
 public struct CollageProject: Codable, Equatable, Identifiable, Sendable {
     public static let spacingRange = 0.0...0.05
     public static let cornerRadiusRange = 0.0...0.1
+    public static let defaultSpacing = 0.01
+    public static let defaultBackground = "#000000"
 
     /// A photo in a cell, with the user's pan and zoom.
     public struct Cell: Codable, Equatable, Sendable {
@@ -122,13 +124,13 @@ public struct CollageProject: Codable, Equatable, Identifiable, Sendable {
     /// "#RRGGBB".
     public var backgroundHex: String
 
-    public init(id: UUID = UUID(), layout: CollageLayout, cells: [Cell?] = [], spacing: Double = 0.01, cornerRadius: Double = 0, backgroundHex: String = "#000000") {
+    public init(id: UUID = UUID(), layout: CollageLayout, cells: [Cell?] = [], spacing: Double = CollageProject.defaultSpacing, cornerRadius: Double = 0, backgroundHex: String = CollageProject.defaultBackground) {
         self.id = id
         self.layout = layout
         self.cells = Self.fit(cells, to: layout.photoCount)
         self.spacing = Self.spacingRange.clamp(spacing)
         self.cornerRadius = Self.cornerRadiusRange.clamp(cornerRadius)
-        self.backgroundHex = Self.normalizedHex(backgroundHex) ?? "#000000"
+        self.backgroundHex = Self.normalizedHex(backgroundHex) ?? Self.defaultBackground
     }
 
     private static func fit(_ cells: [Cell?], to count: Int) -> [Cell?] {
@@ -186,24 +188,26 @@ public enum Carousel {
     public static let maxPanels = 20
 
     /// `count` panels of `panelAspect` (width / height) cut from the largest
-    /// centred strip that fits an image of `imageAspect`. Rects are normalised
-    /// to the image. Adjacent panels touch exactly, so the carousel is seamless.
-    public static func panels(for imageAspect: Double, count: Int, panelAspect: Double) -> [NormalizedRect] {
+    /// strip that fits an image of `imageAspect`. `position` places the strip on
+    /// the side the image has to spare: 0 left or top, 0.5 centred, 1 right or
+    /// bottom. Rects are normalised to the image. Adjacent panels touch exactly, so the carousel is seamless.
+    public static func panels(for imageAspect: Double, count: Int, panelAspect: Double, position: Double = 0.5) -> [NormalizedRect] {
         guard imageAspect > 0, panelAspect > 0, imageAspect.isFinite, panelAspect.isFinite, count >= 1 else { return [] }
         let n = min(count, maxPanels)
         let stripAspect = Double(n) * panelAspect
+        let at = (0.0...1.0).clamp(position)
         var x0 = 0.0, y0 = 0.0, width = 1.0, height = 1.0
         if stripAspect <= imageAspect {
             width = stripAspect / imageAspect
-            x0 = (1 - width) / 2
+            x0 = (1 - width) * at
         } else {
             height = imageAspect / stripAspect
-            y0 = (1 - height) / 2
+            y0 = (1 - height) * at
         }
         // Panels share boundaries; each width is the difference of two
         // neighbouring boundaries so x + width lands exactly on the next x.
         var edges = (0...n).map { x0 + width * Double($0) / Double(n) }
-        if x0 == 0 { edges[n] = 1 }
+        if width == 1 { edges[n] = 1 }
         return (0..<n).map { i in
             NormalizedRect(x: edges[i], y: y0, width: edges[i + 1] - edges[i], height: height)
         }

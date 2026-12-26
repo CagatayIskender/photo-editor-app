@@ -12,12 +12,12 @@ struct AtelierCreateRow: View {
             }
             .aurumEntrance(0, distance: 10)
             .accessibilityIdentifier("salon.depthMotion")
-            CreateTile(icon: .compare, title: String(localized: "Collage"), subtitle: String(localized: "Photos, composed")) {
+            CreateTile(icon: .collage, title: String(localized: "Collage"), subtitle: String(localized: "Photos, composed")) {
                 app.openCollage()
             }
             .aurumEntrance(1, distance: 10)
             .accessibilityIdentifier("salon.collage")
-            CreateTile(icon: .crop, title: String(localized: "Carousel"), subtitle: String(localized: "One photo, many panels")) {
+            CreateTile(icon: .panels, title: String(localized: "Carousel"), subtitle: String(localized: "One photo, many panels")) {
                 app.openCarousel()
             }
             .aurumEntrance(2, distance: 10)

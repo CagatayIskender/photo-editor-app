@@ -62,6 +62,11 @@ public final class CollageViewModel: ObservableObject {
 
     let deps: AppDependencies
     let currentEntitlement: () -> Entitlement
+    /// The draft this is kept as.
+    let id: UUID
+    let keeper: AtelierKeeper
+    /// Called when a save to the library is listed among the prints.
+    var onPrinted: () -> Void = {}
     private var adjustStart: CollageProject.Cell?
 
     /// Background colours offered under the canvas.
@@ -69,11 +74,37 @@ public final class CollageViewModel: ObservableObject {
     /// Longest side of a member export; free exports use `ExportGate.freeMaxPixelSize`.
     static let memberLongestSide: CGFloat = 4096
 
-    public init(deps: AppDependencies, entitlement: @escaping () -> Entitlement, layout: CollageLayout? = nil) {
+    public convenience init(deps: AppDependencies, entitlement: @escaping () -> Entitlement, layout: CollageLayout? = nil) {
+        let start = layout ?? CollageLayout.library.first { $0.tier == .free } ?? CollageLayout.library[0]
+        self.init(project: CollageProject(layout: start), opened: nil, deps: deps, entitlement: entitlement)
+    }
+
+    /// Takes a collage up again as it was left, without the photos that are gone from the library.
+    init(project: CollageProject, opened: AtelierDraft?, hasLostPhotos: Bool = false, deps: AppDependencies, entitlement: @escaping () -> Entitlement) {
+        self.project = project
         self.deps = deps
         self.currentEntitlement = entitlement
-        let start = layout ?? CollageLayout.library.first { $0.tier == .free } ?? CollageLayout.library[0]
-        self.project = CollageProject(layout: start)
+        keeper = AtelierKeeper(deps: deps, opened: opened)
+        id = keeper.id
+        keeper.work = { [weak self] in
+            guard let project = self?.project, project.filledCount > 0 else { return nil }
+            return .collage(project)
+        }
+        if hasLostPhotos {
+            phase = .failed(String(localized: "Some photos are no longer on this phone. The rest of the collage is here."))
+        }
+        for cell in project.cells { if let cell { loadThumbnail(cell.source.localIdentifier) } }
+    }
+
+    /// The collage is not the one that was saved any more.
+    private func changed(isMoving: Bool = false) {
+        endPhase()
+        if isMoving { keeper.keepAtRest() } else { keeper.keep() }
+    }
+
+    /// Puts away what the status line said about the last save.
+    private func endPhase() {
+        if phase != .exporting, phase != .editing { phase = .editing }
     }
 
     public var entitlement: Entitlement { currentEntitlement() }
@@ -84,7 +115,7 @@ public final class CollageViewModel: ObservableObject {
     public func setLayout(_ layout: CollageLayout) {
         project.setLayout(layout)
         selectedCell = nil
-        phase = .editing
+        changed()
     }
 
     /// Fills empty cells with picked photos, in picking order.
@@ -93,7 +124,7 @@ public final class CollageViewModel: ObservableObject {
             guard project.add(item.source) != nil else { break }
             loadThumbnail(item.id)
         }
-        phase = .editing
+        changed()
     }
 
     /// Puts a photo in one cell, replacing what was there.
@@ -102,17 +133,20 @@ public final class CollageViewModel: ObservableObject {
         project.assign(CollageProject.Cell(source: item.source), at: index)
         loadThumbnail(item.id)
         selectedCell = nil
+        changed()
     }
 
     public func clear(cell index: Int) {
         project.assign(nil, at: index)
         selectedCell = nil
+        changed()
     }
 
     /// Tapping a cell selects it; tapping another while one is selected swaps them.
     /// Returns true when the tap swapped two cells.
     @discardableResult
     public func tap(cell index: Int) -> Bool {
+        endPhase()
         if let selected = selectedCell {
             if selected == index {
                 selectedCell = nil
@@ -120,6 +154,7 @@ public final class CollageViewModel: ObservableObject {
             }
             project.swapCells(selected, index)
             selectedCell = nil
+            changed()
             return true
         }
         selectedCell = index
@@ -149,24 +184,34 @@ public final class CollageViewModel: ObservableObject {
         let zoom = (1.0...4.0).clamp(start.zoom * Double(magnification))
         let center = CollageCellGeometry.panned(start.center, by: translation, cell: cellSize, image: image, zoom: zoom)
         project.assign(CollageProject.Cell(source: start.source, zoom: zoom, center: center), at: index)
+        changed(isMoving: true)
     }
 
     public func endAdjusting() {
+        guard adjustStart != nil else { return }
         adjustStart = nil
+        keeper.keep()
     }
 
     public var spacing: Double {
         get { project.spacing }
-        set { project.spacing = CollageProject.spacingRange.clamp(newValue) }
+        set {
+            project.spacing = CollageProject.spacingRange.clamp(newValue)
+            changed(isMoving: true)
+        }
     }
 
     public var cornerRadius: Double {
         get { project.cornerRadius }
-        set { project.cornerRadius = CollageProject.cornerRadiusRange.clamp(newValue) }
+        set {
+            project.cornerRadius = CollageProject.cornerRadiusRange.clamp(newValue)
+            changed(isMoving: true)
+        }
     }
 
     public func setBackground(_ hex: String) {
         project.backgroundHex = CollageProject.normalizedHex(hex) ?? project.backgroundHex
+        changed()
     }
 
     // MARK: Export
@@ -185,6 +230,9 @@ public final class CollageViewModel: ObservableObject {
             return
         }
         phase = .exporting
+        // What is printed is kept first, so the print is never older than the work.
+        keeper.keep()
+        let project = self.project
         deps.analytics.track(.exportStarted(format: "jpeg"))
         let started = Date()
         let longest = maxPixelSize.map { CGFloat($0) } ?? Self.memberLongestSide
@@ -201,7 +249,8 @@ public final class CollageViewModel: ObservableObject {
             let output = CollageRenderer.render(project, images: images, canvasSize: canvas)
             let data = try await deps.engine.encode(output, watermark: watermark ? deps.brand.watermarkText : nil)
             try await deps.photos.save(data, fileExtension: "jpg")
-            await deps.prints.record(kind: PrintRecord.collage, picture: data)
+            await deps.prints.record(kind: PrintRecord.collage, documentID: keeper.id, createdAt: started, picture: data)
+            onPrinted()
             phase = .saved
             deps.analytics.track(.exportCompleted(format: "jpeg", watermark: watermark, seconds: Date().timeIntervalSince(started)))
         } catch {
@@ -218,6 +267,4 @@ public final class CollageViewModel: ObservableObject {
         }
         isPaywallPresented = false
     }
-
-    public func resetPhase() { phase = .editing }
 }
