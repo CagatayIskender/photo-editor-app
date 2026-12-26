@@ -1,1 +1,128 @@
-[]
+[
+ {
+  "id": "spring-at-last",
+  "title": "Spring At Last",
+  "artist": "HoliznaCC0",
+  "mood": "Tender",
+  "duration": 99.429,
+  "beats": {
+   "bpm": 70.0,
+   "offset": 0
+  },
+  "tier": "free",
+  "path": "music/spring-at-last.m4a",
+  "licence": "CC0-1.0 https://freemusicarchive.org/music/holiznacc0/spring-at-last-lofi-tape/spring-at-last/"
+ },
+ {
+  "id": "april-showers",
+  "title": "April Showers",
+  "artist": "HoliznaCC0",
+  "mood": "Tender",
+  "duration": 97.895,
+  "beats": {
+   "bpm": 76.0,
+   "offset": 0
+  },
+  "tier": "free",
+  "path": "music/april-showers.m4a",
+  "licence": "CC0-1.0 https://freemusicarchive.org/music/holiznacc0/spring-at-last-lofi-tape/april-showers/"
+ },
+ {
+  "id": "first-snow",
+  "title": "First Snow",
+  "artist": "HoliznaCC0",
+  "mood": "Calm",
+  "duration": 99.512,
+  "beats": {
+   "bpm": 82.0,
+   "offset": 0
+  },
+  "tier": "free",
+  "path": "music/first-snow.m4a",
+  "licence": "CC0-1.0 https://freemusicarchive.org/music/holiznacc0/winter-lofi/first-snowmp3/"
+ },
+ {
+  "id": "snow-drift",
+  "title": "Snow Drift",
+  "artist": "HoliznaCC0",
+  "mood": "Calm",
+  "duration": 98.824,
+  "beats": {
+   "bpm": 85.0,
+   "offset": 0
+  },
+  "tier": "free",
+  "path": "music/snow-drift.m4a",
+  "licence": "CC0-1.0 https://freemusicarchive.org/music/holiznacc0/winter-lofi/snow-drift/"
+ },
+ {
+  "id": "fire-place",
+  "title": "Fire Place",
+  "artist": "HoliznaCC0",
+  "mood": "Warm",
+  "duration": 98.065,
+  "beats": {
+   "bpm": 93.0,
+   "offset": 0
+  },
+  "tier": "free",
+  "path": "music/fire-place.m4a",
+  "licence": "CC0-1.0 https://freemusicarchive.org/music/holiznacc0/winter-lofi/fire-place/"
+ },
+ {
+  "id": "video-games",
+  "title": "Video Games",
+  "artist": "HoliznaCC0",
+  "mood": "Warm",
+  "duration": 98.526,
+  "beats": {
+   "bpm": 95.0,
+   "offset": 0
+  },
+  "tier": "free",
+  "path": "music/video-games.m4a",
+  "licence": "CC0-1.0 https://freemusicarchive.org/music/holiznacc0/only-in-the-milky-way-part-2/video-games/"
+ },
+ {
+  "id": "dancing",
+  "title": "Dancing",
+  "artist": "HoliznaCC0",
+  "mood": "Bright",
+  "duration": 99.394,
+  "beats": {
+   "bpm": 99.0,
+   "offset": 0
+  },
+  "tier": "free",
+  "path": "music/dancing.m4a",
+  "licence": "CC0-1.0 https://freemusicarchive.org/music/holiznacc0/only-in-the-milky-way-part-2/dancing/"
+ },
+ {
+  "id": "rising-hero",
+  "title": "Rising Hero",
+  "artist": "HoliznaCC0",
+  "mood": "Lively",
+  "duration": 100.0,
+  "beats": {
+   "bpm": 120.0,
+   "offset": 0
+  },
+  "tier": "free",
+  "path": "music/rising-hero.m4a",
+  "licence": "CC0-1.0 https://freemusicarchive.org/music/holiznacc0/chiptunes/rising-hero/"
+ },
+ {
+  "id": "level-3",
+  "title": "Level 3",
+  "artist": "HoliznaCC0",
+  "mood": "Lively",
+  "duration": 100.0,
+  "beats": {
+   "bpm": 120.0,
+   "offset": 0
+  },
+  "tier": "free",
+  "path": "music/level-3.m4a",
+  "licence": "CC0-1.0 https://freemusicarchive.org/music/holiznacc0/chiptunes/level-3/"
+ }
+]

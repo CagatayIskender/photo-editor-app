@@ -174,6 +174,30 @@ class TemplateTest {
         }
     }
 
+    @Test fun shippedMusicIsLicensedAndFitsItsTemplates() {
+        val tracks = ContentCatalogs.music(TestSupport.repoFile("Content/music.json")).associateBy { it.id }
+        val sources = TestSupport.repoFile("Content/music/README.md")
+        assertTrue(tracks.isNotEmpty())
+        for (track in tracks.values) {
+            assertTrue(track.id, track.licence.startsWith("CC0-1.0 https://"))
+            assertTrue("${track.id} has no source row", "${track.id}.m4a" in sources && track.licence.substringAfter(' ') in sources)
+            assertTrue("${track.path} is missing", TestSupport.repoFile("Content/${track.path}").isNotEmpty())
+        }
+        for (t in ContentCatalogs.templates(TestSupport.repoFile("Content/templates.json"))) {
+            assertNotNull(t.id, tracks[t.musicTrackID])
+            val track = tracks.getValue(t.musicTrackID!!)
+            assertEquals(t.id, track.beats.bpm, t.bpm, 1e-9)
+        }
+    }
+
+    @Test fun aBarBeginsAsTheIntroEnds() {
+        val media = listOf(TemplateMedia(SourceAsset("p", PixelSize(1, 1)), Clip.Kind.photo))
+        val music = MusicSelection(MusicSource.Library("m"), "M", beats = BeatGrid(120.0, 0.25))
+        val template = TemplateDefinition("t", "T", "", Tier.free, slots = listOf(TemplateSlot(4)), intro = BookendEffect("curtain", 1.5))
+        assertEquals(0.75, TemplateBuilder.build(template, media, music).music!!.startOffset, 1e-9)
+        assertEquals(0.0, TemplateBuilder.build(template.copy(intro = null), media, music).music!!.startOffset, 1e-9)
+    }
+
     @Test fun shippedBookendsDropsAndBrandDecode() {
         val bookends = ContentCatalogs.bookends(TestSupport.repoFile("Content/bookends.json"))
         assertTrue(bookends.any { it.kind == BookendPreset.Kind.intro } && bookends.any { it.kind == BookendPreset.Kind.outro })
@@ -181,7 +205,6 @@ class TemplateTest {
         assertEquals(3, drops.drops.size)
         val catalog = TestSupport.shippedCatalog()
         for (d in drops.drops) for (look in d.lookIDs) assertNotNull("${d.id}: $look", catalog.look(look))
-        assertTrue(ContentCatalogs.music(TestSupport.repoFile("Content/music.json")).isEmpty())
         val brand = BrandConfig.decode(TestSupport.repoFile("Brand/brand.json"))
         assertEquals("#0B0B0C", brand.colors.onyx)
         assertEquals("#C9A86A", brand.colors.champagne)

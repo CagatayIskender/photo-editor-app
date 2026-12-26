@@ -35,6 +35,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.util.UnstableApi
+import androidx.compose.ui.text.style.TextOverflow
 import com.aurum.app.l10n.tr
 import com.aurum.app.l10n.trDynamic
 import com.aurum.app.ui.common.AurumIcons
@@ -318,7 +319,11 @@ private fun MusicSheet(model: VideoEditorModel) {
 
     val music = model.project.music
     Row(Modifier.fillMaxWidth().padding(horizontal = Spacing.m), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
-        Text(music?.title ?: tr("No music"), style = AurumType.headline, color = p.textPrimary, maxLines = 1, modifier = Modifier.weight(1f))
+        Column(Modifier.weight(1f)) {
+            Text(music?.title ?: tr("No music"), style = AurumType.headline, color = p.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            val track = model.content.music.firstOrNull { music?.source == MusicSource.Library(it.id) }
+            if (track != null) Text("${trDynamic(track.mood)} · ${track.artist}", style = AurumType.caption, color = p.textSecondary, maxLines = 1)
+        }
         if (music != null) TextAction(tr("Remove"), { model.setMusic(null) })
         TextAction(tr("Import a song"), { picker.launch(arrayOf("audio/*")) })
     }

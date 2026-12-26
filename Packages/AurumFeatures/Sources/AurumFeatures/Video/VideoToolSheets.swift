@@ -260,7 +260,14 @@ struct MusicSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s) {
             HStack {
-                Text(model.project.music?.title ?? String(localized: "No music")).aurumText(.headline).lineLimit(1)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(model.project.music?.title ?? String(localized: "No music")).aurumText(.headline).lineLimit(1)
+                    if let track = model.content.music.first(where: { isSelected(.library(trackID: $0.id)) }) {
+                        Text(verbatim: "\(Localized.dynamic(track.mood)) · \(track.artist)")
+                            .aurumText(.caption, color: AurumColor.textSecondary)
+                            .lineLimit(1)
+                    }
+                }
                 Spacer()
                 if model.project.music != nil {
                     Button("Remove") { model.setMusic(nil) }.buttonStyle(TextActionButtonStyle())

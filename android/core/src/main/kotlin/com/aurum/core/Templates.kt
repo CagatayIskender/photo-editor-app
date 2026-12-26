@@ -87,7 +87,8 @@ object TemplateBuilder {
     /**
      * Each slot gets the next media item (cycling), lasting exactly its beats
      * so every cut lands on the beat. Videos use their middle section; short
-     * ones are slowed down, to quarter speed at most.
+     * ones are slowed down, to quarter speed at most. Music starts part-way
+     * into a bar when there's an intro, so a bar begins as the intro ends.
      */
     fun build(template: TemplateDefinition, media: List<TemplateMedia>, music: MusicSelection? = null): VideoProject {
         if (media.isEmpty()) throw NoMedia()
@@ -116,11 +117,16 @@ object TemplateBuilder {
             operations = template.lookID?.let { listOf(EditOperation(kind = OperationKind.Look(LookApplication.of(it)))) } ?: emptyList(),
             effects = template.effects,
             aspect = template.aspect,
-            music = music,
+            music = music?.let { onTheBeat(it, grid, template.intro?.duration ?: 0.0) },
             intro = template.intro,
             outro = template.outro,
             templateID = template.id,
         )
+    }
+
+    private fun onTheBeat(music: MusicSelection, grid: BeatGrid, intro: Seconds): MusicSelection {
+        if (intro <= 0 || music.beats == null) return music
+        return music.copy(startOffset = (grid.offset - intro).mod(4 * grid.beatLength))
     }
 }
 

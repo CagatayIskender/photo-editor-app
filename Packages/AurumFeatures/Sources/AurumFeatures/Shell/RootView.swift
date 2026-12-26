@@ -100,7 +100,7 @@ struct MainTabsView: View {
             if isDropTargeted { DropTargetHighlight().transition(.opacity) }
         }
         .animation(Motion.respectingReduceMotion(Motion.velvet), value: isDropTargeted)
-        .onChange(of: app.isShellCovered) { covered in
+        .onChange(of: app.hidesSamples) { covered in
             Task { await app.gallery.setPaused(covered) }
         }
     }

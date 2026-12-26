@@ -29,7 +29,7 @@ import java.util.UUID
 class VideoContent private constructor(context: Context) {
     val templates: List<TemplateDefinition> = read(context, "content/templates.json")?.let(ContentCatalogs::templates).orEmpty()
     val bookends: List<BookendPreset> = read(context, "content/bookends.json")?.let(ContentCatalogs::bookends).orEmpty()
-    /** Licensed music isn't bundled yet, so this is empty; imported songs fill the gap, as on iOS. */
+    /** Tracks that ship with the app, all CC0 (Content/music/README.md). */
     val music: List<MusicTrack> = read(context, "content/music.json")?.let(ContentCatalogs::music).orEmpty()
 
     companion object {
@@ -211,12 +211,22 @@ object MusicLibrary {
         return destination.name
     }
 
-    /** The file to play, or null when it's missing (a library track not shipped yet). */
+    /** The file to play, or null when it's missing. The app's own tracks are unpacked on first use: the players need real files. */
     fun file(context: Context, source: MusicSource, tracks: List<MusicTrack>): File? = when (source) {
         is MusicSource.Imported -> File(directory(context), source.fileName).takeIf { it.exists() }
         is MusicSource.Library -> tracks.firstOrNull { it.id == source.trackID }?.let { track ->
-            val name = track.path.substringAfterLast('/')
-            listOf(File(context.filesDir, "Music/Library/$name"), File(context.cacheDir, "Music/$name")).firstOrNull { it.exists() }
+            val unpacked = File(context.cacheDir, track.path)
+            if (unpacked.exists()) unpacked else runCatching { unpack(context, track.path, unpacked) }.getOrNull()
         }
+    }
+
+    @Synchronized
+    private fun unpack(context: Context, asset: String, destination: File): File {
+        if (destination.exists()) return destination
+        destination.parentFile?.mkdirs()
+        val partial = File(destination.path + ".part")
+        context.assets.open(asset).use { input -> partial.outputStream().use { input.copyTo(it) } }
+        check(partial.renameTo(destination))
+        return destination
     }
 }

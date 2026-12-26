@@ -9,6 +9,7 @@ the Android copies, so the repository root stays the single source of truth:
     Content/{templates,bookends,drops,music}.json
                                        -> app/src/main/assets/content/
     Content/samples/*.jpg              -> app/src/main/assets/samples/
+    Content/music/*.m4a                -> app/src/main/assets/music/
     Brand/brand.json                   -> app/src/main/assets/brand/brand.json
     App/Fonts/*.ttf                    -> app/src/main/res/font/<snake_case>.ttf (bytes unchanged)
     App/Fonts/licenses/*.txt           -> app/src/main/assets/licenses/
@@ -175,6 +176,8 @@ def plan() -> dict[Path, bytes]:
         out[ASSETS / dst] = (REPO / src).read_bytes()
     for photo in sorted((REPO / "Content" / "samples").glob("*.jpg")):
         out[ASSETS / "samples" / photo.name] = photo.read_bytes()
+    for song in sorted((REPO / "Content" / "music").glob("*.m4a")):
+        out[ASSETS / "music" / song.name] = song.read_bytes()
     for lic in sorted((REPO / "App" / "Fonts" / "licenses").glob("*.txt")):
         out[ASSETS / "licenses" / lic.name] = lic.read_bytes()
     for ttf in sorted((REPO / "App" / "Fonts").glob("*.ttf")):
@@ -199,7 +202,7 @@ def stale_generated(files: dict[Path, bytes]) -> list[Path]:
         for p in RES.glob(pattern):
             if p not in files:
                 stale.append(p)
-    for folder in ["looks", "content", "brand", "licenses", "samples"]:
+    for folder in ["looks", "content", "brand", "licenses", "samples", "music"]:
         for p in (ASSETS / folder).glob("*") if (ASSETS / folder).exists() else []:
             if p not in files:
                 stale.append(p)
