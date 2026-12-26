@@ -1431,6 +1431,46 @@
         }
       }
     },
+    "Decrease %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: azalt"
+          }
+        }
+      }
+    },
+    "Increase %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: artır"
+          }
+        }
+      }
+    },
+    "Turn dial sound on" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kadran sesini aç"
+          }
+        }
+      }
+    },
+    "Turn dial sound off" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kadran sesini kapat"
+          }
+        }
+      }
+    },
     "Actual size" : {
       "localizations" : {
         "tr" : {

@@ -150,6 +150,7 @@
     <string name="s_cut">Kesme</string>
     <string name="s_cut_to_the_beat">Ritme göre kurgu</string>
     <string name="s_day_lld">%d. gün</string>
+    <string name="s_decrease">%s: azalt</string>
     <string name="s_delete">Sil</string>
     <string name="s_delete_draft">Taslağı sil</string>
     <string name="s_delete_preset">Ön ayarı sil</string>
@@ -256,6 +257,7 @@
     <string name="s_import_a_song_from_files_to_play_under_your_vide">Videonun altında çalması için Dosyalar\'dan bir şarkı içe aktar.</string>
     <string name="s_in">Giriş</string>
     <string name="s_include">Dahil et</string>
+    <string name="s_increase">%s: artır</string>
     <string name="s_intensity_0ad6e4">Yoğunluk</string>
     <string name="s_into_clip_lld">%d. klibe geçiş</string>
     <string name="s_intro">Giriş</string>
@@ -560,6 +562,8 @@
     <string name="s_trim">Kırp</string>
     <string name="s_triptych">Triptik</string>
     <string name="s_try_again">Tekrar dene</string>
+    <string name="s_turn_dial_sound_off">Kadran sesini kapat</string>
+    <string name="s_turn_dial_sound_on">Kadran sesini aç</string>
     <string name="s_turn_on_notifications">Bildirimleri aç</string>
     <string name="s_typewriter">Daktilo</string>
     <string name="s_under_eye">Göz altı</string>

@@ -31,8 +31,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -45,8 +45,8 @@ import com.aurum.app.l10n.trDynamic
 import com.aurum.app.ui.common.AurumIcons
 import com.aurum.app.ui.common.Chip
 import com.aurum.app.ui.common.CrownBadge
+import com.aurum.app.ui.common.FilmDial
 import com.aurum.app.ui.common.IconAction
-import com.aurum.app.ui.common.LabeledSlider
 import com.aurum.app.ui.common.OutlineButton
 import com.aurum.app.ui.common.TextAction
 import com.aurum.app.ui.theme.AurumType
@@ -68,6 +68,7 @@ import com.aurum.core.Tier
 import com.aurum.core.mirrored
 import com.aurum.core.turned
 import com.aurum.core.withAspect
+import kotlin.math.roundToInt
 
 // ---------------------------------------------------------------- Adjust
 
@@ -75,41 +76,34 @@ import com.aurum.core.withAspect
 fun AdjustPanel(session: StudioSession) {
     val p = LocalPalette.current
     var selected by rememberSaveable { mutableStateOf(AdjustmentControl.exposure) }
+    val controls = AdjustmentControl.entries
     val adjustments = session.document.adjustments
     val neutral = AdjustmentSet()
     Column(Modifier.fillMaxWidth().padding(vertical = Spacing.s), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-        LazyRow(contentPadding = PaddingValues(horizontal = Spacing.m), horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-            items(AdjustmentControl.entries.toList(), key = { it.name }) { control ->
-                val changed = adjustments[control] != neutral[control]
-                Box {
-                    Chip(trDynamic(control.displayName), selected == control, { selected = control })
-                    if (changed) {
-                        val changedLabel = tr("Changed")
-                        Box(
-                            Modifier.align(Alignment.TopEnd).padding(2.dp).size(6.dp).clip(CircleShape).background(p.accent)
-                                .semantics { contentDescription = changedLabel },
-                        )
-                    }
-                }
-            }
-        }
-        Column(Modifier.padding(horizontal = Spacing.m)) {
-            val range = selected.range
-            LabeledSlider(
-                trDynamic(selected.displayName),
-                adjustments[selected].toFloat(),
-                range.start.toFloat()..range.endInclusive.toFloat(),
-                onChange = { session.update(session.document.withAdjustments(session.document.adjustments.with(selected, it.toDouble()))) },
-                onFinished = session::end,
-            )
-            TextAction(
-                tr("Reset all"),
-                { session.commit(session.document.withAdjustments(AdjustmentSet())) },
-                enabled = !adjustments.isNeutral,
-                color = p.textSecondary,
-            )
-        }
+        ControlNames(
+            controls.map { trDynamic(it.displayName) }, controls.indexOf(selected),
+            isChanged = { adjustments[controls[it]] != neutral[controls[it]] },
+        ) { selected = controls[it] }
+        FilmDial(
+            trDynamic(selected.displayName), adjustments[selected], selected.range,
+            onChange = { session.update(session.document.withAdjustments(session.document.adjustments.with(selected, it))) },
+            onFinished = session::end,
+            format = { signed(it, selected.isBipolar) },
+        )
+        TextAction(
+            tr("Reset all"),
+            { session.commit(session.document.withAdjustments(AdjustmentSet())) },
+            Modifier.align(Alignment.CenterHorizontally),
+            enabled = !adjustments.isNeutral,
+            color = p.textSecondary,
+        )
     }
+}
+
+/** Reads 0…100, or −100…+100 for a control that goes both ways. */
+internal fun signed(value: Double, goesBothWays: Boolean): String {
+    val scaled = (value * 100).roundToInt()
+    return if (goesBothWays && scaled > 0) "+$scaled" else "$scaled"
 }
 
 // ---------------------------------------------------------------- Crop
@@ -121,23 +115,23 @@ fun CropPanel(session: StudioSession) {
     val source = session.document.source.pixelSize
     fun commit(c: CropSpec) = session.commit(session.document.copy(crop = c))
     Column(Modifier.fillMaxWidth().padding(vertical = Spacing.s), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-        Text(tr("Aspect"), style = AurumType.caption, color = p.textSecondary, modifier = Modifier.padding(horizontal = Spacing.m))
         LazyRow(contentPadding = PaddingValues(horizontal = Spacing.m), horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
             items(AspectPreset.entries.toList(), key = { it.name }) { aspect ->
                 Chip(trDynamic(aspect.label), crop.aspect == aspect, { commit(crop.withAspect(aspect, source)) })
             }
         }
-        Column(Modifier.padding(horizontal = Spacing.m)) {
-            LabeledSlider(
-                tr("Straighten"),
-                crop.straightenDegrees.toFloat(),
-                -45f..45f,
-                onChange = { session.update(session.document.copy(crop = CropSpec.of(crop.rect, crop.aspect, crop.quarterTurns, it.toDouble(), crop.flipHorizontal, crop.flipVertical))); session.isStraightening = true },
-                onFinished = { session.isStraightening = false; session.end() },
-                format = { "%.1f°".format(it) },
-            )
-        }
-        Row(Modifier.padding(horizontal = Spacing.xs), verticalAlignment = Alignment.CenterVertically) {
+        FilmDial(
+            tr("Straighten"), crop.straightenDegrees, -45.0..45.0,
+            onChange = {
+                session.isStraightening = true
+                val now = session.document.crop
+                session.update(session.document.copy(crop = CropSpec.of(now.rect, now.aspect, now.quarterTurns, it, now.flipHorizontal, now.flipVertical)))
+            },
+            onFinished = { session.isStraightening = false; session.end() },
+            step = 0.5, fineStep = 0.1,
+            format = { "%.1f°".format(it) },
+        )
+        Row(Modifier.align(Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
             IconAction(AurumIcons.rotate, tr("Rotate 90 degrees"), { commit(crop.turned(source)) })
             IconAction(AurumIcons.flip, tr("Flip horizontally"), { commit(crop.mirrored()) })
             TextAction(tr("Reset"), { commit(CropSpec.identity) }, enabled = !crop.isIdentity, color = p.textSecondary)
