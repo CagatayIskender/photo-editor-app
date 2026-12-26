@@ -1,4 +1,5 @@
 import Foundation
+import AurumCore
 
 // MARK: - Analytics
 
@@ -100,6 +101,7 @@ public final class Preferences: @unchecked Sendable {
         static let favourites = "aurum.favouriteLooks"
         static let presets = "aurum.presets"
         static let zoomHint = "aurum.zoomHint.seen"
+        static let removals = "aurum.removals"
         static let seenMonth = "aurum.monthlySheet.seen"
     }
 
@@ -137,6 +139,12 @@ public final class Preferences: @unchecked Sendable {
     public var seenMonthlySheet: MonthStamp? {
         get { defaults.data(forKey: Key.seenMonth).flatMap { try? JSONDecoder().decode(MonthStamp.self, from: $0) } }
         set { defaults.set(newValue.flatMap { try? JSONEncoder().encode($0) }, forKey: Key.seenMonth) }
+    }
+
+    /// What was deleted but can still be taken back, so an app closed meanwhile offers it again.
+    public var removals: [Removal] {
+        get { defaults.data(forKey: Key.removals).flatMap { try? JSONDecoder().decode([Removal].self, from: $0) } ?? [] }
+        set { defaults.set(newValue.isEmpty ? nil : try? JSONEncoder().encode(newValue), forKey: Key.removals) }
     }
 
     public func toggleFavourite(_ lookID: String) {

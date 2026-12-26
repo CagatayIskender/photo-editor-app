@@ -51,6 +51,9 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import com.aurum.app.l10n.tr
 import com.aurum.app.ui.AppViewModel
 import com.aurum.app.ui.Tab
@@ -90,10 +93,10 @@ fun ShellScreen(model: AppViewModel) {
         val drafts by model.container.drafts.drafts.collectAsState()
         val videoDrafts by model.container.videoDrafts.drafts.collectAsState()
         val edit = print.record.documentID
-        PrintScreen(model, print, canEdit = drafts.any { it.id == edit } || videoDrafts.any { it.id == edit })
+        PrintScreen(model, print, canEdit = edit !in model.hidden && (drafts.any { it.id == edit } || videoDrafts.any { it.id == edit }))
     }
     ShellPage(model.openMonth, onBack = model::closeMonth) { month ->
-        val prints by model.container.prints.prints.collectAsState()
+        val prints = model.visiblePrints()
         val sheet = remember(prints, month) { MonthlySheet.of(prints.map { it.record }, month, ZoneId.systemDefault()) }
         if (sheet != null) MonthlySheetScreen(sheet, prints, onClose = model::closeMonth)
     }
@@ -108,28 +111,49 @@ fun NoticeLine(model: AppViewModel, modifier: Modifier = Modifier) {
             Text(notice, style = AurumType.body, color = p.textPrimary, modifier = Modifier.clickable { model.notice = null }.padding(Spacing.m))
         }
         PassingLine(model.offer, 8000, onGone = { model.offer = null }) { offer ->
-            Row(Modifier.padding(start = Spacing.m, end = Spacing.xs), verticalAlignment = Alignment.CenterVertically) {
-                Text(offer.text, style = AurumType.body, color = p.textPrimary, modifier = Modifier.weight(1f, fill = false).padding(end = Spacing.xs, top = 12.dp, bottom = 12.dp))
-                TextAction(offer.action, {
-                    model.offer = null
-                    offer.onAction()
-                }, Modifier.heightIn(min = 48.dp))
+            LineWithAction(offer.text, offer.action) {
+                model.offer = null
+                offer.onAction()
             }
         }
+        UndoLine(model)
+    }
+}
+
+/** What was just deleted, with the way back. It waits while the app is in the background or something lies over the tabs. */
+@Composable
+private fun UndoLine(model: AppViewModel) {
+    val covered = model.openPrint != null || model.openMonth != null
+    PassingLine(model.undoable.ifEmpty { null }, 8000, onGone = model::finishRemoving, waits = covered) { removals ->
+        val text = remember(removals) { model.removedText(removals) }
+        LineWithAction(text, tr("Undo"), model::undoRemoving)
+    }
+}
+
+@Composable
+private fun LineWithAction(text: String, action: String, onAction: () -> Unit) {
+    Row(Modifier.padding(start = Spacing.m, end = Spacing.xs), verticalAlignment = Alignment.CenterVertically) {
+        Text(text, style = AurumType.body, color = LocalPalette.current.textPrimary, modifier = Modifier.weight(1f, fill = false).padding(end = Spacing.xs, top = 12.dp, bottom = 12.dp))
+        TextAction(action, onAction)
     }
 }
 
 /** Shows [content] for [millis], longer when the phone's accessibility settings ask for it. It keeps its last content while it leaves. */
 @Composable
-private fun <T : Any> PassingLine(content: T?, millis: Long, onGone: () -> Unit, line: @Composable (T) -> Unit) {
+private fun <T : Any> PassingLine(content: T?, millis: Long, onGone: () -> Unit, waits: Boolean = false, line: @Composable (T) -> Unit) {
     val p = LocalPalette.current
     val accessibility = LocalAccessibilityManager.current
     var last by remember { mutableStateOf(content) }
     if (content != null) {
         last = content
-        LaunchedEffect(content) {
-            delay(accessibility?.calculateRecommendedTimeoutMillis(millis, containsText = true, containsControls = true) ?: millis)
-            onGone()
+        val lifecycle = LocalLifecycleOwner.current.lifecycle
+        LaunchedEffect(content, waits) {
+            if (waits) return@LaunchedEffect
+            // Its time starts again when the user comes back to the app.
+            lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                delay(accessibility?.calculateRecommendedTimeoutMillis(millis, containsText = true, containsControls = true) ?: millis)
+                onGone()
+            }
         }
     }
     AnimatedVisibility(content != null, enter = aurumRiseIn(), exit = aurumRiseOut()) {

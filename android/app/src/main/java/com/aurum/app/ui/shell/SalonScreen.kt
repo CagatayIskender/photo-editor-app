@@ -86,10 +86,8 @@ import java.time.format.FormatStyle
 @Composable
 fun SalonScreen(model: AppViewModel) {
     val c = model.container
-    val drafts by c.drafts.drafts.collectAsState()
-    val videoDrafts by c.videoDrafts.drafts.collectAsState()
-    val prints by c.prints.prints.collectAsState()
-    val unfinished = remember(drafts, videoDrafts, prints) { unfinishedWork(drafts, videoDrafts, prints) }
+    val prints = model.visiblePrints()
+    val unfinished = model.visibleWork()
     val film = remember { c.catalog.filmLooks }
     val today = LocalDate.now(model.clock)
     val zone = remember { ZoneId.systemDefault() }
