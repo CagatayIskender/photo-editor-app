@@ -32,6 +32,7 @@ object AurumIcons {
 
     val close = icon("close", "M6,6 L18,18 M18,6 L6,18")
     val back = icon("back", "M15,5 L8,12 L15,19")
+    val forward = icon("forward", "M9,5 L16,12 L9,19")
     val undo = icon("undo", "M9,7 L5,11 L9,15 M5,11 H14 a5,5 0 0,1 0,10 H11")
     val redo = icon("redo", "M15,7 L19,11 L15,15 M19,11 H10 a5,5 0 0,0 0,10 H13")
     val share = icon("share", "M12,3 V15 M8,7 L12,3 L16,7 M6,11 H5 V21 H19 V11 H18")

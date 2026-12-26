@@ -5,6 +5,7 @@
     <string name="s_year">%s / year</string>
     <string name="s_a_week">%s a week</string>
     <string name="s_intensity">%s intensity</string>
+    <string name="s_is_a_member_look">%s is a member look</string>
     <string name="s_is_a_member_move_preview_freely_membership_is_as">%s is a member move. Preview freely; membership is asked for when you save.</string>
     <string name="s_layout_lld_photos">%1$s layout, %2$d photos</string>
     <string name="s_per_week_renews_automatically_cancel_anytime_in">%s per week. Renews automatically. Cancel anytime in Google Play.</string>
@@ -58,6 +59,7 @@
     <string name="s_adjustments_only">Adjustments only</string>
     <string name="s_all">All</string>
     <string name="s_all_lld">All %d</string>
+    <string name="s_all_lld_looks_without_the_2048_px_limit_or_the_m">All %d looks, without the 2048 px limit or the mark.</string>
     <string name="s_all_faces">All faces</string>
     <string name="s_allow_camera">Allow camera</string>
     <string name="s_allow_photo_access">Allow photo access</string>
@@ -122,6 +124,7 @@
     <string name="s_clips_and_photos">Clips and photos</string>
     <string name="s_close">Close</string>
     <string name="s_close_search">Close search</string>
+    <string name="s_closest_free_look">Closest free look</string>
     <string name="s_closing_title_optional">Closing title (optional)</string>
     <string name="s_collage">Collage</string>
     <string name="s_collections">Collections</string>
@@ -144,6 +147,7 @@
     <string name="s_curated_looks_made_for_faces">Curated looks made for faces</string>
     <string name="s_cut">Cut</string>
     <string name="s_cut_to_the_beat">Cut to the beat</string>
+    <string name="s_day_lld">Day %d</string>
     <string name="s_delete">Delete</string>
     <string name="s_delete_draft">Delete draft</string>
     <string name="s_delete_preset">Delete preset</string>
@@ -178,6 +182,7 @@
     <string name="s_erase">Erase</string>
     <string name="s_estimated_depth">Estimated depth</string>
     <string name="s_every_look_effect_and_sticker">Every look, effect and sticker</string>
+    <string name="s_everything_opens_nothing_is_charged">Everything opens. Nothing is charged.</string>
     <string name="s_export">Export</string>
     <string name="s_export_progress">Export progress</string>
     <string name="s_export_video">Export video</string>
@@ -203,6 +208,7 @@
     <string name="s_flip_horizontally">Flip horizontally</string>
     <string name="s_float">Float</string>
     <string name="s_font">Font %s</string>
+    <string name="s_for_members">For members</string>
     <string name="s_forehead">Forehead</string>
     <string name="s_frames">Frames</string>
     <string name="s_free">Free</string>
@@ -237,6 +243,7 @@
     <string name="s_hold_a_frame_to_see_the_original">Hold a frame to see the original</string>
     <string name="s_holly">Holly</string>
     <string name="s_horizon">Horizon</string>
+    <string name="s_if_you_d_rather_not_continue_cancel_in_google_pl">If you\'d rather not continue, cancel in Google Play before then and you won\'t be charged.</string>
     <string name="s_import_a_song">Import a song</string>
     <string name="s_import_a_song_from_files_to_play_under_your_vide">Import a song from Files to play under your video.</string>
     <string name="s_in">In</string>
@@ -249,9 +256,11 @@
     <string name="s_jaw">Jaw</string>
     <string name="s_join">Join</string>
     <string name="s_join_09c8d1">Join %s</string>
+    <string name="s_keep_on_this_photo">Keep %s on this photo.</string>
     <string name="s_keep_editing">Keep editing</string>
     <string name="s_keep_the_subject_change_what_s_behind">Keep the subject, change what\'s behind</string>
     <string name="s_keep_this_frame">Keep this frame</string>
+    <string name="s_keep_this_photo_exactly_as_you_made_it">Keep this photo exactly as you made it.</string>
     <string name="s_label">Label</string>
     <string name="s_laurel">Laurel</string>
     <string name="s_layer">Layer</string>
@@ -267,6 +276,7 @@
     <string name="s_looking_at_your_photo">Looking at your photo…</string>
     <string name="s_looks">Looks</string>
     <string name="s_make_every_photo_look_considered">Make every photo\nlook considered.</string>
+    <string name="s_manage_membership">Manage membership</string>
     <string name="s_marquee">Marquee</string>
     <string name="s_matte_film">Matte Film</string>
     <string name="s_member">Member</string>
@@ -274,7 +284,10 @@
     <string name="s_members_only_625ddb">Members only</string>
     <string name="s_members_sticker">Members\' sticker</string>
     <string name="s_members_tool">Members\' tool</string>
+    <string name="s_membership">Membership</string>
     <string name="s_membership_isn_t_available_right_now">Membership isn\'t available right now.</string>
+    <string name="s_membership_starts_and_is_charged_right_away_canc">Membership starts and is charged right away. Cancel anytime; it stays open until the end of the paid period.</string>
+    <string name="s_membership_starts_cancel_before_then_and_you_pay">Membership starts. Cancel before then and you pay nothing.</string>
     <string name="s_monogram">Monogram</string>
     <string name="s_month_s_print">Month\'s print</string>
     <string name="s_more_panels">More panels</string>
@@ -288,12 +301,12 @@
     <string name="s_name">Name</string>
     <string name="s_natural">Natural</string>
     <string name="s_natural_smoothing_placed_on_each_face">Natural smoothing, placed on each face</string>
-    <string name="s_new_collections_every_week">New collections every week</string>
     <string name="s_new_photo">New photo</string>
     <string name="s_new_photo_same_look">New photo, same look</string>
     <string name="s_next_look">Next look</string>
     <string name="s_no_drafts_yet">No drafts yet</string>
     <string name="s_no_face_was_found_in_this_photo">No face was found in this photo.</string>
+    <string name="s_no_free_trial">No free trial</string>
     <string name="s_no_membership_was_found_for_this_apple_id">No membership was found for this Apple ID.</string>
     <string name="s_no_membership_was_found_for_this_google_account">No membership was found for this Google account.</string>
     <string name="s_no_music">No music</string>
@@ -308,10 +321,12 @@
     <string name="s_notes">Notes</string>
     <string name="s_nothing_brushed_yet">Nothing brushed yet</string>
     <string name="s_nothing_here_yet">Nothing here yet.</string>
+    <string name="s_notifications_are_off_so_we_can_t_remind_you_two">Notifications are off, so we can\'t remind you. Two days left to decide.</string>
     <string name="s_original">ORIGINAL</string>
     <string name="s_off">Off</string>
     <string name="s_on_your_iphone">On your iPhone</string>
     <string name="s_on_your_phone">On your phone</string>
+    <string name="s_one_look_for_a_whole_roll_at_once">One look for a whole roll at once</string>
     <string name="s_one_photo_many_panels">One photo, many panels</string>
     <string name="s_onyx">Onyx</string>
     <string name="s_open_settings">Open Settings</string>
@@ -340,6 +355,7 @@
     <string name="s_photo">Photo, %s</string>
     <string name="s_photos">Photos</string>
     <string name="s_photos_have_no_sound">Photos have no sound.</string>
+    <string name="s_photos_without_the_2048_px_limit_or_the_mark">Photos without the 2048 px limit or the mark</string>
     <string name="s_photos_you_save_from_aurum_are_kept_here_month_b">Photos you save from AURUM are kept here, month by month.</string>
     <string name="s_photos_composed">Photos, composed</string>
     <string name="s_pick_a_photo_to_edit">Pick a photo to edit</string>
@@ -408,10 +424,13 @@
     <string name="s_save_look">Save look</string>
     <string name="s_save_preset">Save preset</string>
     <string name="s_save_video">Save video</string>
+    <string name="s_save_with">Save with %s</string>
+    <string name="s_save_with_the_closest_free_look">Save with the closest free look</string>
     <string name="s_saved">Saved</string>
     <string name="s_saved_to_photos">Saved to Photos</string>
     <string name="s_saves_this_edit_s_looks_and_adjustments_so_you_c">Saves this edit\'s looks and adjustments so you can use them on any photo.</string>
     <string name="s_saving_lld_of_lld">Saving %1$d of %2$d…</string>
+    <string name="s_saving_for_free_also_leaves_out">Saving for free also leaves out: %s</string>
     <string name="s_saving_to_photos">Saving to Photos…</string>
     <string name="s_search_looks">Search looks</string>
     <string name="s_seasonal">Seasonal</string>
@@ -489,10 +508,12 @@
     <string name="s_that_link_isn_t_a_preset_aurum_can_open">That link isn\'t a preset AURUM can open.</string>
     <string name="s_that_song_couldn_t_be_imported">That song couldn\'t be imported.</string>
     <string name="s_the_camera_couldn_t_start">The camera couldn\'t start.</string>
+    <string name="s_the_closest_free_look">The closest free look</string>
     <string name="s_the_export_didn_t_finish_please_try_again">The export didn\'t finish. Please try again.</string>
     <string name="s_the_film_room">The film room</string>
     <string name="s_the_first_clip_opens_the_video_so_it_has_no_tran">The first clip opens the video, so it has no transition. Select a later clip.</string>
     <string name="s_the_frame_you_left">The frame you left</string>
+    <string name="s_the_largest_size_this_phone_can_make_no_watermar">The largest size this phone can make, no watermark</string>
     <string name="s_the_photo_couldn_t_be_taken_please_try_again">The photo couldn\'t be taken. Please try again.</string>
     <string name="s_the_purchase_didn_t_go_through_you_haven_t_been">The purchase didn\'t go through. You haven\'t been charged.</string>
     <string name="s_the_video_couldn_t_be_saved_please_try_again">The video couldn\'t be saved. Please try again.</string>
@@ -511,12 +532,14 @@
     <string name="s_to_make_a_video_allow_aurum_to_access_your_photo">To make a video, allow AURUM to access your photos and videos in Settings.</string>
     <string name="s_to_shoot_with_a_look_applied_allow_aurum_to_use">To shoot with a look applied, allow AURUM to use the camera in Settings. Your photos stay on your iPhone.</string>
     <string name="s_to_shoot_with_a_look_applied_allow_aurum_to_use_975870">To shoot with a look applied, allow AURUM to use the camera in Settings. Your photos stay on your phone.</string>
+    <string name="s_today">Today</string>
     <string name="s_tone_colour_horizon_and_red_eye_in_one_tap">Tone, colour, horizon and red eye in one tap</string>
     <string name="s_touch_and_hold_to_see_the_original">Touch and hold to see the original</string>
     <string name="s_transition">Transition</string>
     <string name="s_trim">Trim</string>
     <string name="s_triptych">Triptych</string>
     <string name="s_try_again">Try again</string>
+    <string name="s_turn_on_notifications">Turn on notifications</string>
     <string name="s_typewriter">Typewriter</string>
     <string name="s_under_eye">Under-eye</string>
     <string name="s_undo">Undo</string>
@@ -542,6 +565,8 @@
     <string name="s_warm_film_noir">Warm, film, noir…</string>
     <string name="s_warmth">Warmth</string>
     <string name="s_wax_seal">Wax Seal</string>
+    <string name="s_we_remind_you_two_days_before_it_ends_if_you_all">We remind you two days before it ends, if you allow notifications.</string>
+    <string name="s_we_remind_you_two_days_before_it_ends">We remind you two days before it ends.</string>
     <string name="s_wear_this_look">Wear this look</string>
     <string name="s_weekly">Weekly</string>
     <string name="s_which_one_is_yours">Which one is yours?</string>
@@ -554,6 +579,7 @@
     <string name="s_works_best_on_small_things_against_plain_or_repe">Works best on small things against plain or repeating backgrounds, such as sky, sand, walls or grass.</string>
     <string name="s_yearly">Yearly</string>
     <string name="s_your_print_is_ready">Your %s print is ready</string>
+    <string name="s_your_free_trial_ends_on">Your free trial ends on %s</string>
     <string name="s_your_latest_print">Your latest print</string>
     <string name="s_your_photo">Your photo</string>
     <string name="s_your_photo_with_the_look">Your photo, with the %s look</string>

@@ -72,6 +72,8 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.exifinterface)
+    // The reminder before a free trial ends; survives a restart of the phone.
+    implementation(libs.androidx.work)
     implementation(libs.kotlinx.coroutines.android)
 
     implementation(platform(libs.compose.bom))

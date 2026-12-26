@@ -116,7 +116,7 @@ fun OutlineButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifi
             Icon(icon, contentDescription = null, tint = p.textPrimary, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
         }
-        Text(text, style = AurumType.headline, color = p.textPrimary)
+        Text(text, style = AurumType.headline, color = p.textPrimary, textAlign = TextAlign.Center)
     }
 }
 

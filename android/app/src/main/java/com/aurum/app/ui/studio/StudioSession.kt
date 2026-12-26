@@ -2,6 +2,7 @@ package com.aurum.app.ui.studio
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.net.Uri
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -20,7 +21,6 @@ import com.aurum.app.imaging.OverlayPainter
 import com.aurum.app.imaging.PhotoExporter
 import com.aurum.core.EditDocument
 import com.aurum.core.EditHistory
-import com.aurum.core.ExportDecision
 import com.aurum.core.ExportGate
 import com.aurum.core.LookApplication
 import com.aurum.core.LookPicks
@@ -61,6 +61,7 @@ class StudioSession(
     private val scope: CoroutineScope,
 ) {
     private val history = EditHistory(initial)
+    internal val appContext: Context = context.applicationContext
     val painter = OverlayPainter(context)
     private val renderer: PixelRenderer get() = container.renderer
     val catalog get() = container.catalog
@@ -269,10 +270,36 @@ class StudioSession(
 
     // ---------------------------------------------------------------- export
 
-    fun exportDecision(): ExportDecision =
-        ExportGate.decision(document, container.membership.entitlement.value, catalog)
+    /** The visit to Export that is on screen, if any. */
+    var export by mutableStateOf<ExportSession?>(null)
+        private set
 
-    fun stripPremium() = commit(ExportGate.strippingPremium(document, catalog))
+    fun openExport() {
+        if (export == null) export = ExportSession(this, scope)
+    }
+
+    fun closeExport() {
+        export = null
+    }
+
+    /** [document] as it would be saved, small: overlays included, with the mark for a free save. */
+    suspend fun picture(document: EditDocument, marked: Boolean): Bitmap? {
+        val source = base ?: return null
+        return withContext(Dispatchers.Default) {
+            val faces = if (EditRendering.needsFaces(document)) FaceCache.faces(sourceUri.toString(), source) else emptyList()
+            val scale = PICTURE_SIZE.toFloat() / maxOf(source.width, source.height)
+            val small = if (scale >= 1f) source else {
+                Bitmap.createScaledBitmap(source, maxOf(1, (source.width * scale).toInt()), maxOf(1, (source.height * scale).toInt()), true)
+            }
+            val out = EditRendering.render(renderer, document, small, faces = faces)
+            val picture = if (out.isMutable) out else out.copy(Bitmap.Config.ARGB_8888, true)
+            painter.draw(
+                Canvas(picture), document.overlays, picture.width.toFloat(), picture.height.toFloat(),
+                if (marked) container.brand.watermarkText else null,
+            )
+            picture
+        }
+    }
 
     /** The edit as it was when last saved to the library, and when that was. */
     private var printed: Pair<EditDocument, Instant>? = null
@@ -309,5 +336,6 @@ class StudioSession(
     companion object {
         const val PREVIEW_SIZE = 1280
         const val THUMB_SIZE = 112
+        private const val PICTURE_SIZE = 900
     }
 }
