@@ -54,6 +54,13 @@ object AurumIcons {
     val photo = icon("photo", "M4,5 H20 V19 H4 Z M4,16 L9,11 L13,15 L16,12 L20,16 M15,8.5 a1,1 0 1,0 0.01,0")
     val more = icon("more", "M6,12 h0.01 M12,12 h0.01 M18,12 h0.01")
     val film = icon("film", "M4.5,5 H19.5 a1.5,1.5 0 0,1 1.5,1.5 V17.5 a1.5,1.5 0 0,1 -1.5,1.5 H4.5 a1.5,1.5 0 0,1 -1.5,-1.5 V6.5 a1.5,1.5 0 0,1 1.5,-1.5 Z M7,5 V19 M17,5 V19 M3,9.7 H7 M3,14.3 H7 M17,9.7 H21 M17,14.3 H21")
+    // Studio tools.
+    val looks = icon("looks", "M12,3 a9,9 0 1,0 0.01,0 Z M12,3 V21 M12,8 C15,8 17,10 17,12")
+    val adjust = icon("adjust", "M4,8 H11 M15,8 H20 M13,6 a2,2 0 1,0 0.01,0 Z M4,16 H7 M11,16 H20 M9,14 a2,2 0 1,0 0.01,0 Z")
+    val face = icon("face", "M12,3 a9,9 0 1,0 0.01,0 Z M9,10 V10.5 M15,10 V10.5 M8.5,14.5 C10,16.5 14,16.5 15.5,14.5")
+    val crop = icon("crop", "M7,3 V17 H21 M3,7 H17 V21")
+    val text = icon("text", "M5,6 V4 H19 V6 M12,4 V20 M9,20 H15")
+    val sticker = icon("sticker", "M5,4 H19 V13 L13,20 H5 Z M19,13 H13 V20")
     val play = icon("play", "M8,5 L19,12 L8,19 Z")
     val pause = icon("pause", "M9,6 V18 M15,6 V18")
     /** The membership mark: a small three-point crown. */

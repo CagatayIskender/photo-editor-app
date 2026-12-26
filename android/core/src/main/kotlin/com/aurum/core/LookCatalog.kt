@@ -80,6 +80,28 @@ data class LookCatalog(
             "dreamy" to listOf("haze", "soft", "glow"),
             "moody" to listOf("dark", "noir", "shadow"),
             "film" to listOf("analog", "35mm", "grain"),
+            // Turkish words people type; look names and tags are English.
+            "sıcak" to listOf("warm", "golden"),
+            "soğuk" to listOf("cool", "cold"),
+            "siyah" to listOf("bw"),
+            "beyaz" to listOf("bw"),
+            "sinematik" to listOf("cinematic", "movie"),
+            "gece" to listOf("night"),
+            "yumuşak" to listOf("soft"),
+            "gren" to listOf("grain"),
+            "mavi" to listOf("blue"),
+            "yeşil" to listOf("green"),
+            "pastel" to listOf("pastel"),
+            "canlı" to listOf("vivid"),
+            "yaz" to listOf("summer"),
+            "kış" to listOf("winter"),
+            "sonbahar" to listOf("autumn"),
+            "ışıltı" to listOf("sparkle"),
+            "parıltı" to listOf("glow", "sparkle"),
+            "karanlık" to listOf("dark", "moody"),
+            "kaset" to listOf("tape", "vhs"),
+            "seyahat" to listOf("travel"),
+            "portre" to listOf("portrait", "skin"),
         )
 
         internal fun expand(query: String): List<String> {

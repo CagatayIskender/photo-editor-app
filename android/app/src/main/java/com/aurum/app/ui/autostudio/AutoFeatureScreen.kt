@@ -65,6 +65,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import com.aurum.app.l10n.capitals
 import com.aurum.app.l10n.tr
 import com.aurum.app.l10n.trDynamic
 import com.aurum.app.ui.AppViewModel
@@ -346,7 +347,7 @@ private fun directionTitle(d: OnDevicePixels.LightDirection): String = when (d) 
 @Composable
 private fun Section(title: String, content: @Composable () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-        Text(title.uppercase(), style = AurumType.label, color = LocalPalette.current.textTertiary)
+        Text(capitals(title), style = AurumType.label, color = LocalPalette.current.textTertiary)
         content()
     }
 }

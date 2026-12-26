@@ -226,7 +226,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ üyeliğine katıl"
+            "value" : "Üyeliğe katıl"
           }
         }
       }
@@ -646,7 +646,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Görünümler"
+            "value" : "Görünüm"
           }
         }
       }
@@ -796,7 +796,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Çıkartmalar"
+            "value" : "Çıkartma"
           }
         }
       }
@@ -1966,7 +1966,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1 fotoğraf veya klip"
+            "value" : "1 kare"
           }
         }
       }
@@ -1976,7 +1976,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld fotoğraf veya klip"
+            "value" : "%lld kare"
           }
         }
       }
@@ -2286,7 +2286,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kırp"
+            "value" : "Kısalt"
           }
         }
       }
@@ -2326,7 +2326,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ses düzeyi"
+            "value" : "Ses"
           }
         }
       }
@@ -2466,7 +2466,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Yüksel"
+            "value" : "Yükseliş"
           }
         }
       }
@@ -2476,7 +2476,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Düş"
+            "value" : "Düşüş"
           }
         }
       }
@@ -2526,7 +2526,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Simli"
+            "value" : "Sim"
           }
         }
       }
@@ -3446,7 +3446,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kaydırmalı gönderi"
+            "value" : "Kaydırmalı"
           }
         }
       }
@@ -3456,7 +3456,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tek fotoğraf, birçok pano"
+            "value" : "Tek fotoğraf, birçok panel"
           }
         }
       }
@@ -3876,7 +3876,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kaydırma"
+            "value" : "Yaklaşma"
           }
         }
       }
@@ -3996,7 +3996,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fotoğrafları seç"
+            "value" : "Fotoğraf seç"
           }
         }
       }
@@ -4276,7 +4276,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pano %lld / %lld"
+            "value" : "Panel %lld / %lld"
           }
         }
       }
@@ -4296,7 +4296,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld pano sırasıyla Fotoğraflar'a kaydedildi."
+            "value" : "%lld panel sırasıyla Fotoğraflar'a kaydedildi."
           }
         }
       }
@@ -4306,7 +4306,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Panoları sırayla paylaş, kaydırıldığında tek bir fotoğraf gibi görünsün. Ücretsiz dışa aktarımlarda son panoda küçük bir işaret bulunur."
+            "value" : "Panelleri sırayla paylaş, kaydırıldığında tek bir fotoğraf gibi görünsün. Ücretsiz dışa aktarımlarda son panelde küçük bir işaret bulunur."
           }
         }
       }
@@ -4316,7 +4316,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Panoları sırayla paylaş, kaydırıldığında tek bir fotoğraf gibi görünsün."
+            "value" : "Panelleri sırayla paylaş, kaydırıldığında tek bir fotoğraf gibi görünsün."
           }
         }
       }
@@ -4326,7 +4326,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Panolar"
+            "value" : "Paneller"
           }
         }
       }
@@ -4336,7 +4336,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Koleksiyon bırakımları"
+            "value" : "Yeni koleksiyonlar"
           }
         }
       }
@@ -4616,7 +4616,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ücretsiz önizleme · üyeler saklar"
+            "value" : "Önizleme ücretsiz"
           }
         }
       }
@@ -4856,7 +4856,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kişilerin arkasında yumuşak, bulanık bir arka plan"
+            "value" : "Kişinin arkası yumuşakça bulanır"
           }
         }
       }
@@ -5837,6 +5837,496 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Devam etmek istemezsen en az bir gün önce Ayarlar'dan iptal et, ücret alınmaz."
+          }
+        }
+      }
+    },
+    "Film & Analog" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Film ve Analog"
+          }
+        }
+      }
+    },
+    "Cinematic" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sinematik"
+          }
+        }
+      }
+    },
+    "Noir" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noir"
+          }
+        }
+      }
+    },
+    "Soft Haze" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yumuşak Pus"
+          }
+        }
+      }
+    },
+    "Glow & Bloom" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Işık ve Parıltı"
+          }
+        }
+      }
+    },
+    "Retro Tape" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retro Kaset"
+          }
+        }
+      }
+    },
+    "Riviera" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riviera"
+          }
+        }
+      }
+    },
+    "Nocturne" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noktürn"
+          }
+        }
+      }
+    },
+    "Prism & Neon" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prizma ve Neon"
+          }
+        }
+      }
+    },
+    "Seasons" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mevsimler"
+          }
+        }
+      }
+    },
+    "Grain, warmth and the honesty of a single frame." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gren, sıcaklık ve tek bir karenin içtenliği."
+          }
+        }
+      }
+    },
+    "Teal shadows, amber skin, a story in every still." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Petrol mavisi gölgeler, kehribar tenler."
+          }
+        }
+      }
+    },
+    "Black and white, with a little velvet in the shadows." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Siyah beyaz; gölgelerde biraz kadife."
+          }
+        }
+      }
+    },
+    "Low contrast, lifted blacks, a slow afternoon." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yumuşak siyahlar, ağır akan bir öğleden sonra."
+          }
+        }
+      }
+    },
+    "Light that lingers on skin and silk." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tende ve ipekte oyalanan ışık."
+          }
+        }
+      }
+    },
+    "Nineties home video, kept in a velvet box." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kadife kutuda saklanmış doksanlar ev videosu."
+          }
+        }
+      }
+    },
+    "Sun on stone, salt in the air." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Taşta güneş, havada tuz."
+          }
+        }
+      }
+    },
+    "Deep shadows and cool, quiet light." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Derin gölgeler; serin, sessiz bir ışık."
+          }
+        }
+      }
+    },
+    "City light, refracted." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kırılıp renklere ayrılan şehir ışığı."
+          }
+        }
+      }
+    },
+    "Collections for the calendar's best days." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Takvimin en güzel günleri için."
+          }
+        }
+      }
+    },
+    "First Look" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İlk Bakış"
+          }
+        }
+      }
+    },
+    "Five frames, one reveal." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beş kare, tek sürpriz."
+          }
+        }
+      }
+    },
+    "Atelier Diary" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atölye Günlüğü"
+          }
+        }
+      }
+    },
+    "A slow day in good light." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Güzel ışıkta sakin bir gün."
+          }
+        }
+      }
+    },
+    "Weekend Reel" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hafta Sonu"
+          }
+        }
+      }
+    },
+    "Quick cuts for a good weekend." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Güzel bir hafta sonuna hızlı kesmeler."
+          }
+        }
+      }
+    },
+    "After Hours" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gece Mesaisi"
+          }
+        }
+      }
+    },
+    "Neon, motion, midnight." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neon, hareket, gece yarısı."
+          }
+        }
+      }
+    },
+    "Tape Memories" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kaset Anıları"
+          }
+        }
+      }
+    },
+    "Home-video warmth." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ev videosu sıcaklığı."
+          }
+        }
+      }
+    },
+    "Everything catches the light." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Her şey ışığı yakalar."
+          }
+        }
+      }
+    },
+    "Black and white, with feeling." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Siyah beyaz ve duygulu."
+          }
+        }
+      }
+    },
+    "Postcard" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kartpostal"
+          }
+        }
+      }
+    },
+    "Wish you were here." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keşke burada olsaydın."
+          }
+        }
+      }
+    },
+    "Soft Focus" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yumuşak Odak"
+          }
+        }
+      }
+    },
+    "Hazy, slow, tender." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puslu, ağır, şefkatli."
+          }
+        }
+      }
+    },
+    "Countdown" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geri Sayım"
+          }
+        }
+      }
+    },
+    "Twelve beats to midnight." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gece yarısına on iki vuruş."
+          }
+        }
+      }
+    },
+    "Blue Hour" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mavi Saat"
+          }
+        }
+      }
+    },
+    "Between day and night." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gündüzle gece arasında."
+          }
+        }
+      }
+    },
+    "A roll of film, frame by frame." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kare kare bir film rulosu."
+          }
+        }
+      }
+    },
+    "Curtain" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Perde"
+          }
+        }
+      }
+    },
+    "Title Card" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Başlık Kartı"
+          }
+        }
+      }
+    },
+    "Spotlight" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sahne Işığı"
+          }
+        }
+      }
+    },
+    "Tape Start" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kaset Başı"
+          }
+        }
+      }
+    },
+    "Film Leader" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Film Geri Sayımı"
+          }
+        }
+      }
+    },
+    "Fin" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Son"
+          }
+        }
+      }
+    },
+    "Postmark" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Posta Damgası"
+          }
+        }
+      }
+    },
+    "Fireworks" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Havai Fişek"
           }
         }
       }

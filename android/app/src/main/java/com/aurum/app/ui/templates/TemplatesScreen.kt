@@ -50,6 +50,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.aurum.app.l10n.tr
+import com.aurum.app.l10n.trDynamic
 import com.aurum.app.ui.AppViewModel
 import com.aurum.app.ui.common.AurumIcons
 import com.aurum.app.ui.common.BusyVeil
@@ -194,7 +195,9 @@ private fun length(template: TemplateDefinition): Seconds {
 private fun TemplateCard(template: TemplateDefinition, swatch: List<String>, modifier: Modifier) {
     val p = LocalPalette.current
     val count = mediaCountText(template.mediaCount)
-    val base = "${template.name}, ${template.tagline}, $count"
+    val name = trDynamic(template.name)
+    val tagline = trDynamic(template.tagline)
+    val base = "$name, $tagline, $count"
     val label = if (template.tier == Tier.member) tr("%@, members only", base) else base
     val colors = swatch.map(::hex).takeIf { it.size >= 2 } ?: (swatch.map(::hex).firstOrNull()?.let { listOf(it, p.surface) } ?: listOf(p.surfaceRaised, p.surface))
     val shape = RoundedCornerShape(16.dp)
@@ -210,12 +213,13 @@ private fun TemplateCard(template: TemplateDefinition, swatch: List<String>, mod
             .clearAndSetSemantics { contentDescription = label },
     ) {
         Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(Spacing.s), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(template.name, style = AurumType.editorial, color = p.textPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text(template.tagline, style = AurumType.caption, color = p.textSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(name, style = AurumType.editorial, color = p.textPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(tagline, style = AurumType.caption, color = p.textSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-                Text(count, style = AurumType.label, color = p.textSecondary)
-                Text("·", style = AurumType.label, color = p.textSecondary)
-                Text(timecode(length(template)), style = AurumType.label, color = p.textSecondary)
+                // The length always shows in full; a long count gives way.
+                Text(count, style = AurumType.caption, color = p.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                Text("·", style = AurumType.caption, color = p.textSecondary, maxLines = 1, softWrap = false)
+                Text(timecode(length(template)), style = AurumType.caption, color = p.textSecondary, maxLines = 1, softWrap = false)
             }
             Spacer(Modifier.height(4.dp))
             Box(Modifier.height(28.dp).clip(CircleShape).background(p.accent).padding(horizontal = Spacing.s), contentAlignment = Alignment.Center) {

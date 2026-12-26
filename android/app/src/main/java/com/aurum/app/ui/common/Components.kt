@@ -127,6 +127,8 @@ fun TextAction(text: String, onClick: () -> Unit, modifier: Modifier = Modifier,
         text,
         style = AurumType.headline,
         color = (color ?: p.accent).copy(alpha = if (enabled) 1f else 0.4f),
+        maxLines = 1,
+        softWrap = false,
         modifier = modifier
             .clip(RoundedCornerShape(8.dp))
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
