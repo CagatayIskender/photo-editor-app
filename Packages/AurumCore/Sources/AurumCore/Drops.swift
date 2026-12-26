@@ -103,51 +103,6 @@ public struct DayStamp: Codable, Equatable, Hashable, Comparable, Sendable {
     public static func < (lhs: DayStamp, rhs: DayStamp) -> Bool { lhs.dayNumber < rhs.dayNumber }
 }
 
-/// Consecutive days with at least one creation.
-public struct Streak: Codable, Equatable, Sendable {
-    public private(set) var lastDay: DayStamp?
-    /// Length of the run ending on `lastDay`.
-    public private(set) var length: Int
-    public private(set) var best: Int
-
-    public init() {
-        self.lastDay = nil
-        self.length = 0
-        self.best = 0
-    }
-
-    /// Records a creation. Several on one day count once; a day missed
-    /// starts a new run. Dates before the last recorded day are ignored.
-    public mutating func record(date: Date, calendar: Calendar) {
-        let today = DayStamp(date: date, calendar: calendar)
-        guard let last = lastDay else {
-            lastDay = today
-            length = 1
-            best = max(best, 1)
-            return
-        }
-        let gap = today.dayNumber - last.dayNumber
-        guard gap > 0 else { return }
-        length = gap == 1 ? length + 1 : 1
-        lastDay = today
-        best = max(best, length)
-    }
-
-    /// The streak as shown at `date`: still alive if the last creation was
-    /// today or yesterday, otherwise 0.
-    public func current(at date: Date, calendar: Calendar) -> Int {
-        guard let last = lastDay else { return 0 }
-        let gap = DayStamp(date: date, calendar: calendar).dayNumber - last.dayNumber
-        return gap <= 1 ? length : 0
-    }
-
-    /// True when the streak is alive but nothing has been created today yet.
-    public func isAtRisk(at date: Date, calendar: Calendar) -> Bool {
-        guard let last = lastDay, length > 0 else { return false }
-        return DayStamp(date: date, calendar: calendar).dayNumber - last.dayNumber == 1
-    }
-}
-
 extension Date {
     /// The date truncated to whole seconds, so it survives JSON exactly.
     var wholeSeconds: Date {

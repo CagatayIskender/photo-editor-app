@@ -144,7 +144,6 @@ public final class DepthMotionViewModel: ObservableObject {
             try await deps.photos.saveVideo(at: url)
             try? FileManager.default.removeItem(at: url)
             phase = .saved
-            deps.drops.recordCreation()
             deps.analytics.track(.exportCompleted(format: "mp4", watermark: watermark != nil, seconds: Date().timeIntervalSince(started)))
         } catch PhotoLibraryError.notAuthorized {
             phase = .failed(String(localized: "AURUM needs permission to add videos. You can allow it in Settings."))

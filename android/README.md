@@ -74,18 +74,19 @@ The ported pieces:
 - BeatGrid, BeatDetector and TemplateBuilder
 - AI job model and CreditLedger
 - Collage layouts and Carousel
-- Drops, DayStamp and Streak
+- Drops, and the monthly sheet (nine frames of a finished month)
 - ColorCube and LookPicks
 - FilmStock (the film response, grain, light leaks and dust shared with iOS)
 
 There is also `render/PixelRenderer`: a CPU renderer for looks and adjustments, explained below.
 
 ### `app`
-- **Onboarding**: the promise, choosing up to three aesthetics, and privacy.
+- **Onboarding**: one screen with a draggable before and after, and a button that opens the photo picker. The photo opens on its six frames; the collection of the frame that is kept becomes the user's taste.
 - **Shell**:
-  - Salon: featured collection, Create tiles, Auto Studio tiles, the active drop and creating streak, drafts to continue, and look rows by collection.
-  - Create: the photo picker plus tiles.
-  - Vault: drafts, and presets you can use, share or delete.
+  - Salon opens on the unfinished edit or the latest print, then recent prints, the film room, Create tiles, the active drop and one shelf of collections. A first visit opens on the film reel.
+  - The gold button between the tabs opens the photo picker.
+  - Vault: prints by month, drafts, and presets you can use, share or delete. A draft counts as unfinished until a print is made from it, and again once it changes after that print.
+  - The month's print: up to nine frames on one sheet, offered when a month ends and shared as a picture. It is drawn on the phone.
 - **Photo Picker API** (`PickVisualMedia`, images only). AURUM needs no storage permission to read photos. Drafts keep a persisted URI permission where the picker grants one.
 - **Studio**:
   - Looks:
@@ -105,7 +106,7 @@ There is also `render/PixelRenderer`: a CPU renderer for looks and adjustments, 
     - Free exports are capped at 2048 px and carry the watermark: Playfair at 26 units, ivory at 0.8, 32-unit margin, as on iOS.
     - Members export at full resolution with no mark.
   - Exports are saved as JPEG (quality 92) to `Pictures/AURUM` through MediaStore. Android 8–9 asks for `WRITE_EXTERNAL_STORAGE`; later versions don't need it.
-  - After export you can share the photo, and the export counts toward the streak.
+  - After export you can share the photo.
 - **Paywall**:
   - It is reachable only from export ("Join", or "Remove mark").
   - Purchases go through the `MembershipStore` interface:

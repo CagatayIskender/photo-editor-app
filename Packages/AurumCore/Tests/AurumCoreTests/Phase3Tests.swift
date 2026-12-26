@@ -229,7 +229,7 @@ final class CollageTests: XCTestCase {
     }
 }
 
-// MARK: - Drops and streaks
+// MARK: - Drops and days
 
 final class DropsTests: XCTestCase {
     func schedule() -> DropSchedule {
@@ -265,32 +265,7 @@ final class DropsTests: XCTestCase {
         XCTAssertThrowsError(try backwards.validate()) { XCTAssertEqual($0 as? DropSchedule.ValidationError, .endsBeforeStart("b")) }
     }
 
-    func testStreakCountsConsecutiveCalendarDays() throws {
-        let cal = P3.calendar
-        var streak = Streak()
-        XCTAssertEqual(streak.current(at: P3.day(2026, 12, 30), calendar: cal), 0)
-        streak.record(date: P3.day(2026, 12, 30, hour: 9), calendar: cal)
-        streak.record(date: P3.day(2026, 12, 30, hour: 22), calendar: cal)   // same day counts once
-        XCTAssertEqual(streak.length, 1)
-        streak.record(date: P3.day(2026, 12, 31, hour: 23, minute: 59), calendar: cal)
-        streak.record(date: P3.day(2027, 1, 1, hour: 0, minute: 1), calendar: cal)  // across the new year
-        XCTAssertEqual(streak.current(at: P3.day(2027, 1, 1), calendar: cal), 3)
-        XCTAssertFalse(streak.isAtRisk(at: P3.day(2027, 1, 1), calendar: cal))
-        // Still alive the next day until something is made.
-        XCTAssertEqual(streak.current(at: P3.day(2027, 1, 2, hour: 23), calendar: cal), 3)
-        XCTAssertTrue(streak.isAtRisk(at: P3.day(2027, 1, 2), calendar: cal))
-        // A missed day resets.
-        XCTAssertEqual(streak.current(at: P3.day(2027, 1, 3, hour: 0), calendar: cal), 0)
-        streak.record(date: P3.day(2027, 1, 3), calendar: cal)
-        XCTAssertEqual(streak.length, 1)
-        XCTAssertEqual(streak.best, 3)
-        // Old dates are ignored.
-        streak.record(date: P3.day(2026, 6, 1), calendar: cal)
-        XCTAssertEqual(streak.lastDay, DayStamp(year: 2027, month: 1, day: 3))
-        try P3.roundTrip(streak)
-    }
-
-    func testStreakUsesTheCalendarTimeZone() {
+    func testDayStampUsesTheCalendarTimeZone() {
         // 22:30 UTC on 28 Feb 2028 is already 29 Feb (leap day) at UTC+3.
         var utc = Calendar(identifier: .gregorian)
         utc.timeZone = TimeZone(secondsFromGMT: 0)!
@@ -298,11 +273,6 @@ final class DropsTests: XCTestCase {
         XCTAssertEqual(DayStamp(date: lateUTC, calendar: utc), DayStamp(year: 2028, month: 2, day: 28))
         XCTAssertEqual(DayStamp(date: lateUTC, calendar: P3.calendar), DayStamp(year: 2028, month: 2, day: 29))
 
-        var streak = Streak()
-        streak.record(date: P3.day(2028, 2, 28), calendar: P3.calendar)
-        streak.record(date: lateUTC, calendar: P3.calendar)
-        streak.record(date: P3.day(2028, 3, 1), calendar: P3.calendar)
-        XCTAssertEqual(streak.length, 3)
         XCTAssertEqual(DayStamp(year: 2028, month: 3, day: 1).dayNumber - DayStamp(year: 2028, month: 2, day: 28).dayNumber, 2)
         XCTAssertEqual(DayStamp(year: 2027, month: 3, day: 1).dayNumber - DayStamp(year: 2027, month: 2, day: 28).dayNumber, 1)
         XCTAssertLessThan(DayStamp(year: 2026, month: 12, day: 31), DayStamp(year: 2027, month: 1, day: 1))

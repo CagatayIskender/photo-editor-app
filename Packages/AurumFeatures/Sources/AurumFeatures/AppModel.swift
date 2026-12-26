@@ -22,7 +22,7 @@ public struct AppDependencies {
     public var preferences: Preferences
     /// Templates, intro and outro styles and the music catalogue.
     public var content: ContentLibrary
-    /// Seasonal drops and the creation streak.
+    /// Seasonal drops.
     public var drops: DropsStore
 
     public init(catalog: LookCatalog, brand: Brand, engine: RenderEngine, photos: PhotoLibraryService, drafts: DraftStore, presets: PresetStore, purchases: PurchaseService, analytics: Analytics, remoteConfig: RemoteConfig, preferences: Preferences, content: ContentLibrary = ContentLibrary.load(from: .main), drops: DropsStore? = nil, prints: PrintStore = PrintStore(directory: PrintStore.defaultDirectory())) {
@@ -56,7 +56,7 @@ public struct AppDependencies {
             remoteConfig: BundledRemoteConfig(),
             preferences: Preferences(defaults: UserDefaults(suiteName: "aurum.sample.\(UUID().uuidString)") ?? .standard),
             content: ContentLibrary.load(from: .main),
-            drops: DropsStore(bundle: .main, defaults: UserDefaults(suiteName: "aurum.sample.drops.\(UUID().uuidString)") ?? .standard),
+            drops: DropsStore(bundle: .main),
             prints: PrintStore(directory: directory.appendingPathComponent("Prints"))
         )
     }
