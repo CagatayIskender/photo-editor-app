@@ -115,36 +115,7 @@ private fun Editor(model: AppViewModel, session: StudioSession) {
                     }
                 }
             }
-            // Six tools: spread across the width when they fit, scroll sideways when they don't.
-            BoxWithConstraints(Modifier.fillMaxWidth()) {
-            val rowWidth = maxWidth
-            Row(
-                Modifier.horizontalScroll(rememberScrollState()).widthIn(min = rowWidth).padding(horizontal = Spacing.xs),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-            ) {
-                for (tool in StudioTool.entries) {
-                    val isSelected = session.tool == tool
-                    val tint by animateColorAsState(if (isSelected) p.accent else p.textTertiary, motion(), label = "toolTint")
-                    val mark by animateFloatAsState(if (isSelected) 1f else 0f, motion(700), label = "toolMark")
-                    Text(
-                        tr(tool.titleKey),
-                        style = AurumType.headline,
-                        color = tint,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .clickable(role = Role.Tab) { session.tool = tool }
-                            .semantics { selected = isSelected }
-                            // A gold line that draws outwards from the middle.
-                            .drawBehind {
-                                val half = 9.dp.toPx() * mark
-                                val y = size.height - 5.dp.toPx()
-                                if (half > 0f) drawLine(p.accent, Offset(size.width / 2 - half, y), Offset(size.width / 2 + half, y), 1.5.dp.toPx(), StrokeCap.Round)
-                            }
-                            .padding(horizontal = 8.dp, vertical = 12.dp),
-                    )
-                }
-            }
-            }
+            ToolRail(session)
         }
 
         // Kept while it fades out, after the session has let go of it.
@@ -156,6 +127,54 @@ private fun Editor(model: AppViewModel, session: StudioSession) {
         }
     }
 }
+
+/** The tools as icons with names: spread across the width when they fit, scrolling sideways when they don't. */
+@Composable
+private fun ToolRail(session: StudioSession) {
+    val p = LocalPalette.current
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val rowWidth = maxWidth
+        Row(
+            Modifier.horizontalScroll(rememberScrollState()).widthIn(min = rowWidth).padding(horizontal = 4.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+        ) {
+            for (tool in StudioTool.entries) {
+                val isSelected = session.tool == tool
+                val tint by animateColorAsState(if (isSelected) p.accent else p.textTertiary, motion(), label = "toolTint")
+                val mark by animateFloatAsState(if (isSelected) 1f else 0f, motion(700), label = "toolMark")
+                Column(
+                    Modifier
+                        .widthIn(min = 48.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable(role = Role.Tab) { session.tool = tool }
+                        .semantics { selected = isSelected }
+                        // A gold line that draws outwards from the middle.
+                        .drawBehind {
+                            val half = 9.dp.toPx() * mark
+                            val y = size.height - 2.dp.toPx()
+                            if (half > 0f) drawLine(p.accent, Offset(size.width / 2 - half, y), Offset(size.width / 2 + half, y), 1.5.dp.toPx(), StrokeCap.Round)
+                        }
+                        .padding(horizontal = 4.dp, vertical = 8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Icon(tool.icon, null, tint = tint, modifier = Modifier.size(22.dp))
+                    Text(tr(tool.titleKey), style = AurumType.caption, color = tint, maxLines = 1, softWrap = false)
+                }
+            }
+        }
+    }
+}
+
+private val StudioTool.icon
+    get() = when (this) {
+        StudioTool.looks -> AurumIcons.looks
+        StudioTool.adjust -> AurumIcons.adjust
+        StudioTool.retouch -> AurumIcons.face
+        StudioTool.crop -> AurumIcons.crop
+        StudioTool.text -> AurumIcons.text
+        StudioTool.stickers -> AurumIcons.sticker
+    }
 
 /** Touch and hold to see the photo without looks or adjustments. */
 @Composable

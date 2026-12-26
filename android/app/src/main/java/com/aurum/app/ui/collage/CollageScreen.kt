@@ -14,6 +14,8 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -223,13 +225,15 @@ fun CollageScreen(model: AppViewModel) {
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 val backgroundLabel = tr("Background colour")
-                CollageSession.backgrounds.forEach { hex ->
-                    BackgroundSwatch(hex, project.backgroundHex == hex, backgroundLabel) {
-                        session.setBackground(hex)
-                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                // The colours scroll, so the button beside them always shows in full.
+                Row(Modifier.weight(1f).horizontalScroll(rememberScrollState())) {
+                    CollageSession.backgrounds.forEach { hex ->
+                        BackgroundSwatch(hex, project.backgroundHex == hex, backgroundLabel) {
+                            session.setBackground(hex)
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        }
                     }
                 }
-                Spacer(Modifier.weight(1f))
                 if (session.emptyCellCount > 0) TextAction(tr("Add photos"), { pickFill() })
             }
         }

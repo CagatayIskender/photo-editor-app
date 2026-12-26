@@ -223,7 +223,7 @@ class OverlayPainter(private val context: Context) {
             "playfair_display_italic" to R.font.playfair_display_italic,
             "playfair_display_medium" to R.font.playfair_display_medium,
             "cormorant_garamond_medium_italic" to R.font.cormorant_garamond_medium_italic,
-            "italiana_regular" to R.font.italiana_regular,
+            "aurum_roman_regular" to R.font.aurum_roman_regular,
             "bodoni_moda_medium" to R.font.bodoni_moda_medium,
             "inter_medium" to R.font.inter_medium,
         )

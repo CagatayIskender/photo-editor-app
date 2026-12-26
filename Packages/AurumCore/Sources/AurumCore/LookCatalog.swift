@@ -67,7 +67,29 @@ public struct LookCatalog: Codable, Equatable, Sendable {
         "sparkle": ["glitter", "bling", "diamond", "shimmer"],
         "dreamy": ["haze", "soft", "glow"],
         "moody": ["dark", "noir", "shadow"],
-        "film": ["analog", "35mm", "grain"]
+        "film": ["analog", "35mm", "grain"],
+        // Turkish words people type; look names and tags are English.
+        "sıcak": ["warm", "golden"],
+        "soğuk": ["cool", "cold"],
+        "siyah": ["bw"],
+        "beyaz": ["bw"],
+        "sinematik": ["cinematic", "movie"],
+        "gece": ["night"],
+        "yumuşak": ["soft"],
+        "gren": ["grain"],
+        "mavi": ["blue"],
+        "yeşil": ["green"],
+        "pastel": ["pastel"],
+        "canlı": ["vivid"],
+        "yaz": ["summer"],
+        "kış": ["winter"],
+        "sonbahar": ["autumn"],
+        "ışıltı": ["sparkle"],
+        "parıltı": ["glow", "sparkle"],
+        "karanlık": ["dark", "moody"],
+        "kaset": ["tape", "vhs"],
+        "seyahat": ["travel"],
+        "portre": ["portrait", "skin"]
     ]
 
     /// Ranks looks against a free-text query. Name matches rank above

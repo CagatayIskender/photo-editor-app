@@ -70,7 +70,7 @@ targets:
           - Inter-Medium.ttf
           - Inter-SemiBold.ttf
           - CormorantGaramond-MediumItalic.ttf
-          - Italiana-Regular.ttf
+          - AurumRoman-Regular.ttf
           - BodoniModa-Medium.ttf
         CFBundleURLTypes:
           - CFBundleURLSchemes: [aurum]

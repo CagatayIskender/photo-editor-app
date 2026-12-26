@@ -82,6 +82,11 @@ class LookCatalogTest {
 
     @Test fun searchUsesSynonyms() = assertEquals(listOf("noir.a"), TestSupport.smallCatalog.search("bw").map { it.id })
 
+    @Test fun searchUnderstandsTurkish() {
+        val c = TestSupport.shippedCatalog()
+        for (word in listOf("Sıcak", "siyah beyaz", "sinematik", "gece")) assertTrue(word, c.search(word).isNotEmpty())
+    }
+
     @Test fun searchFindsRealLooks() {
         val c = TestSupport.shippedCatalog()
         assertTrue(c.search("warm film").isNotEmpty())

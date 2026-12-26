@@ -88,6 +88,13 @@ final class LookCatalogTests: XCTestCase {
         XCTAssertEqual(results.map(\.id), ["noir.a"])
     }
 
+    func testSearchUnderstandsTurkish() throws {
+        let catalog = try TestSupport.shippedCatalog()
+        for word in ["Sıcak", "siyah beyaz", "sinematik", "gece"] {
+            XCTAssertFalse(catalog.search(word).isEmpty, word)
+        }
+    }
+
     func testSearchFindsRealLooks() throws {
         let catalog = try TestSupport.shippedCatalog()
         XCTAssertFalse(catalog.search("warm film").isEmpty)

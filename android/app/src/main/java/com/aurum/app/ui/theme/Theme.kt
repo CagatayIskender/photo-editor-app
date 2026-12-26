@@ -70,7 +70,7 @@ object AurumFonts {
         Font(R.font.playfair_display_medium, FontWeight.Medium),
         Font(R.font.playfair_display_italic, FontWeight.Normal, FontStyle.Italic),
     )
-    val italiana = FontFamily(Font(R.font.italiana_regular))
+    val roman = FontFamily(Font(R.font.aurum_roman_regular))
     val text = FontFamily(
         Font(R.font.inter_regular, FontWeight.Normal),
         Font(R.font.inter_medium, FontWeight.Medium),
@@ -82,7 +82,7 @@ object AurumFonts {
 object AurumType {
     val display = TextStyle(fontFamily = AurumFonts.display, fontWeight = FontWeight.Medium, fontSize = 34.sp, lineHeight = 40.sp)
     val title = TextStyle(fontFamily = AurumFonts.display, fontWeight = FontWeight.Medium, fontSize = 26.sp, lineHeight = 32.sp)
-    val editorial = TextStyle(fontFamily = AurumFonts.italiana, fontSize = 22.sp, lineHeight = 28.sp)
+    val editorial = TextStyle(fontFamily = AurumFonts.roman, fontSize = 22.sp, lineHeight = 28.sp)
     val headline = TextStyle(fontFamily = AurumFonts.text, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, lineHeight = 22.sp)
     val body = TextStyle(fontFamily = AurumFonts.text, fontWeight = FontWeight.Normal, fontSize = 15.sp, lineHeight = 22.sp)
     val caption = TextStyle(fontFamily = AurumFonts.text, fontWeight = FontWeight.Normal, fontSize = 12.sp, lineHeight = 16.sp)

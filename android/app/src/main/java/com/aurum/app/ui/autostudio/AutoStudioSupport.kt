@@ -50,6 +50,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.aurum.app.l10n.capitals
 import com.aurum.app.l10n.tr
 import com.aurum.app.ui.common.AurumIcons
 import com.aurum.app.ui.common.IconAction
@@ -139,7 +140,7 @@ fun AtelierNote(title: String, message: String, modifier: Modifier = Modifier) {
             .semantics(mergeDescendants = true) {},
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Text(title.uppercase(), style = AurumType.label, color = p.accent)
+        Text(capitals(title), style = AurumType.label, color = p.accent)
         Text(message, style = AurumType.caption, color = p.textSecondary)
     }
 }
