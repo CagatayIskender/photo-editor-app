@@ -2,6 +2,8 @@ package com.aurum.app.ui
 
 import android.app.Application
 import android.net.Uri
+import android.util.Log
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -9,6 +11,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.aurum.app.container
 import com.aurum.app.data.PrintSummary
+import com.aurum.app.data.Removal
 import com.aurum.app.imaging.ImageLoader
 import com.aurum.app.l10n.tr
 import com.aurum.app.video.MediaKeeper
@@ -25,6 +28,7 @@ import com.aurum.core.VideoProject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.IOException
 import java.time.Clock
 import java.time.YearMonth
 import java.util.UUID
@@ -86,6 +90,16 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     /** Like [notice], with a button. */
     var offer by mutableStateOf<Offer?>(null)
 
+    /** Deleted things that can still be taken back; empty until the stores are read. */
+    var undoable by mutableStateOf<List<Removal>>(emptyList())
+        private set
+
+    /** Out of the lists, but still on the phone until [finishRemoving] is through with them. */
+    private var pending by mutableStateOf(container.prefs.removals)
+
+    /** The prints, edits and presets no screen shows, because the user deleted them. */
+    val hidden: Set<UUID> by derivedStateOf { pending.flatMapTo(mutableSetOf()) { listOfNotNull(it.id, it.edit) } }
+
     /** Applied to the next photo picked: a look tapped in the Salon, or a preset. */
     private var queuedLookID: String? = null
     private var queuedPreset: Preset? = null
@@ -99,6 +113,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             container.videoDrafts.refresh()
             container.prints.refresh()
             container.presets.refresh()
+            // Deleted just before the app was closed: the choice to take it back is still theirs.
+            undoable = pending.filter(::exists)
+            keepPending(undoable)
             container.membership.refresh()
         }
     }
@@ -190,7 +207,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     /** For a draft whose photo is gone. It stays until the user says so: the photo may come back, for example from a backup. */
     private fun offerToRemove(id: UUID) {
         val app = getApplication<Application>()
-        offer = Offer(app.tr("This draft could not be opened."), app.tr("Delete draft")) { deleteDraft(id) }
+        offer = Offer(app.tr("This draft could not be opened."), app.tr("Delete draft")) { removeDraft(id) }
     }
 
     /** Takes up something unfinished exactly where it was left. */
@@ -232,16 +249,78 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
      */
     fun removePrint(id: UUID) {
         openPrint = null
+        val prints = container.prints.prints.value.filter { it.record.id !in hidden }
+        val edit = prints.firstOrNull { it.record.id == id }?.record?.documentID
+        val otherPrint = prints.any { it.record.id != id && it.record.documentID == edit }
+        val isUnfinished = unfinishedWork(container.drafts.drafts.value, container.videoDrafts.drafts.value, prints).any { it.id == edit }
+        remove(Removal(Removal.Kind.print, id, edit?.takeIf { !otherPrint && !isUnfinished }))
+    }
+
+    fun removeDraft(id: UUID) = remove(Removal(Removal.Kind.draft, id))
+
+    fun removePreset(id: UUID) = remove(Removal(Removal.Kind.preset, id))
+
+    /** Several deleted one after the other come back, or go, together. */
+    private fun remove(removal: Removal) {
+        if (removal.id in hidden) return
+        undoable = undoable + removal
+        keepPending(pending + removal)
+    }
+
+    /** Brings back everything deleted since the last [finishRemoving]. */
+    fun undoRemoving() {
+        keepPending(pending - undoable.toSet())
+        undoable = emptyList()
+    }
+
+    /** The time to take it back is over: deletes for good. */
+    fun finishRemoving() {
+        val going = undoable
+        undoable = emptyList()
         viewModelScope.launch {
-            val prints = container.prints.prints.value
-            val record = prints.firstOrNull { it.record.id == id }?.record
-            val edit = record?.documentID
-            val otherPrint = prints.any { it.record.id != id && it.record.documentID == edit }
-            val isUnfinished = unfinishedWork(container.drafts.drafts.value, container.videoDrafts.drafts.value, prints).any { it.id == edit }
-            if (edit != null && !otherPrint && !isUnfinished) deleteDraft(edit)
-            container.prints.delete(id)
-            val app = getApplication<Application>()
-            notice = if (record?.kind == PrintRecord.VIDEO) app.tr("Removed from the Vault. The video stays in your library.") else app.tr("Removed from the Vault. The photo stays in your library.")
+            for (removal in going) {
+                try {
+                    delete(removal)
+                } catch (e: IOException) {
+                    // It comes back into the lists, which is the truth.
+                    Log.w("AURUM", "not deleted", e)
+                }
+                keepPending(pending - removal)
+            }
+        }
+    }
+
+    private suspend fun delete(removal: Removal) = when (removal.kind) {
+        Removal.Kind.draft -> deleteDraft(removal.id)
+        Removal.Kind.preset -> container.presets.delete(removal.id)
+        Removal.Kind.print -> {
+            removal.edit?.let { deleteDraft(it) }
+            container.prints.delete(removal.id)
+        }
+    }
+
+    private fun keepPending(removals: List<Removal>) {
+        pending = removals
+        container.prefs.removals = removals
+    }
+
+    private fun exists(removal: Removal): Boolean = when (removal.kind) {
+        Removal.Kind.draft -> container.videoDrafts.contains(removal.id) || container.drafts.drafts.value.any { it.id == removal.id }
+        Removal.Kind.preset -> container.presets.presets.value.any { it.id == removal.id }
+        Removal.Kind.print -> container.prints.prints.value.any { it.record.id == removal.id }
+    }
+
+    /** What to say beside "Undo". */
+    fun removedText(removals: List<Removal>): String {
+        val app = getApplication<Application>()
+        val only = removals.singleOrNull() ?: return app.tr("%lld items deleted", removals.size)
+        return when (only.kind) {
+            Removal.Kind.draft -> app.tr("Draft deleted")
+            Removal.Kind.preset -> app.tr("Preset deleted")
+            Removal.Kind.print -> {
+                val isVideo = container.prints.prints.value.any { it.record.id == only.id && it.record.kind == PrintRecord.VIDEO }
+                if (isVideo) app.tr("Removed from the Vault. The video stays in your library.") else app.tr("Removed from the Vault. The photo stays in your library.")
+            }
         }
     }
 
@@ -268,11 +347,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /** Deletes a photo or video draft; ids never repeat between the two. */
-    fun deleteDraft(id: UUID) = viewModelScope.launch {
+    private suspend fun deleteDraft(id: UUID) {
         if (container.videoDrafts.contains(id)) container.videoDrafts.delete(id) else container.drafts.delete(id)
     }
-
-    fun deletePreset(id: UUID) = viewModelScope.launch { container.presets.delete(id) }
 
     fun presetLink(preset: Preset): String = linkCodec.link(preset)
 
@@ -285,6 +362,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             notice = app.tr("That link isn't a preset AURUM can open.")
             return
         }
+        // The same preset deleted a moment ago is wanted again.
+        undoable = undoable.filter { it.id != preset.id }
+        keepPending(pending.filter { it.id != preset.id })
         viewModelScope.launch { container.presets.add(preset) }
         if (screen == Screen.Onboarding) completeOnboarding()
         if (screen !is Screen.Studio) {
