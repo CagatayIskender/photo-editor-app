@@ -14,7 +14,7 @@ struct OverlayLayer: View {
 
     var body: some View {
         ZStack {
-            ForEach(model.document.overlays.filter { !$0.isHidden }) { overlay in
+            ForEach(model.overlays.filter { !$0.isHidden }) { overlay in
                 OverlayItemView(overlay: overlay, unit: unit, frame: frame, isSelected: model.selectedOverlayID == overlay.id, model: model)
             }
         }
@@ -29,6 +29,9 @@ struct OverlayItemView: View {
     let isSelected: Bool
     @ObservedObject var model: StudioViewModel
 
+    /// A text that waits for its words shows, faintly, where they will be.
+    private var isHint: Bool { model.pendingText?.id == overlay.id }
+
     /// The overlay as it was when the current gesture began.
     @State private var gestureBase: Overlay?
 
@@ -36,7 +39,7 @@ struct OverlayItemView: View {
         content
             .scaleEffect(overlay.scale)
             .rotationEffect(.degrees(overlay.rotationDegrees))
-            .opacity(overlay.opacity)
+            .opacity(overlay.opacity * (isHint ? 0.55 : 1))
             .blendMode(Self.blendMode(overlay.blendMode))
             .overlay {
                 if isSelected {
@@ -66,19 +69,25 @@ struct OverlayItemView: View {
     @ViewBuilder
     private var content: some View {
         switch overlay.content {
-        case .text(let text): TextOverlayView(text: text, unit: unit)
+        case .text(let text): TextOverlayView(text: isHint ? Self.hint(for: text) : text, unit: unit)
         case .sticker(let sticker): StickerOverlayView(sticker: sticker, unit: unit)
         }
     }
 
     private var accessibilityName: String {
         switch overlay.content {
-        case .text(let text): return String(localized: "Text: \(text.text)")
+        case .text(let text): return isHint ? String(localized: "Your words") : String(localized: "Text: \(text.text)")
         case .sticker(let sticker):
             let name = StickerDefinition.starterSet.first { $0.id == sticker.stickerID }?.name
             let localizedName = name.map(Localized.dynamic) ?? String(localized: "Sticker")
             return String(localized: "Sticker: \(localizedName)")
         }
+    }
+
+    private static func hint(for text: TextOverlay) -> TextOverlay {
+        var hint = text
+        hint.text = String(localized: "Your words")
+        return hint
     }
 
     /// Drag, pinch and rotate together; the whole gesture is one undo step.

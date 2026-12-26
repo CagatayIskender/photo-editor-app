@@ -487,12 +487,14 @@ class StudioSession(
     fun undo() {
         if (pendingText != null) {
             // Takes back the empty text, and with it any words just erased.
+            val wasErased = isPendingErased
             dropPendingText()
             if (history.isInTransaction) {
                 history.cancelTransaction()
                 publish(history.current)
+                return
             }
-            return
+            if (!wasErased) return
         }
         history.undo()?.let(::publish)
     }
@@ -505,7 +507,10 @@ class StudioSession(
         val index = document.overlays.indexOfFirst { it.id == overlay.id }
         val doc = when {
             overlay.isBlank -> {
-                if (index >= 0) pendingIndex = index
+                if (index >= 0) {
+                    pendingIndex = index
+                    isPendingErased = true
+                }
                 pendingText = overlay
                 document.removeOverlay(overlay.id)
             }
@@ -528,8 +533,9 @@ class StudioSession(
      */
     var pendingText by mutableStateOf<Overlay?>(null)
         private set
-    /** Where in the stack [pendingText] belongs. */
+    /** Where in the stack [pendingText] belongs, and whether its words were in the document before. */
     private var pendingIndex = 0
+    private var isPendingErased = false
 
     /** What lies on the photo while it is edited: the document's overlays and [pendingText]. */
     val overlays: List<Overlay>
@@ -542,6 +548,7 @@ class StudioSession(
         end()
         val new = Overlay(content = OverlayContent.Text(TextOverlay(text = "")))
         pendingIndex = document.overlays.size
+        isPendingErased = false
         pendingText = new
         selectedOverlayID = new.id
     }
