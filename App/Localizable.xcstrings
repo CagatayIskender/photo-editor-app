@@ -4361,16 +4361,6 @@
         }
       }
     },
-    "Auto Studio" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Otomatik Stüdyo"
-          }
-        }
-      }
-    },
     "Looking at your photo…" : {
       "localizations" : {
         "tr" : {
@@ -4527,16 +4517,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rengi dengele"
-          }
-        }
-      }
-    },
-    "Enhance, retouch, remove" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "İyileştir, rötuşla, kaldır"
           }
         }
       }

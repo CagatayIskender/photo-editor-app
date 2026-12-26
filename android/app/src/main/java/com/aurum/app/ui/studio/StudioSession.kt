@@ -187,8 +187,7 @@ class StudioSession(
     // ---------------------------------------------------------------- loading
 
     /** Opens the photo: on the six frames when [chooseLook], in the look picked beforehand, or as it was left. */
-    fun load(chooseLook: Boolean, queuedLookID: String?, tool: StudioTool = StudioTool.looks) {
-        this.tool = tool
+    fun load(chooseLook: Boolean, queuedLookID: String?) {
         val queued = queuedLookID?.let(catalog::look)
         isChoosingLook = chooseLook && queued == null
         scope.launch {

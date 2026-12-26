@@ -153,8 +153,6 @@ public final class AppModel: ObservableObject {
     @Published public var queuedLookID: String?
     /// A preset opened from a shared link, applied to the next photo picked.
     @Published public var queuedPreset: Preset?
-    /// The tool the next photo picked is opened for.
-    private var queuedTool: StudioTool?
     @Published public var notice: String?
 
     public init(deps: AppDependencies) {
@@ -218,11 +216,9 @@ public final class AppModel: ObservableObject {
         deps.analytics.track(.photoImported(source: "library"))
         let lookID = queuedLookID
         let preset = queuedPreset
-        let tool = queuedTool
         queuedLookID = nil
         queuedPreset = nil
-        queuedTool = nil
-        Task { await model.load(startingLook: lookID, preset: preset, tool: tool) }
+        Task { await model.load(startingLook: lookID, preset: preset) }
     }
 
     /// Reopens a saved draft exactly as it was left.
@@ -240,7 +236,6 @@ public final class AppModel: ObservableObject {
 
     /// Called by the picker sheet once it is fully dismissed.
     public func pickerDidDismiss() {
-        queuedTool = nil
         if let model = pendingStudio {
             pendingStudio = nil
             studio = model
@@ -307,13 +302,6 @@ public final class AppModel: ObservableObject {
     public func startCreating(withLook lookID: String? = nil) {
         if let lookID { queuedLookID = lookID }
         isPickerPresented = true
-    }
-
-    /// Picks a photo and opens it on what it could do with.
-    public func startFixing() {
-        queuedTool = .fixes
-        isPickerPresented = true
-        deps.analytics.track(.toolOpened(tool: "fixes"))
     }
 
     // MARK: Video, templates and camera
