@@ -351,6 +351,7 @@
     <string name="s_next_look">Sonraki görünüm</string>
     <string name="s_nineties_home_video_kept_in_a_velvet_box">Kadife kutuda saklanmış doksanlar ev videosu.</string>
     <string name="s_no_drafts_yet">Henüz taslak yok</string>
+    <string name="s_no_face_was_found_in_this_photo_so_skin_retouchi">Bu fotoğrafta yüz bulunamadı; cilt rötuşu kapalı.</string>
     <string name="s_no_free_trial">Deneme süresi yok</string>
     <string name="s_no_membership_was_found_for_this_apple_id">Bu Apple ID için üyelik bulunamadı.</string>
     <string name="s_no_membership_was_found_for_this_google_account">Bu Google hesabı için üyelik bulunamadı.</string>
@@ -385,6 +386,7 @@
     <string name="s_opening_your_photo">Fotoğrafın açılıyor…</string>
     <string name="s_orbit">Yörünge</string>
     <string name="s_original_c0a806">Orijinal</string>
+    <string name="s_original_photo">Özgün</string>
     <string name="s_ornaments">Süsler</string>
     <string name="s_out">Çıkış</string>
     <string name="s_outline">Çerçeve</string>

@@ -2,7 +2,6 @@ package com.aurum.app.ui.studio
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,56 +13,54 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.Font
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.aurum.app.imaging.OverlayPainter
 import com.aurum.app.l10n.tr
 import com.aurum.app.l10n.trDynamic
 import com.aurum.app.ui.common.AurumIcons
 import com.aurum.app.ui.common.Chip
+import com.aurum.app.ui.common.ColourChoices
 import com.aurum.app.ui.common.CrownBadge
 import com.aurum.app.ui.common.FilmDial
+import com.aurum.app.ui.common.FontChoices
 import com.aurum.app.ui.common.IconAction
 import com.aurum.app.ui.common.OutlineButton
+import com.aurum.app.ui.common.StyleChoices
 import com.aurum.app.ui.common.TextAction
 import com.aurum.app.ui.theme.AurumType
 import com.aurum.app.ui.theme.LocalPalette
 import com.aurum.app.ui.theme.Spacing
-import com.aurum.app.ui.theme.hex
 import com.aurum.core.AdjustmentControl
 import com.aurum.core.AdjustmentSet
 import com.aurum.core.AspectPreset
 import com.aurum.core.CropSpec
 import com.aurum.core.Overlay
 import com.aurum.core.OverlayContent
-import com.aurum.core.OverlayFont
 import com.aurum.core.StickerDefinition
 import com.aurum.core.StickerOverlay
 import com.aurum.core.TextOverlay
-import com.aurum.core.TextStyle as OverlayTextStyle
 import com.aurum.core.Tier
 import com.aurum.core.mirrored
 import com.aurum.core.turned
@@ -141,34 +138,18 @@ fun CropPanel(session: StudioSession) {
 
 // ---------------------------------------------------------------- Text
 
-private val TEXT_COLOURS = listOf("#F4EFE6", "#C9A86A", "#0B0B0C", "#B9A28A", "#8C2F39", "#3D5A6C")
-
-private val TEXT_STYLES = listOf(
-    OverlayTextStyle.plain to "Plain",
-    OverlayTextStyle.shadow to "Shadow",
-    OverlayTextStyle.outline to "Outline",
-    OverlayTextStyle.glow to "Glow",
-    OverlayTextStyle.gradient to "Gilded",
-    OverlayTextStyle.box to "Label",
-)
-
 @Composable
 fun TextPanel(session: StudioSession) {
     val p = LocalPalette.current
     val overlay = session.selectedOverlay
     val text = (overlay?.content as? OverlayContent.Text)?.text
-    val defaultWords = tr("Your words")
     // A text edit stays one undo step until the panel closes or another overlay is picked.
     DisposableEffect(overlay?.id) { onDispose { session.end() } }
 
     Column(Modifier.fillMaxWidth().padding(vertical = Spacing.s), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
         if (overlay == null || text == null) {
             Column(Modifier.padding(horizontal = Spacing.m), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
-                OutlineButton(tr("Add text"), onClick = {
-                    val new = Overlay(content = OverlayContent.Text(TextOverlay(text = defaultWords)))
-                    session.commit(session.document.addOverlay(new))
-                    session.selectedOverlayID = new.id
-                }, icon = AurumIcons.plus)
+                OutlineButton(tr("Add text"), onClick = session::addText, icon = AurumIcons.plus)
                 Text(tr("Tap text on the photo to edit it. Drag, pinch and rotate to place it."), style = AurumType.caption, color = p.textTertiary)
             }
         } else {
@@ -184,64 +165,33 @@ private fun TextEditor(session: StudioSession, overlay: Overlay, text: TextOverl
         fun change(t: TextOverlay, live: Boolean = false) =
             session.updateOverlay(overlay.copy(content = OverlayContent.Text(t)), live)
 
-        OutlinedTextField(
-            value = text.text,
-            onValueChange = { change(text.copy(text = it), live = true) },
-            label = { Text(tr("Your words")) },
-            textStyle = AurumType.body,
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = p.accent, unfocusedBorderColor = p.hairline,
-                focusedTextColor = p.textPrimary, unfocusedTextColor = p.textPrimary, cursorColor = p.accent,
-                focusedLabelColor = p.accent,
-            ),
-            modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.m),
-        )
-        LazyRow(contentPadding = PaddingValues(horizontal = Spacing.m), horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-            items(OverlayFont.all, key = { it.id }) { font ->
-                val family = OverlayPainter.FONT_RESOURCES[font.resourceName]?.let {
-                    FontFamily(Font(it, style = if (font.isItalic) FontStyle.Italic else FontStyle.Normal))
-                }
-                val fontLabel = tr("Font %@", font.displayName)
-                Chip(
-                    font.displayName,
-                    text.fontID == font.id,
-                    { session.end(); change(text.copy(fontID = font.id)) },
-                    Modifier.semantics { contentDescription = fontLabel },
-                    fontFamilyStyle = TextStyle(fontFamily = family ?: FontFamily.Serif, fontSize = 15.sp),
-                )
-            }
-        }
-        LazyRow(contentPadding = PaddingValues(horizontal = Spacing.m), horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
-            items(TEXT_COLOURS, key = { it }) { hexValue ->
-                val isSelected = text.colorHex.equals(hexValue, ignoreCase = true)
-                val colourLabel = tr("Colour %@", hexValue)
-                Box(
-                    Modifier
-                        .size(32.dp)
-                        .clip(CircleShape)
-                        .background(hex(hexValue))
-                        .border(if (isSelected) 2.dp else 1.dp, if (isSelected) p.accent else p.hairline, CircleShape)
-                        .clickable(role = Role.RadioButton) { session.end(); change(text.copy(colorHex = hexValue)) }
-                        .semantics { contentDescription = colourLabel; selected = isSelected },
-                )
-            }
-        }
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            LazyRow(
-                Modifier.weight(1f),
-                contentPadding = PaddingValues(horizontal = Spacing.m),
-                horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
-            ) {
-                items(TEXT_STYLES, key = { it.first.name }) { (style, key) ->
-                    Chip(tr(key), text.style == style, { session.end(); change(text.copy(style = style)) })
-                }
-            }
+        val field = remember { FocusRequester() }
+        // A new text waits for its words with the keyboard out.
+        LaunchedEffect(overlay.id) { if (text.text.isEmpty()) field.requestFocus() }
+        Row(Modifier.fillMaxWidth().padding(start = Spacing.m, end = Spacing.xs), verticalAlignment = Alignment.CenterVertically) {
+            OutlinedTextField(
+                value = text.text,
+                onValueChange = { change(text.copy(text = it), live = true) },
+                label = { Text(tr("Your words")) },
+                textStyle = AurumType.body,
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = p.accent, unfocusedBorderColor = p.hairline,
+                    focusedTextColor = p.textPrimary, unfocusedTextColor = p.textPrimary, cursorColor = p.accent,
+                    focusedLabelColor = p.accent,
+                ),
+                modifier = Modifier.weight(1f).focusRequester(field),
+            )
             IconAction(AurumIcons.trash, tr("Delete text"), {
                 session.end()
                 session.commit(session.document.removeOverlay(overlay.id))
                 session.selectedOverlayID = null
             })
         }
+        // Choosing how the text looks is a step of its own, apart from the typing before it.
+        fun dress(t: TextOverlay) { session.end(); change(t) }
+        FontChoices(text, ::dress)
+        ColourChoices(text, ::dress)
+        StyleChoices(text, ::dress)
     }
 }
 

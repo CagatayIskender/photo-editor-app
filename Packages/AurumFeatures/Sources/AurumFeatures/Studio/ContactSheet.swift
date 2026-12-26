@@ -19,7 +19,10 @@ struct ContactSheet: View {
     @State private var cells: [Int: CGRect] = [:]
 
     private static let space = "contactSheet"
-    private static let caption: CGFloat = 30
+    /// Room for a frame's name: 30 pt with ordinary text. Large text gets a second line.
+    private var caption: CGFloat { isLarge ? min(nameLine, 24) * 2 + 8 : max(30, nameLine + 14) }
+    private var isLarge: Bool { nameLine > 19 }
+    @ScaledMetric(relativeTo: .footnote) private var nameLine: CGFloat = 16
     private static let gapX: CGFloat = 10
     private static let gapY: CGFloat = 6
 
@@ -27,6 +30,8 @@ struct ContactSheet: View {
         ZStack {
             AurumColor.background.ignoresSafeArea()
             sheet
+                // Beyond this the words would leave no room for the photos.
+                .dynamicTypeSize(...DynamicTypeSize.accessibility1)
                 .opacity(isUp ? 0 : 1)
                 .accessibilityHidden(openIndex != nil)
             if let index = openIndex, model.looks.indices.contains(index) {
@@ -50,7 +55,7 @@ struct ContactSheet: View {
                 IconButton(.close, label: String(localized: "Close"), action: onClose)
                     .accessibilityIdentifier("sheet.close")
                 Spacer()
-                Text("Six frames of this photo").aurumText(.body, color: AurumColor.textSecondary).lineLimit(1).minimumScaleFactor(0.8)
+                Text("Six frames of this photo").aurumText(.body, color: AurumColor.textSecondary).lineLimit(2).multilineTextAlignment(.center)
                 Spacer()
                 Button(action: onShowAll) {
                     Text("All \(lookCount)").aurumText(.headline, color: AurumColor.accent).frame(minHeight: Size.touch)
@@ -79,6 +84,7 @@ struct ContactSheet: View {
                 }
                 .buttonStyle(.pressable)
                 .disabled(model.looks.isEmpty)
+                .opacity(model.looks.isEmpty ? 0.4 : 1)
             }
             .padding(.horizontal, Spacing.m)
             .padding(.vertical, Spacing.xs)
@@ -89,7 +95,7 @@ struct ContactSheet: View {
         GeometryReader { geo in
             let layout = LookPicks.layout(
                 aspect: Double(model.aspect), width: Double(geo.size.width - Spacing.m * 2), height: Double(geo.size.height - 44),
-                gapX: Double(Self.gapX), gapY: Double(Self.gapY), caption: Double(Self.caption)
+                gapX: Double(Self.gapX), gapY: Double(Self.gapY), caption: Double(caption)
             )
             VStack(spacing: Self.gapY) {
                 ForEach(0..<layout.rows, id: \.self) { row in
@@ -123,12 +129,12 @@ struct ContactSheet: View {
             }
             HStack(spacing: 4) {
                 if let look {
-                    Text(look.name).aurumText(.caption, color: AurumColor.textPrimary).lineLimit(1)
+                    Text(look.name).aurumText(.caption, color: AurumColor.textPrimary).lineLimit(isLarge ? 2 : 1)
                     Spacer(minLength: 0)
                     if look.tier == .member { CrownBadge(size: 16) }
                 }
             }
-            .frame(width: size.width, height: Self.caption, alignment: .leading)
+            .frame(width: size.width, height: caption, alignment: .leading)
             .accessibilityHidden(true)
         }
     }
@@ -235,13 +241,13 @@ private struct EnlargedFrame: View {
             .padding(.vertical, Spacing.xs)
 
             VStack(spacing: 4) {
-                Text(look.name).aurumText(.title).lineLimit(1).minimumScaleFactor(0.7).accessibilityAddTraits(.isHeader)
+                Text(look.name).aurumText(.title).lineLimit(2).minimumScaleFactor(0.7).multilineTextAlignment(.center).accessibilityAddTraits(.isHeader)
                 HStack(spacing: 6) {
                     if look.tier == .member { CrownBadge(size: 16) }
                     Text(look.tier == .member ? String(localized: "Members only") : String(localized: "Swipe to compare"))
                         .aurumText(.caption, color: AurumColor.textSecondary)
                 }
-                .frame(height: 24)
+                .frame(minHeight: 24)
                 Button("Keep this frame") {
                     Haptics.apply()
                     onKeep(look)

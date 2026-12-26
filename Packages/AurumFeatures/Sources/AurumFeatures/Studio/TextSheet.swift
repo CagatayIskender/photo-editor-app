@@ -18,7 +18,6 @@ struct TextSheet: View {
             } else {
                 Button {
                     model.addText()
-                    isEditingWords = true
                 } label: {
                     Label { Text("Add text") } icon: { IconView(.text, size: 18) }
                 }
@@ -41,6 +40,8 @@ struct TextSheet: View {
             ), axis: .vertical)
             .lineLimit(1...3)
             .focused($isEditingWords)
+            // A new text waits for its words with the keyboard out.
+            .onAppear { if text.text.isEmpty { isEditingWords = true } }
             .font(AurumTextStyle.body.font)
             .foregroundColor(AurumColor.textPrimary)
             .padding(.horizontal, Spacing.s)
@@ -59,6 +60,7 @@ struct TextSheet: View {
                             .foregroundColor(text.fontID == font.id ? AurumColor.onAccent : AurumColor.textPrimary)
                             .frame(width: 52, height: 40)
                             .background(RoundedRectangle(cornerRadius: Radius.chip).fill(text.fontID == font.id ? AurumColor.accent : AurumColor.surfaceRaised))
+                            .reachable()
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("Font \(font.displayName)")
@@ -81,7 +83,7 @@ struct TextSheet: View {
                         Circle().fill(Color(hex: hex))
                             .frame(width: 28, height: 28)
                             .overlay(Circle().stroke(text.colorHex == hex ? AurumColor.accent : AurumColor.hairline, lineWidth: text.colorHex == hex ? 2 : 1))
-                            .frame(width: Size.touch, height: Size.touch)
+                            .reachable()
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("Colour \(hex)")

@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
@@ -36,9 +37,14 @@ import com.aurum.app.ui.theme.Spacing
 /**
  * What the dial below turns: a row of names with the chosen one in gold and a
  * dot over each that has been changed. [headings] go before the name at their index.
+ * A name that is not [isEnabled] is dimmed and cannot be chosen.
  */
 @Composable
-fun ControlNames(names: List<String>, selected: Int, isChanged: (Int) -> Boolean, headings: Map<Int, String> = emptyMap(), onSelect: (Int) -> Unit) {
+fun ControlNames(
+    names: List<String>, selected: Int, isChanged: (Int) -> Boolean,
+    headings: Map<Int, String> = emptyMap(), isEnabled: (Int) -> Boolean = { true },
+    onSelect: (Int) -> Unit,
+) {
     val p = LocalPalette.current
     val touch = rememberTouch()
     val reduce = LocalReduceMotion.current
@@ -56,8 +62,9 @@ fun ControlNames(names: List<String>, selected: Int, isChanged: (Int) -> Boolean
         items(names.size) { i ->
             val isSelected = i == selected
             val changed = isChanged(i)
+            val enabled = isEnabled(i)
             val ink by animateColorAsState(if (isSelected) p.accent else p.textSecondary, motion(200), label = "controlName")
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.graphicsLayer { alpha = if (enabled) 1f else 0.4f }, verticalAlignment = Alignment.CenterVertically) {
                 headings[i]?.let {
                     Text(it, style = AurumType.label, color = p.textTertiary, modifier = Modifier.padding(start = Spacing.xs, end = 2.dp).semantics { heading() })
                 }
@@ -65,7 +72,7 @@ fun ControlNames(names: List<String>, selected: Int, isChanged: (Int) -> Boolean
                     Modifier
                         .heightIn(min = 48.dp)
                         .clip(RoundedCornerShape(8.dp))
-                        .clickable(role = Role.Tab) {
+                        .clickable(enabled = enabled, role = Role.Tab) {
                             if (!isSelected) touch.tick()
                             onSelect(i)
                         }

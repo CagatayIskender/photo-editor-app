@@ -1371,6 +1371,26 @@
         }
       }
     },
+    "Original photo" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Özgün"
+          }
+        }
+      }
+    },
+    "Touch and hold to see the original" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Orijinali görmek için dokunup basılı tut"
+          }
+        }
+      }
+    },
     "Straighten" : {
       "localizations" : {
         "tr" : {
@@ -4167,6 +4187,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fotoğrafına bakılıyor…"
+          }
+        }
+      }
+    },
+    "No face was found in this photo, so skin retouching is off." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu fotoğrafta yüz bulunamadı; cilt rötuşu kapalı."
           }
         }
       }

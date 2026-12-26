@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -34,6 +35,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -48,6 +50,8 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
@@ -100,7 +104,7 @@ private fun Editor(model: AppViewModel, session: StudioSession) {
     var comparing by remember { mutableStateOf(false) }
 
     Box(Modifier.fillMaxSize().background(p.background)) {
-        Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+        Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding()) {
             // Top bar
             Row(Modifier.fillMaxWidth().padding(horizontal = Spacing.xs), verticalAlignment = Alignment.CenterVertically) {
                 IconAction(AurumIcons.close, tr("Close"), { model.closeStudio(session) })
@@ -113,7 +117,9 @@ private fun Editor(model: AppViewModel, session: StudioSession) {
             }
             PhotoCanvas(session, comparing, Modifier.weight(1f).fillMaxWidth())
             HorizontalDivider(color = p.hairline, thickness = 0.5.dp)
-            Box(Modifier.fillMaxWidth().heightIn(min = 196.dp, max = 320.dp).verticalScroll(rememberScrollState())) {
+            // Tall enough for the Looks with their dial, and taller with large text, as long as the photo keeps half the screen.
+            val tallest = maxOf(320.dp, minOf(336.dp * LocalDensity.current.fontScale, (LocalConfiguration.current.screenHeightDp / 2).dp))
+            Box(Modifier.fillMaxWidth().heightIn(min = 196.dp, max = tallest).verticalScroll(rememberScrollState())) {
                 val rise = aurumRiseIn()
                 val leave = fadeOut(motion(120))
                 AnimatedContent(session.tool, transitionSpec = { rise togetherWith leave using null }, label = "tool") { tool ->
@@ -202,6 +208,7 @@ private fun CompareButton(onChange: (Boolean) -> Unit) {
     val label = tr("Touch and hold to see the original")
     Box(
         Modifier
+            .minimumInteractiveComponentSize()
             .size(44.dp)
             .clip(CircleShape)
             .semantics { contentDescription = label }
