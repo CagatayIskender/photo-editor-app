@@ -85,7 +85,7 @@ struct LooksSheet: View {
                             }
                         }
                         ForEach(model.catalog.collections) { collection in
-                            Chip(collection.name, isSelected: model.selectedCollectionID == collection.id, leadingIcon: collection.id == model.catalog.filmCollectionID ? .film : nil) {
+                            Chip(Localized.dynamic(collection.name), isSelected: model.selectedCollectionID == collection.id, leadingIcon: collection.id == model.catalog.filmCollectionID ? .film : nil) {
                                 withAnimation(Motion.respectingReduceMotion(Motion.atelier)) {
                                     model.selectedCollectionID = collection.id
                                 }

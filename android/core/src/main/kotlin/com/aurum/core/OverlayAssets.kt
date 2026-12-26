@@ -20,7 +20,7 @@ data class OverlayFont(
             OverlayFont("playfair.italic", "Playfair", "PlayfairDisplay-Italic", "serif", isItalic = true),
             OverlayFont("playfair", "Playfair Roman", "PlayfairDisplay-Medium", "serif"),
             OverlayFont("cormorant.italic", "Cormorant", "CormorantGaramond-MediumItalic", "serif", isItalic = true),
-            OverlayFont("italiana", "Italiana", "Italiana-Regular", "serif"),
+            OverlayFont("italiana", "Roman", "AurumRoman-Regular", "serif"),
             OverlayFont("bodoni", "Bodoni", "BodoniModa-Medium", "serif"),
             OverlayFont("inter", "Inter", "Inter-Medium", "sans"),
         )

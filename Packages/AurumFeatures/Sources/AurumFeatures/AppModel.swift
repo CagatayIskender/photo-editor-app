@@ -17,6 +17,8 @@ public struct AppDependencies {
     /// What was saved to the library, for the Salon and the Vault.
     public var prints: PrintStore
     public var purchases: PurchaseService
+    /// Reminds the user two days before a free trial ends.
+    public var reminder: TrialReminding
     public var analytics: Analytics
     public var remoteConfig: RemoteConfig
     public var preferences: Preferences
@@ -25,7 +27,7 @@ public struct AppDependencies {
     /// Seasonal drops.
     public var drops: DropsStore
 
-    public init(catalog: LookCatalog, brand: Brand, engine: RenderEngine, photos: PhotoLibraryService, drafts: DraftStore, presets: PresetStore, purchases: PurchaseService, analytics: Analytics, remoteConfig: RemoteConfig, preferences: Preferences, content: ContentLibrary = ContentLibrary.load(from: .main), drops: DropsStore? = nil, prints: PrintStore = PrintStore(directory: PrintStore.defaultDirectory())) {
+    public init(catalog: LookCatalog, brand: Brand, engine: RenderEngine, photos: PhotoLibraryService, drafts: DraftStore, presets: PresetStore, purchases: PurchaseService, analytics: Analytics, remoteConfig: RemoteConfig, preferences: Preferences, content: ContentLibrary = ContentLibrary.load(from: .main), drops: DropsStore? = nil, prints: PrintStore = PrintStore(directory: PrintStore.defaultDirectory()), reminder: TrialReminding = TrialReminder()) {
         self.catalog = catalog
         self.brand = brand
         self.engine = engine
@@ -34,6 +36,7 @@ public struct AppDependencies {
         self.presets = presets
         self.prints = prints
         self.purchases = purchases
+        self.reminder = reminder
         self.analytics = analytics
         self.remoteConfig = remoteConfig
         self.preferences = preferences
@@ -57,7 +60,8 @@ public struct AppDependencies {
             preferences: Preferences(defaults: UserDefaults(suiteName: "aurum.sample.\(UUID().uuidString)") ?? .standard),
             content: ContentLibrary.load(from: .main),
             drops: DropsStore(bundle: .main),
-            prints: PrintStore(directory: directory.appendingPathComponent("Prints"))
+            prints: PrintStore(directory: directory.appendingPathComponent("Prints")),
+            reminder: SilentTrialReminder()
         )
     }
 }
@@ -163,11 +167,22 @@ public final class AppModel: ObservableObject {
     /// Called once at launch.
     public func start() async {
         deps.purchases.onEntitlementChange = { [weak self] entitlement in
-            Task { @MainActor in self?.entitlement = entitlement }
+            Task { @MainActor in
+                guard let self else { return }
+                self.entitlement = entitlement
+                // Every answer from the store moves or removes the reminder.
+                await self.deps.reminder.sync(self.deps.purchases.trial)
+            }
         }
         await deps.purchases.start()
         config = await deps.remoteConfig.values()
         await refreshVault()
+    }
+
+    /// Coming back to the app, perhaps after cancelling a trial in Settings.
+    public func becameActive() async {
+        guard deps.purchases.trial != .unknown else { return }
+        await deps.purchases.refresh()
     }
 
     // MARK: Onboarding

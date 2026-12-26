@@ -71,7 +71,7 @@ struct TemplatesView: View {
             .toolbarBackground(AurumColor.background, for: .navigationBar)
             .navigationDestination(for: String.self) { id in
                 if let template = model.templates.first(where: { $0.id == id }) {
-                    MediaPickerView(app: app, required: template.mediaCount, title: template.name, embedded: true) { picked in
+                    MediaPickerView(app: app, required: template.mediaCount, title: Localized.dynamic(template.name), embedded: true) { picked in
                         if let project = model.build(template, media: picked) {
                             app.openVideo(project, source: "template")
                         }
@@ -98,8 +98,8 @@ struct TemplateCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.xxs) {
             Spacer(minLength: 0)
-            Text(template.name).aurumText(.editorial).lineLimit(2)
-            Text(template.tagline).aurumText(.caption, color: AurumColor.textSecondary).lineLimit(2)
+            Text(Localized.dynamic(template.name)).aurumText(.editorial).lineLimit(2)
+            Text(Localized.dynamic(template.tagline)).aurumText(.caption, color: AurumColor.textSecondary).lineLimit(2)
             HStack(spacing: Spacing.xs) {
                 Text(TemplatesViewModel.mediaCountText(template.mediaCount))
                 Text(verbatim: "·")
@@ -136,7 +136,7 @@ struct TemplateCard: View {
     }
 
     private var accessibilityText: String {
-        let base = "\(template.name), \(template.tagline), \(TemplatesViewModel.mediaCountText(template.mediaCount))"
+        let base = "\(Localized.dynamic(template.name)), \(Localized.dynamic(template.tagline)), \(TemplatesViewModel.mediaCountText(template.mediaCount))"
         return template.tier == .member ? String(localized: "\(base), members only") : base
     }
 }

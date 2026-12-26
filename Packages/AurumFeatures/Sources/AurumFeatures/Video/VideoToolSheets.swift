@@ -480,7 +480,7 @@ struct VideoLookSheet: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: Spacing.xs) {
                     ForEach(model.catalog.collections) { collection in
-                        Chip(collection.name, isSelected: currentCollection == collection.id) {
+                        Chip(Localized.dynamic(collection.name), isSelected: currentCollection == collection.id) {
                             collectionID = collection.id
                         }
                     }
@@ -546,7 +546,7 @@ struct BookendsSheet: View {
                     if isIntro { model.setIntro(nil) } else { model.setOutro(nil) }
                 }
                 ForEach(presets) { preset in
-                    Chip(preset.name, isSelected: current?.presetID == preset.id) {
+                    Chip(Localized.dynamic(preset.name), isSelected: current?.presetID == preset.id) {
                         if isIntro { model.setIntro(preset) } else { model.setOutro(preset) }
                         Haptics.apply()
                     }

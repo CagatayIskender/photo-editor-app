@@ -26,6 +26,11 @@ fun tr(key: String, vararg args: Any): String {
 @ReadOnlyComposable
 fun trDynamic(value: String): String = tr(value)
 
+/** [value] in capitals by the rules of the language on screen: Turkish i becomes İ, not I. */
+@Composable
+@ReadOnlyComposable
+fun capitals(value: String): String = value.uppercase(LocalConfiguration.current.locales[0])
+
 fun Context.tr(key: String, vararg args: Any): String {
     val id = L10nKeys.ids[key]
     return when {

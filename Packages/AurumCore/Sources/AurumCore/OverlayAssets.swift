@@ -23,7 +23,7 @@ public struct OverlayFont: Codable, Equatable, Identifiable, Sendable {
         OverlayFont(id: "playfair.italic", displayName: "Playfair", postScriptName: "PlayfairDisplay-Italic", fallbackDesign: "serif", isItalic: true),
         OverlayFont(id: "playfair", displayName: "Playfair Roman", postScriptName: "PlayfairDisplay-Medium", fallbackDesign: "serif"),
         OverlayFont(id: "cormorant.italic", displayName: "Cormorant", postScriptName: "CormorantGaramond-MediumItalic", fallbackDesign: "serif", isItalic: true),
-        OverlayFont(id: "italiana", displayName: "Italiana", postScriptName: "Italiana-Regular", fallbackDesign: "serif"),
+        OverlayFont(id: "italiana", displayName: "Roman", postScriptName: "AurumRoman-Regular", fallbackDesign: "serif"),
         OverlayFont(id: "bodoni", displayName: "Bodoni", postScriptName: "BodoniModa-Medium", fallbackDesign: "serif"),
         OverlayFont(id: "inter", displayName: "Inter", postScriptName: "Inter-Medium", fallbackDesign: "sans")
     ]

@@ -56,6 +56,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.aurum.app.l10n.capitals
 import com.aurum.app.l10n.tr
 import com.aurum.app.ui.AppViewModel
 import com.aurum.app.ui.common.AmbientGlow
@@ -200,7 +201,7 @@ private fun AutoStudioHome(
                 }
                 AnimatedVisibility(!state.isAnalysing && state.suggestions.isNotEmpty(), enter = aurumRiseIn(), exit = aurumRiseOut()) {
                     Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-                        Text(tr("Suggested for this photo").uppercase(), style = AurumType.label, color = p.textTertiary, modifier = Modifier.padding(horizontal = Spacing.m))
+                        Text(capitals(tr("Suggested for this photo")), style = AurumType.label, color = p.textTertiary, modifier = Modifier.padding(horizontal = Spacing.m))
                         Row(
                             Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = Spacing.m),
                             horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
