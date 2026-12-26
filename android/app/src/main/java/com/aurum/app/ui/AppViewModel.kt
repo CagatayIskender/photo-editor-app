@@ -65,6 +65,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             container.drafts.refresh()
             container.presets.refresh()
+            container.prints.refresh()
             container.membership.refresh()
         }
     }

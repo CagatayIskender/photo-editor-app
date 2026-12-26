@@ -61,6 +61,8 @@ public final class StudioViewModel: ObservableObject, Identifiable {
     private var thumbnailQueue: [String] = []
     private var renderingThumbnail: String?
     private var isInteracting = false
+    /// The edit as it was when last saved to the library, and when that was.
+    private var printed: (document: EditDocument, date: Date)?
 
     /// Longest side of the on-screen proxy and of look thumbnails, in pixels.
     static let previewPixelSize: CGFloat = 1600
@@ -397,12 +399,18 @@ public final class StudioViewModel: ObservableObject, Identifiable {
         try? PresetLinkCodec(scheme: deps.brand.urlScheme).link(for: preset)
     }
 
+    /// Called when the export sheet has saved this edit to the library.
+    func didPrint(at date: Date) { printed = (document, date) }
+
     /// Saves the edit to the Vault.
     public func saveDraft() async {
-        // A new photo the user never touched (only the suggested look) is not saved.
-        guard !isNew || history.canUndo else { return }
+        // A new photo the user never touched (only the suggested look) is not
+        // saved, unless it was saved to the library: then its print can be reopened.
+        guard !isNew || history.canUndo || printed != nil else { return }
         let thumb = scheduler.image.flatMap { Self.jpegThumbnail(of: $0) }
-        try? await deps.drafts.save(document, thumbnailJPEG: thumb)
+        // Unchanged since the last save to the library: that is when it was last modified, not now.
+        let modifiedAt = printed.flatMap { $0.document == document ? $0.date : nil }
+        try? await deps.drafts.save(document, thumbnailJPEG: thumb, modifiedAt: modifiedAt)
     }
 
     static func jpegThumbnail(of image: CGImage, maxSide: CGFloat = 480) -> Data? {
@@ -418,7 +426,9 @@ public final class StudioViewModel: ObservableObject, Identifiable {
     // MARK: Export
 
     public func makeExportModel() -> ExportViewModel {
-        ExportViewModel(document: document, deps: deps, entitlement: entitlement)
+        let model = ExportViewModel(document: document, deps: deps, entitlement: entitlement)
+        model.onPrinted = { [weak self] date in self?.didPrint(at: date) }
+        return model
     }
 
     public func toolOpened(_ tool: StudioTool) {

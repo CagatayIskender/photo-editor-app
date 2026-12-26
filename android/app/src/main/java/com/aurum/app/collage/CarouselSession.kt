@@ -20,6 +20,7 @@ import com.aurum.core.Entitlement
 import com.aurum.core.ExportGate
 import com.aurum.core.NormalizedRect
 import com.aurum.core.PixelSize
+import com.aurum.core.PrintRecord
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -151,6 +152,7 @@ class CarouselSession(
                     val image = ImageLoader.decode(app, uri, min(needed, memoryLimitedLongest(full))) ?: throw IllegalStateException("decode failed")
                     val exporter = PhotoExporter(app, container.renderer, painter, container.brand.watermarkText)
                     try {
+                        var first: Pair<PrintRecord, Bitmap>? = null
                         val rects = CarouselRenderer.panelRects(image.width, image.height, total, aspectRatio)
                         rects.forEachIndexed { index, rect ->
                             val panel = CarouselRenderer.cut(image, rect, panelSide)
@@ -158,12 +160,18 @@ class CarouselSession(
                                 if (isFree && index == rects.lastIndex) {
                                     painter.drawWatermark(Canvas(panel), container.brand.watermarkText, panel.width.toFloat(), panel.height.toFloat())
                                 }
-                                exporter.saveToLibrary(panel, "_${index + 1}")
+                                val saved = exporter.saveToLibrary(panel, "_${index + 1}")
+                                if (index == 0) {
+                                    first = PrintRecord(kind = PrintRecord.CAROUSEL, assetID = saved.toString(), width = panel.width, height = panel.height) to
+                                        PhotoExporter.thumbnail(panel)
+                                }
                             } finally {
                                 panel.recycle()
                             }
                             withContext(Dispatchers.Main) { phase = Phase.Exporting(index + 1, total) }
                         }
+                        // One print for the whole carousel, shown by its first panel.
+                        first?.let { (record, thumbnail) -> container.prints.record(record, thumbnail) }
                         rects.size
                     } finally {
                         image.recycle()

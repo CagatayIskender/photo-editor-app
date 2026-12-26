@@ -9,6 +9,7 @@ import com.aurum.app.billing.PlayBillingMembershipStore
 import com.aurum.app.data.DraftStore
 import com.aurum.app.data.Prefs
 import com.aurum.app.data.PresetStore
+import com.aurum.app.data.PrintStore
 import com.aurum.core.BrandConfig
 import com.aurum.core.ContentCatalogs
 import com.aurum.core.DropSchedule
@@ -39,6 +40,7 @@ class AppContainer(context: Context) {
     val prefs = Prefs(app)
     val drafts = DraftStore(app, catalog)
     val presets = PresetStore(app)
+    val prints = PrintStore(app)
 
     /**
      * Debug and preview builds never talk to Google Play: purchases are simulated so the

@@ -122,8 +122,10 @@ public struct LookRecipe: Codable, Equatable, Identifiable, Sendable {
     public var params: LookParameters
     /// Two colours (hex) used to draw a placeholder thumbnail before the real one renders.
     public var swatch: [String]
+    /// For a member look, the id of the free look that comes closest to it.
+    public var nearestFree: String?
 
-    public init(id: String, name: String, collection: String, tier: Tier, tags: [String] = [], lut: String? = nil, params: LookParameters, swatch: [String] = ["#888888", "#222222"]) {
+    public init(id: String, name: String, collection: String, tier: Tier, tags: [String] = [], lut: String? = nil, params: LookParameters, swatch: [String] = ["#888888", "#222222"], nearestFree: String? = nil) {
         self.id = id
         self.name = name
         self.collection = collection
@@ -132,6 +134,7 @@ public struct LookRecipe: Codable, Equatable, Identifiable, Sendable {
         self.lut = lut
         self.params = params
         self.swatch = swatch
+        self.nearestFree = nearestFree
     }
 }
 

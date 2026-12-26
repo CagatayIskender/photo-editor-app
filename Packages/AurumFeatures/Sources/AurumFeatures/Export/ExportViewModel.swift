@@ -28,6 +28,8 @@ public final class ExportViewModel: ObservableObject {
 
     public let original: EditDocument
     let deps: AppDependencies
+    /// Told when the edit was saved to the library.
+    var onPrinted: ((Date) -> Void)?
 
     public init(document: EditDocument, deps: AppDependencies, entitlement: Entitlement) {
         self.original = document
@@ -98,6 +100,8 @@ public final class ExportViewModel: ObservableObject {
             let data = try await deps.engine.export(document, source: source, options: options)
             if toPhotos {
                 try await deps.photos.save(data, fileExtension: format.fileExtension)
+                let print = await deps.prints.record(documentID: original.id, lookID: document.lookApplications.last?.lookID, picture: data)
+                onPrinted?(print?.record.createdAt ?? Date())
                 phase = .saved
                 deps.analytics.track(.shared(destination: "photos"))
             } else {
