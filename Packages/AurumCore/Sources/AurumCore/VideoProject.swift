@@ -162,6 +162,44 @@ public struct TimedLayer: Codable, Equatable, Identifiable, Sendable {
     }
 }
 
+extension VideoProject {
+    /// What is drawn over the picture at t, with each layer's way in and out.
+    /// The preview and the export both draw exactly this. The layer `atRest`
+    /// is shown without its animation, so it can be arranged in the editor.
+    public func overlays(at t: Seconds, atRest: UUID? = nil) -> [Overlay] {
+        layers.compactMap { layer in
+            guard layer.isVisible(at: t), !layer.overlay.isHidden, !layer.overlay.isBlank else { return nil }
+            var o = layer.overlay
+            if layer.id == atRest { return o }
+            let presence = layer.presence(at: t)
+            let entering = t - layer.start < layer.end - t
+            let animation = entering ? layer.animationIn : layer.animationOut
+            let eased = 1 - pow(1 - presence, 3)
+            switch animation {
+            case .none: break
+            case .fade, .shimmer, .typewriter: o.opacity *= eased
+            case .rise: o.opacity *= eased; o.center.y += (1 - eased) * 0.05
+            case .drop: o.opacity *= eased; o.center.y -= (1 - eased) * 0.05
+            case .zoom: o.opacity *= eased; o.scale *= 0.8 + 0.2 * eased
+            }
+            if animation == .typewriter, case .text(var text) = o.content, presence < 1 {
+                let count = Int((Double(text.text.count) * presence).rounded(.up))
+                text.text = String(text.text.prefix(count))
+                o.content = .text(text)
+                o.opacity = layer.overlay.opacity
+            }
+            return o
+        }
+    }
+
+    /// The same edit without texts that were left empty.
+    public var withoutBlankLayers: VideoProject {
+        var p = self
+        p.layers.removeAll { $0.overlay.isBlank }
+        return p
+    }
+}
+
 /// Background music for the whole video.
 public struct MusicSelection: Codable, Equatable, Sendable {
     public enum Source: Codable, Equatable, Sendable {
@@ -363,6 +401,8 @@ public struct Undoable<Value: Equatable & Sendable>: Equatable, Sendable {
     public var current: Value { snapshots[cursor] }
     public var canUndo: Bool { cursor > 0 && transactionBase == nil }
     public var canRedo: Bool { cursor < snapshots.count - 1 && transactionBase == nil }
+    /// How the value was before the open change, or nil when none is open.
+    public var beforeTransaction: Value? { transactionBase }
 
     public mutating func commit(_ value: Value) {
         if let base = transactionBase {

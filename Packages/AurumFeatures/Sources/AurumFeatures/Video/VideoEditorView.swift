@@ -18,6 +18,10 @@ struct VideoEditorView: View {
     let onClose: () -> Void
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.dynamicTypeSize) private var typeSize
+    /// Words are being typed. A phone then gives its room to the picture and the field.
+    @FocusState private var isWriting: Bool
+    @State private var isPicking = false
 
     var body: some View {
         Group {
@@ -28,10 +32,21 @@ struct VideoEditorView: View {
             }
         }
         .animation(Motion.respectingReduceMotion(Motion.atelier), value: model.activeTool)
+        .animation(Motion.respectingReduceMotion(Motion.atelier), value: model.selectedLayerID)
+        .animation(Motion.respectingReduceMotion(Motion.atelier), value: isWriting)
+        .animation(Motion.respectingReduceMotion(Motion.atelier), value: model.notice)
         .background(AurumColor.background.ignoresSafeArea())
         .preferredColorScheme(.dark)
         .sheet(isPresented: $model.isExportPresented) {
             VideoExportSheet(model: model.makeExportModel(), app: app)
+        }
+        .sheet(isPresented: $isPicking) {
+            MediaPickerView(app: app, required: nil, title: String(localized: "Add photos or clips")) { picked in
+                isPicking = false
+                model.addClips(picked)
+            } onCancel: {
+                isPicking = false
+            }
         }
         // The system may end the app any time after it leaves the screen.
         .onChange(of: scenePhase) { phase in
@@ -42,34 +57,37 @@ struct VideoEditorView: View {
     private var compactLayout: some View {
         VStack(spacing: 0) {
             topBar
+            noticeBanner
             VideoPlayerArea(model: model)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-            transport
-            VideoTimeline(model: model, photos: app.deps.photos)
-                .frame(height: 112)
+            if !isWriting {
+                transport
+                VideoTimeline(model: model, photos: app.deps.photos, onAdd: pickMore)
+            }
             if let tool = model.activeTool {
-                ToolSheet { VideoToolSheet(tool: tool, model: model) }
+                ToolSheet { VideoToolSheet(tool: tool, model: model, isWriting: $isWriting) }
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }
-            toolRail
+            // A text in hand has its own controls; the tools return when it is put down.
+            if !isWriting && model.selectedLayer == nil { toolRail }
         }
     }
 
     private var regularLayout: some View {
         VStack(spacing: 0) {
             topBar
+            noticeBanner
             HStack(spacing: 0) {
                 VStack(spacing: 0) {
                     VideoPlayerArea(model: model)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                     transport
-                    VideoTimeline(model: model, photos: app.deps.photos, pointsPerSecond: VideoTimeline.regularPointsPerSecond, showsFilmstrip: true)
-                        .frame(height: 112)
+                    VideoTimeline(model: model, photos: app.deps.photos, pointsPerSecond: VideoTimeline.regularPointsPerSecond, showsFilmstrip: true, onAdd: pickMore)
                     toolRail
                 }
                 if let tool = model.activeTool, !tool.isAction {
                     InspectorColumn(title: tool.title) {
-                        VideoToolSheet(tool: tool, model: model)
+                        VideoToolSheet(tool: tool, model: model, isWriting: $isWriting)
                             .padding(.top, Spacing.xs)
                     }
                     .transition(.move(edge: .trailing).combined(with: .opacity))
@@ -78,26 +96,53 @@ struct VideoEditorView: View {
         }
     }
 
+    private func pickMore() {
+        model.pause()
+        model.putDownText()
+        isPicking = true
+    }
+
     // MARK: Top bar
 
+    /// Large text leaves the header no room for undo and redo, so they move beside the clock.
+    private var isCrowded: Bool { typeSize > .xxLarge && horizontalSizeClass != .regular }
+
     private var topBar: some View {
-        HStack(spacing: Spacing.xs) {
-            IconButton(.close, label: String(localized: "Close")) { onClose() }
-                .accessibilityIdentifier("video.close")
-            Spacer()
-            IconButton(.undo, label: String(localized: "Undo"), isEnabled: model.canUndo) { model.undo() }
-                .keyboardShortcut("z", modifiers: .command)
-            IconButton(.redo, label: String(localized: "Redo"), isEnabled: model.canRedo) { model.redo() }
-                .keyboardShortcut("z", modifiers: [.command, .shift])
-            Spacer()
+        AtelierHeader(title: String(localized: "Video"), onClose: onClose) {
+            if !isCrowded || isWriting { undoAndRedo }
             Button("Export") { model.presentExport() }
                 .buttonStyle(GoldButtonStyle(compact: true))
                 .disabled(model.project.clips.isEmpty)
                 .keyboardShortcut("e", modifiers: .command)
                 .accessibilityIdentifier("video.export")
         }
-        .padding(.horizontal, Spacing.s)
-        .frame(height: 52)
+    }
+
+    @ViewBuilder
+    private var undoAndRedo: some View {
+        IconButton(.undo, label: String(localized: "Undo"), isEnabled: model.canUndo) { model.undo() }
+            .keyboardShortcut("z", modifiers: .command)
+        IconButton(.redo, label: String(localized: "Redo"), isEnabled: model.canRedo) { model.redo() }
+            .keyboardShortcut("z", modifiers: [.command, .shift])
+    }
+
+    @ViewBuilder
+    private var noticeBanner: some View {
+        if let notice = model.notice {
+            HStack(spacing: 0) {
+                Text(notice).aurumText(.caption)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.vertical, Spacing.s)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                IconButton(.close, label: String(localized: "Dismiss message")) { model.notice = nil }
+            }
+            .padding(.leading, Spacing.m)
+            .background(RoundedRectangle(cornerRadius: Radius.chip).fill(AurumColor.surfaceRaised))
+            .overlay(RoundedRectangle(cornerRadius: Radius.chip).stroke(AurumColor.goldHairline, lineWidth: 1))
+            .padding(.horizontal, Spacing.m)
+            .padding(.bottom, Spacing.xs)
+            .transition(.opacity)
+        }
     }
 
     // MARK: Transport
@@ -119,6 +164,7 @@ struct VideoEditorView: View {
                 .aurumText(.caption, color: AurumColor.textSecondary)
                 .monospacedDigit()
             Spacer()
+            if isCrowded { undoAndRedo }
             if model.isBuilding {
                 GoldProgressRing(progress: nil, size: 20)
                     .transition(.opacity)
@@ -126,7 +172,7 @@ struct VideoEditorView: View {
             }
         }
         .padding(.horizontal, Spacing.s)
-        .frame(height: 44)
+        .frame(minHeight: Size.touch)
         .animation(Motion.respectingReduceMotion(Motion.velvet), value: model.isBuilding)
     }
 
@@ -139,20 +185,18 @@ struct VideoEditorView: View {
     // MARK: Tool rail
 
     private var toolRail: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 0) {
-                ForEach(VideoTool.allCases) { tool in
-                    let available = model.isToolAvailable(tool)
-                    ToolRailItem(icon: Self.icon(for: tool), title: tool.title, isActive: model.activeTool == tool) {
-                        model.toolTapped(tool)
-                        if !tool.isAction { Haptics.detent() }
-                    }
-                    .disabled(!available)
-                    .opacity(available ? 1 : 0.4)
-                    .accessibilityIdentifier("videoTool.\(tool.rawValue)")
+        HintedRail(count: VideoTool.allCases.count) { width in
+            ForEach(VideoTool.allCases) { tool in
+                let available = model.isToolAvailable(tool)
+                ToolRailItem(icon: Self.icon(for: tool), title: tool.title, isActive: model.activeTool == tool) {
+                    model.toolTapped(tool)
+                    if !tool.isAction { Haptics.detent() }
                 }
+                .frame(width: width)
+                .disabled(!available)
+                .opacity(available ? 1 : 0.4)
+                .accessibilityIdentifier("videoTool.\(tool.rawValue)")
             }
-            .padding(.horizontal, Spacing.xs)
         }
         .frame(height: 68)
         .background(AurumColor.background)
@@ -178,7 +222,8 @@ struct VideoEditorView: View {
 
 // MARK: - Player
 
-/// The preview: an `AVPlayerLayer` letterboxed in the project's aspect.
+/// The preview: an `AVPlayerLayer` letterboxed in the project's aspect, with
+/// the video's text over it.
 struct VideoPlayerArea: View {
     @ObservedObject var model: VideoEditorViewModel
 
@@ -205,9 +250,10 @@ struct VideoPlayerArea: View {
                     GoldProgressRing(progress: nil, size: 36)
                         .position(x: frame.midX, y: frame.midY)
                 }
+                // VoiceOver reaches the texts on the timeline.
+                VideoTextStage(model: model, picture: frame)
+                    .accessibilityHidden(true)
             }
-            .contentShape(Rectangle())
-            .onTapGesture { model.togglePlay() }
         }
         .animation(Motion.respectingReduceMotion(Motion.velvet), value: model.project.aspect)
     }
@@ -239,8 +285,8 @@ struct PlayerSurface: UIViewRepresentable {
 // MARK: - Timeline
 
 /// Clips laid out at their start times, each as wide as it lasts. The
-/// ruler scrubs; the selected clip shows trim handles; text layers sit
-/// in a thin lane below.
+/// ruler scrubs; the selected clip shows trim handles; texts sit in a lane
+/// below. The button after the last clip stays in sight and adds more.
 struct VideoTimeline: View {
     @ObservedObject var model: VideoEditorViewModel
     let photos: PhotoLibraryService
@@ -248,28 +294,43 @@ struct VideoTimeline: View {
     var pointsPerSecond: CGFloat = 48
     /// Repeats each clip's frame along its length, like a filmstrip (iPad).
     var showsFilmstrip = false
+    let onAdd: () -> Void
     @State private var trimBase: (start: Seconds, end: Seconds)?
+    /// Room for a finger to scrub, and for its times in large text.
+    @ScaledMetric(relativeTo: .caption2) private var rulerHeight: CGFloat = 36
 
     static let regularPointsPerSecond: CGFloat = 72
     static let clipHeight: CGFloat = 56
+    static let gap: CGFloat = 4
     static let space = "videoTimeline"
 
     var body: some View {
+        HStack(alignment: .top, spacing: 0) {
+            clipsAndText
+            addButton
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .animation(Motion.respectingReduceMotion(Motion.atelier), value: model.project.layers.isEmpty)
+    }
+
+    private var clipsAndText: some View {
         let project = model.project
         let pps = pointsPerSecond
         let total = CGFloat(max(project.duration, 0.5)) * pps
         let seconds = max(1, Int(project.duration.rounded(.up)))
-        ScrollViewReader { proxy in
+        return ScrollViewReader { proxy in
             ScrollView(.horizontal, showsIndicators: false) {
-                VStack(alignment: .leading, spacing: 6) {
+                VStack(alignment: .leading, spacing: Self.gap) {
                     ruler(seconds: seconds, width: total)
                     ZStack(alignment: .topLeading) {
                         bookends(project)
                         clips(project)
                     }
                     .frame(width: total, height: Self.clipHeight, alignment: .topLeading)
-                    layerLane(project)
-                        .frame(width: total, height: 12, alignment: .topLeading)
+                    if !project.layers.isEmpty {
+                        layerLane(project)
+                            .frame(width: total, height: Size.touch, alignment: .topLeading)
+                    }
                 }
                 .overlay(alignment: .topLeading) {
                     Rectangle()
@@ -281,14 +342,43 @@ struct VideoTimeline: View {
                         .accessibilityHidden(true)
                 }
                 .coordinateSpace(name: Self.space)
-                .padding(.horizontal, Spacing.m)
-                .padding(.vertical, Spacing.xs)
+                .padding(.leading, Spacing.m)
+                // Past the last clip there is room for a finger on its handle.
+                .padding(.trailing, Spacing.xl)
+                .padding(.vertical, Self.gap)
             }
             .onChange(of: Int(model.playhead)) { second in
                 guard model.isPlaying else { return }
                 withAnimation(Motion.respectingReduceMotion(Motion.velvet)) { proxy.scrollTo(second, anchor: .center) }
             }
+            .onChange(of: project.clips.count) { [before = project.clips.count] count in
+                // What was just added comes into view, once it is laid out.
+                guard count > before else { return }
+                Task { @MainActor in
+                    withAnimation(Motion.respectingReduceMotion(Motion.atelier)) { proxy.scrollTo(Int(model.playhead), anchor: .center) }
+                }
+            }
+            // It comes back after typing where it was left.
+            .onAppear { proxy.scrollTo(Int(model.playhead), anchor: .center) }
         }
+    }
+
+    private var addButton: some View {
+        Button(action: onAdd) {
+            IconView(.plus, size: 22)
+                .foregroundColor(AurumColor.accent)
+                .frame(width: Size.touch, height: Self.clipHeight)
+                .background(RoundedRectangle(cornerRadius: Radius.chip).fill(AurumColor.surfaceRaised))
+                .overlay(RoundedRectangle(cornerRadius: Radius.chip).stroke(AurumColor.accent.opacity(0.6), lineWidth: 1))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.pressable)
+        .hoverEffect(.highlight)
+        .accessibilityLabel("Add photos or clips")
+        .accessibilityIdentifier("video.add")
+        .padding(.top, Self.gap + rulerHeight + Self.gap)
+        .padding(.leading, Spacing.xs)
+        .padding(.trailing, Spacing.s)
     }
 
     // MARK: Ruler
@@ -307,11 +397,11 @@ struct VideoTimeline: View {
                             .fixedSize()
                     }
                 }
-                .frame(width: pointsPerSecond, height: 22, alignment: .topLeading)
+                .frame(width: pointsPerSecond, height: rulerHeight, alignment: .topLeading)
                 .id(second)
             }
         }
-        .frame(width: width, height: 22, alignment: .leading)
+        .frame(width: width, height: rulerHeight, alignment: .leading)
         .clipped()
         .contentShape(Rectangle())
         .gesture(
@@ -387,14 +477,17 @@ struct VideoTimeline: View {
             : String(localized: "Photo \(index + 1), \(length) seconds")
     }
 
-    /// A gold handle that drags the clip's in or out point.
+    /// A gold handle that drags the clip's in or out point. Its touch area lies
+    /// mostly outside, so a short clip keeps a middle to tap.
     private func trimHandle(_ clip: Clip, leading: Bool) -> some View {
-        Capsule()
+        let inside = min(14, max(CGFloat(clip.duration) * pointsPerSecond - 2, 8) / 4)
+        return Capsule()
             .fill(AurumColor.accent)
             .frame(width: 6, height: Self.clipHeight * 0.55)
-            .frame(width: 22, height: Self.clipHeight)
+            .padding(leading ? .trailing : .leading, max(0, inside - 3))
+            .frame(width: Size.touch, height: Self.clipHeight, alignment: leading ? .trailing : .leading)
             .contentShape(Rectangle())
-            .offset(x: leading ? -11 : 11)
+            .offset(x: leading ? inside - Size.touch : Size.touch - inside)
             .highPriorityGesture(
                 DragGesture(minimumDistance: 0, coordinateSpace: .named(Self.space))
                     .onChanged { g in
@@ -430,21 +523,34 @@ struct VideoTimeline: View {
         return ZStack(alignment: .topLeading) {
             ForEach(project.layers) { layer in
                 let isSelected = model.selectedLayerID == layer.id
-                Capsule()
-                    .fill(isSelected ? AurumColor.accent : AurumColor.textTertiary.opacity(0.6))
-                    .frame(width: max(CGFloat(layer.end - layer.start) * pps, 6), height: 6)
-                    .frame(height: 12)
-                    .contentShape(Rectangle())
-                    .offset(x: CGFloat(layer.start) * pps)
-                    .onTapGesture {
-                        model.selectedLayerID = layer.id
-                        if model.activeTool != .text { model.toolTapped(.text) }
-                    }
-                    .accessibilityElement()
-                    .accessibilityLabel(layerLabel(layer))
-                    .accessibilityAddTraits(.isButton)
+                Button {
+                    model.selectText(layer.id)
+                    Haptics.detent()
+                } label: {
+                    Text(verbatim: laneWords(layer))
+                        .font(AurumTextStyle.caption.font)
+                        .lineLimit(1)
+                        .foregroundColor(isSelected ? AurumColor.onAccent : AurumColor.textPrimary)
+                        .padding(.horizontal, Spacing.xs)
+                        .frame(width: max(CGFloat(layer.end - layer.start) * pps - 2, 8), height: 34, alignment: .leading)
+                        .background(RoundedRectangle(cornerRadius: Radius.chip).fill(isSelected ? AurumColor.accent : AurumColor.surfaceRaised))
+                        .overlay(RoundedRectangle(cornerRadius: Radius.chip).stroke(isSelected ? AurumColor.accent : AurumColor.hairline, lineWidth: 1))
+                        .clipped()
+                        .frame(height: Size.touch)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .offset(x: CGFloat(layer.start) * pps + 1)
+                .zIndex(isSelected ? 1 : 0)
+                .accessibilityLabel(layerLabel(layer))
+                .accessibilityAddTraits(isSelected ? .isSelected : [])
             }
         }
+    }
+
+    private func laneWords(_ layer: TimedLayer) -> String {
+        guard case .text(let text) = layer.overlay.content else { return "" }
+        return layer.overlay.isBlank ? String(localized: "Your words") : text.text.replacingOccurrences(of: "\n", with: " ")
     }
 
     private func layerLabel(_ layer: TimedLayer) -> String {

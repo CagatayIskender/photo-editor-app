@@ -344,4 +344,34 @@ final class BeatDetectorTests: XCTestCase {
         XCTAssertNil(BeatDetector.detect(samples: [Float](repeating: 0, count: 80000), sampleRate: 8000))
         XCTAssertNil(BeatDetector.detect(samples: [0.1, 0.2], sampleRate: 8000))
     }
+
+    // MARK: Text over the picture
+
+    private func textLayer(_ words: String, start: Seconds = 1, animation: LayerAnimation = .rise) -> TimedLayer {
+        TimedLayer(overlay: Overlay(content: .text(TextOverlay(text: words))), start: start, end: start + 3, animationIn: animation, animationOut: .fade)
+    }
+
+    func testTextComesInAndStandsStillWhileItIsArranged() {
+        let layer = textLayer("Merhaba")
+        let project = VideoProject(layers: [layer])
+        XCTAssertTrue(project.overlays(at: 0.9).isEmpty)
+        XCTAssertTrue(project.overlays(at: 4).isEmpty)
+        XCTAssertEqual(project.overlays(at: 2), [layer.overlay])
+        let entering = project.overlays(at: 1.1)[0]
+        XCTAssertLessThan(entering.opacity, 1)
+        XCTAssertGreaterThan(entering.center.y, layer.overlay.center.y)
+        XCTAssertEqual(project.overlays(at: 1.1, atRest: layer.id), [layer.overlay])
+    }
+
+    func testTypedTextArrivesLetterByLetter() {
+        let project = VideoProject(layers: [textLayer("Merhaba", animation: .typewriter)])
+        guard case .text(let text)? = project.overlays(at: 1.2).first?.content else { return XCTFail("expected text") }
+        XCTAssertEqual(text.text, "Merh")
+    }
+
+    func testTextWithoutWordsIsNeitherDrawnNorKept() {
+        let project = VideoProject(layers: [textLayer(" \n"), textLayer("Merhaba")])
+        XCTAssertEqual(project.overlays(at: 2).count, 1)
+        XCTAssertEqual(project.withoutBlankLayers.layers.count, 1)
+    }
 }

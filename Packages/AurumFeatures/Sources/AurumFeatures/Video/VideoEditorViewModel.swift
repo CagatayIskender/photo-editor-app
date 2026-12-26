@@ -5,10 +5,10 @@ import AurumDesign
 import AurumRender
 import AurumServices
 
-/// The tools on the video editor's rail, in rail order. Split and Reverse act
-/// at once; the others open a sheet.
+/// The tools on the video editor's rail, the most used first. Split and
+/// Reverse act at once; the others open a sheet.
 public enum VideoTool: String, CaseIterable, Identifiable {
-    case trim, split, speed, reverse, volume, transition, music, text, effects, look, bookends, aspect
+    case trim, split, text, music, look, effects, transition, speed, volume, aspect, bookends, reverse
 
     public var id: String { rawValue }
 
@@ -85,6 +85,8 @@ public enum TransitionChoice: String, CaseIterable, Identifiable {
 ///
 /// The preview is an `AVPlayer` whose item is rebuilt from the project a
 /// moment after the last edit, so a run of quick changes costs one rebuild.
+/// Text is not part of that item: `VideoTextStage` draws it over the player,
+/// so it can be moved and restyled without waiting.
 /// Continuous gestures (sliders, trim handles) call `beginInteraction`, any
 /// number of edits, then `endInteraction`, which records one undo step.
 @MainActor
@@ -101,6 +103,8 @@ public final class VideoEditorViewModel: ObservableObject, Identifiable {
     @Published public private(set) var isBuilding = false
     @Published public private(set) var previewFailed = false
     @Published public var isExportPresented = false
+    /// Something about this video to tell above it, until it is dismissed.
+    @Published public var notice: String?
 
     public let player = AVPlayer()
     let deps: AppDependencies
@@ -109,11 +113,18 @@ public final class VideoEditorViewModel: ObservableObject, Identifiable {
     /// False in tests, so editing never touches AVFoundation playback.
     let buildsPreview: Bool
 
+    /// The video's first frame in every look.
+    let lookPictures: LookPictures
+
     private var isInteracting = false
+    /// Words are being typed, which is one open interaction.
+    private var isTyping = false
     private var rebuildTask: Task<Void, Never>?
     private var timeObserver: Any?
     private var endObserver: NSObjectProtocol?
     private var isClosed = false
+    /// What the player shows: the project it was built from, without its text.
+    private var builtKey: VideoProject?
 
     /// When the edit last changed. Undo brings back an older project, but is itself a change.
     private var changedAt: Date
@@ -130,6 +141,12 @@ public final class VideoEditorViewModel: ObservableObject, Identifiable {
     static let previewPixelSize = 1280
     /// Wait after the last edit before rebuilding the preview.
     static let rebuildDelay: UInt64 = 350_000_000
+    /// How long a new text is shown.
+    static let textLength: Seconds = 3
+    /// How small and how large a text can be made.
+    static let textScales = 0.1...12.0
+    /// The strength a look starts with.
+    static let lookIntensity = 0.8
 
     /// Reopens a draft where the user stood in it.
     public convenience init(draft: VideoDraft, deps: AppDependencies, media: VideoMediaSource? = nil, entitlement: @escaping () -> Entitlement, buildsPreview: Bool = true) {
@@ -147,6 +164,7 @@ public final class VideoEditorViewModel: ObservableObject, Identifiable {
         self.media = media ?? LibraryMediaSource(photos: deps.photos, content: deps.content)
         self.currentEntitlement = entitlement
         self.buildsPreview = buildsPreview
+        self.lookPictures = LookPictures(engine: deps.engine, intensity: Self.lookIntensity)
         self.selectedClipID = project.clips.first?.id
         if buildsPreview {
             observePlayer()
@@ -176,36 +194,56 @@ public final class VideoEditorViewModel: ObservableObject, Identifiable {
         projectDidChange()
     }
 
+    /// Starts a continuous change. Words typed just before stay a step of their own.
     public func beginInteraction() {
-        guard !isInteracting else { return }
+        if isTyping && !isSelectedTextBlank { endInteraction() }
         isInteracting = true
     }
 
+    /// Ends it as one undo step. A text still without words stays open until it has some, or goes.
     public func endInteraction() {
-        guard isInteracting else { return }
+        guard isInteracting, !(isTyping && isSelectedTextBlank) else { return }
         isInteracting = false
+        isTyping = false
         history.commit(project)
         projectDidChange()
     }
 
-    /// A slider binding helper, matching the Studio's.
-    func binding(_ get: @escaping () -> Double, _ set: @escaping (Double) -> Void) -> Binding<Double> {
-        Binding(get: get, set: set)
+    /// Goes back to how the edit was before the open change.
+    private func dropInteraction() {
+        history.cancelTransaction()
+        isInteracting = false
+        isTyping = false
+        projectDidChange()
+    }
+
+    /// Ends what is open before something else changes: typing becomes a step, an empty text goes.
+    private func settle() {
+        guard let layer = selectedLayer, layer.overlay.isBlank else { return endInteraction() }
+        if isInteracting, let before = history.beforeTransaction, !before.layers.contains(where: { $0.id == layer.id }) {
+            dropInteraction()
+        } else {
+            edit { $0.layers.removeAll { $0.id == layer.id } }
+            endInteraction()
+        }
     }
 
     func sliderEditing(_ isEditing: Bool) {
         if isEditing { beginInteraction() } else { endInteraction() }
     }
 
-    public var canUndo: Bool { history.canUndo }
+    public var canUndo: Bool { history.canUndo || isTyping }
     public var canRedo: Bool { history.canRedo }
 
     public func undo() {
+        if isTyping && isSelectedTextBlank { return dropInteraction() }
+        endInteraction()
         history.undo()
         projectDidChange()
     }
 
     public func redo() {
+        settle()
         history.redo()
         projectDidChange()
     }
@@ -233,8 +271,8 @@ public final class VideoEditorViewModel: ObservableObject, Identifiable {
     public func keep(withPoster: Bool) {
         pendingSave?.cancel()
         // Only looked at: what is stored stays as it is.
+        let project = self.project.withoutBlankLayers
         guard kept != project || (withPoster && pictured != project) else { return }
-        let project = self.project
         kept = project
         var draft = VideoDraft(project: project, playhead: playhead, selectedClipID: selectedClipID)
         draft.project.modifiedAt = changedAt
@@ -282,10 +320,29 @@ public final class VideoEditorViewModel: ObservableObject, Identifiable {
         selectedClipID = id
     }
 
+    /// Adds what was picked after the last clip and shows the first of it, as one undo step.
+    public func addClips(_ picked: [PickedMedia]) {
+        guard !picked.isEmpty else { return }
+        settle()
+        let added = picked.map(\.clip)
+        edit { p in for clip in added { p.append(clip) } }
+        selectedClipID = added[0].id
+        seek(to: project.clipStartTimes[project.clips.count - added.count])
+    }
+
     /// Sets the selected clip's in and out points, in source seconds.
     public func trimSelected(start: Seconds, end: Seconds) {
         guard let id = selectedClipID else { return }
         edit { $0.updateClip(id: id) { $0.trim(start: start, end: end) } }
+    }
+
+    /// Sets how long the selected photo is shown.
+    public func setPhotoLength(_ length: Seconds) {
+        guard let id = selectedClipID else { return }
+        edit { $0.updateClip(id: id) { photo in
+            photo.sourceDuration = max(length, Clip.minimumDuration)
+            photo.trim(start: 0, end: length)
+        } }
     }
 
     /// Cuts the clip under the playhead in two. Returns false when the
@@ -399,18 +456,87 @@ public final class VideoEditorViewModel: ObservableObject, Identifiable {
         selectedLayerID.flatMap { id in project.layers.first { $0.id == id } }
     }
 
-    /// Adds a text layer at the playhead, shown for three seconds.
+    var isSelectedTextBlank: Bool { selectedLayer?.overlay.isBlank ?? false }
+
+    /// Adds an empty text at the playhead, shown for three seconds. It stays only if words are typed.
     @discardableResult
-    public func addText(_ text: String = String(localized: "Your words")) -> UUID {
-        let start = min(playhead, max(0, duration - Clip.minimumDuration))
-        let end = min(start + 3, max(duration, start + Clip.minimumDuration))
-        let layer = TimedLayer(overlay: Overlay(content: .text(TextOverlay(text: text))), start: start, end: end, animationIn: .rise, animationOut: .fade)
+    public func addText() -> UUID {
+        settle()
+        pause()
+        let start = min(playhead, max(0, duration - Self.textLength))
+        let end = max(min(start + Self.textLength, duration), start + Clip.minimumDuration)
+        let layer = TimedLayer(overlay: Overlay(content: .text(TextOverlay(text: ""))), start: start, end: end, animationIn: .rise, animationOut: .fade)
+        startTyping()
         edit { $0.layers.append(layer) }
         selectedLayerID = layer.id
         return layer.id
     }
 
-    public func updateSelectedLayer(_ change: (inout TimedLayer) -> Void) {
+    /// Takes up a text to change it, at a moment it can be seen.
+    public func selectText(_ id: UUID) {
+        if selectedLayerID != id { settle() }
+        guard let layer = project.layers.first(where: { $0.id == id }) else { return }
+        pause()
+        selectedLayerID = id
+        activeTool = .text
+        if !layer.isVisible(at: playhead) { seek(to: layer.start) }
+    }
+
+    /// Lets go of the selected text. One without words is taken away.
+    public func putDownText() {
+        settle()
+        selectedLayerID = nil
+    }
+
+    /// Sets the selected text's words. A run of typing is one undo step.
+    public func setWords(_ words: String) {
+        guard let layer = selectedLayer, case .text(let text) = layer.overlay.content, text.text != words else { return }
+        startTyping()
+        updateSelectedText { $0.text = words }
+    }
+
+    private func startTyping() {
+        guard !isTyping else { return }
+        endInteraction()
+        beginInteraction()
+        isTyping = true
+    }
+
+    /// Moves, scales and turns the selected text in the picture; `dx` and `dy` are fractions of it.
+    public func placeSelectedText(dx: Double, dy: Double, zoom: Double, rotation: Double) {
+        updateSelectedLayer { layer in
+            layer.overlay.center = NormalizedPoint(
+                x: (0.0...1.0).clamp(layer.overlay.center.x + dx),
+                y: (0.0...1.0).clamp(layer.overlay.center.y + dy)
+            )
+            layer.overlay.scale = Self.textScales.clamp(layer.overlay.scale * zoom)
+            layer.overlay.rotationDegrees += rotation
+        }
+    }
+
+    public func setTextScale(_ value: Double) {
+        updateSelectedLayer { $0.overlay.scale = Self.textScales.clamp(value) }
+    }
+
+    /// Changes how the selected text looks, apart from its words.
+    public func restyleText(_ change: (inout TextOverlay) -> Void) {
+        endInteraction()
+        updateSelectedText { text in
+            let words = text.text
+            change(&text)
+            text.text = words
+        }
+    }
+
+    /// How the selected text comes in and leaves.
+    public func setTextAnimation(_ animation: LayerAnimation, isIn: Bool) {
+        endInteraction()
+        updateSelectedLayer { layer in
+            if isIn { layer.animationIn = animation } else { layer.animationOut = animation }
+        }
+    }
+
+    private func updateSelectedLayer(_ change: (inout TimedLayer) -> Void) {
         guard let id = selectedLayerID else { return }
         edit { p in
             guard let i = p.layers.firstIndex(where: { $0.id == id }) else { return }
@@ -418,7 +544,7 @@ public final class VideoEditorViewModel: ObservableObject, Identifiable {
         }
     }
 
-    public func updateSelectedText(_ change: (inout TextOverlay) -> Void) {
+    private func updateSelectedText(_ change: (inout TextOverlay) -> Void) {
         updateSelectedLayer { layer in
             guard case .text(var text) = layer.overlay.content else { return }
             change(&text)
@@ -428,6 +554,7 @@ public final class VideoEditorViewModel: ObservableObject, Identifiable {
 
     /// Starts or ends the selected layer at the playhead.
     public func setSelectedLayerBound(atPlayhead isStart: Bool) {
+        endInteraction()
         let t = playhead
         updateSelectedLayer { layer in
             if isStart {
@@ -440,6 +567,7 @@ public final class VideoEditorViewModel: ObservableObject, Identifiable {
 
     public func removeSelectedLayer() {
         guard let id = selectedLayerID else { return }
+        settle()
         edit { $0.layers.removeAll { $0.id == id } }
         selectedLayerID = nil
     }
@@ -498,7 +626,7 @@ public final class VideoEditorViewModel: ObservableObject, Identifiable {
             edit { p in p.operations.removeAll { if case .look = $0.kind { return true } else { return false } } }
             return
         }
-        let intensity = activeLook?.intensity ?? 0.8
+        let intensity = activeLook?.intensity ?? Self.lookIntensity
         edit { p in
             p.operations.removeAll { if case .look = $0.kind { return true } else { return false } }
             p.operations.insert(EditOperation(kind: .look(LookApplication(lookID: lookID, intensity: intensity))), at: 0)
@@ -516,10 +644,25 @@ public final class VideoEditorViewModel: ObservableObject, Identifiable {
         }
     }
 
+    /// Which picture stands for the video on the look tiles.
+    var firstFrameKey: String {
+        guard let clip = project.clips.first else { return "" }
+        return "\(clip.source.localIdentifier)|\(clip.sourceTime(atLocal: 0))|\(project.aspect.rawValue)"
+    }
+
+    /// Gives the look tiles the video's first frame, when it is not the one they have.
+    func pictureLooks() async {
+        let key = firstFrameKey
+        guard lookPictures.key != key, let frame = try? await VideoPoster.firstFrame(of: project, media: media, maxPixelSize: LookPictures.pixelSize),
+              !Task.isCancelled else { return }
+        await lookPictures.show(frame, key: key)
+    }
+
     // MARK: Tools
 
     public func toolTapped(_ tool: VideoTool) {
         deps.analytics.track(.toolOpened(tool: "video.\(tool.rawValue)"))
+        putDownText()
         switch tool {
         case .split:
             activeTool = nil
@@ -530,7 +673,6 @@ public final class VideoEditorViewModel: ObservableObject, Identifiable {
             Haptics.apply()
         default:
             activeTool = activeTool == tool ? nil : tool
-            if tool != .text { selectedLayerID = nil }
         }
     }
 
@@ -547,13 +689,19 @@ public final class VideoEditorViewModel: ObservableObject, Identifiable {
     public func togglePlay() {
         guard buildsPreview else { return }
         if isPlaying {
-            player.pause()
-            isPlaying = false
+            pause()
         } else {
+            if isSelectedTextBlank { putDownText() } else { endInteraction() }
             if playhead >= duration - 0.05 { seek(to: 0) }
             player.play()
             isPlaying = true
         }
+    }
+
+    public func pause() {
+        guard isPlaying else { return }
+        player.pause()
+        isPlaying = false
     }
 
     /// Moves the playhead, pausing playback while scrubbing.
@@ -561,10 +709,7 @@ public final class VideoEditorViewModel: ObservableObject, Identifiable {
         let clamped = min(max(0, t), max(0, duration - 0.01))
         playhead = clamped
         guard buildsPreview else { return }
-        if isPlaying {
-            player.pause()
-            isPlaying = false
-        }
+        pause()
         player.seek(to: VideoCompositionBuilder.time(clamped), toleranceBefore: .zero, toleranceAfter: .zero)
     }
 
@@ -597,36 +742,47 @@ public final class VideoEditorViewModel: ObservableObject, Identifiable {
     func scheduleRebuild(immediately: Bool = false) {
         guard buildsPreview, !isClosed else { return }
         rebuildTask?.cancel()
-        let project = self.project
+        // Text is drawn over the player, so a change to it needs no new video.
+        var key = project
+        key.layers = []
+        key.modifiedAt = key.createdAt
+        if key == builtKey && !previewFailed {
+            isBuilding = false
+            return
+        }
         rebuildTask = Task { [weak self] in
             if !immediately {
                 try? await Task.sleep(nanoseconds: Self.rebuildDelay)
             }
             guard !Task.isCancelled else { return }
-            await self?.rebuild(project)
+            await self?.rebuild(key)
         }
     }
 
-    private func rebuild(_ project: VideoProject) async {
-        guard !project.clips.isEmpty else { return }
+    private func rebuild(_ key: VideoProject) async {
+        guard !key.clips.isEmpty else { return }
         isBuilding = true
         do {
-            let built = try await VideoCompositionBuilder.build(project, media: media, catalog: catalog, maxPixelSize: Self.previewPixelSize)
+            let built = try await VideoCompositionBuilder.build(key, media: media, catalog: catalog, maxPixelSize: Self.previewPixelSize)
             guard !Task.isCancelled, !isClosed else { return }
             let wasPlaying = isPlaying
             player.replaceCurrentItem(with: built.playerItem())
+            builtKey = key
+            previewFailed = false
             _ = await player.seek(to: VideoCompositionBuilder.time(playhead), toleranceBefore: .zero, toleranceAfter: .zero)
             if wasPlaying { player.play() }
-            previewFailed = false
         } catch {
-            if !Task.isCancelled { previewFailed = true }
+            guard !Task.isCancelled else { return }
+            previewFailed = true
         }
-        isBuilding = false
+        // A newer change has a rebuild of its own.
+        if !Task.isCancelled { isBuilding = false }
     }
 
     /// Stops playback and releases the player. Call when the editor closes.
     public func close() {
         guard !isClosed else { return }
+        settle()
         isClosed = true
         keep(withPoster: true)
         rebuildTask?.cancel()
@@ -643,11 +799,12 @@ public final class VideoEditorViewModel: ObservableObject, Identifiable {
 
     /// Pauses and opens the Export sheet.
     public func presentExport() {
-        if isPlaying { togglePlay() }
+        pause()
+        putDownText()
         isExportPresented = true
     }
 
     public func makeExportModel() -> VideoExportViewModel {
-        VideoExportViewModel(project: project, deps: deps, media: media, entitlement: entitlement)
+        VideoExportViewModel(project: project.withoutBlankLayers, deps: deps, media: media, entitlement: entitlement)
     }
 }

@@ -9,6 +9,10 @@ final class FrameProcessor: NSObject, AVCaptureVideoDataOutputSampleBufferDelega
     private var document: EditDocument?
     private let context = CIContext(options: [.cacheIntermediates: false])
     var onPreview: ((CGImage) -> Void)?
+    /// A small frame without a look, sent once each time one is asked for.
+    var onPlainFrame: ((CGImage) -> Void)?
+    /// Frames left until the plain one is taken; nil when none is asked for.
+    private var framesToPlain: Int?
     var onRecordingTime: ((Double) -> Void)?
 
     /// Whether a microphone is feeding the session. Without one a movie gets no sound track to wait for.
@@ -25,6 +29,10 @@ final class FrameProcessor: NSObject, AVCaptureVideoDataOutputSampleBufferDelega
 
     /// Longest side of preview frames.
     static let previewSize: CGFloat = 1280
+    /// Longest side of a plain frame, enough for the look strip.
+    static let plainSize: CGFloat = 320
+    /// The first frames are dark while the camera finds its exposure.
+    static let framesToSettle = 20
 
     init(graph: FilterGraph) {
         self.graph = graph
@@ -32,6 +40,18 @@ final class FrameProcessor: NSObject, AVCaptureVideoDataOutputSampleBufferDelega
 
     func setDocument(_ document: EditDocument) {
         lock.lock(); self.document = document; lock.unlock()
+    }
+
+    /// Asks for a frame without a look, once the camera has settled.
+    func requestPlainFrame() {
+        lock.lock(); framesToPlain = Self.framesToSettle; lock.unlock()
+    }
+
+    private func isPlainFrameDue() -> Bool {
+        lock.lock(); defer { lock.unlock() }
+        guard let left = framesToPlain else { return false }
+        framesToPlain = left > 1 ? left - 1 : nil
+        return left <= 1
     }
 
     func setHasSound(_ hasSound: Bool) {
@@ -56,9 +76,14 @@ final class FrameProcessor: NSObject, AVCaptureVideoDataOutputSampleBufferDelega
         let time = CMSampleBufferGetPresentationTimeStamp(sampleBuffer)
         appendVideo(output, at: time, size: frame.extent.size)
 
-        let scale = min(1, Self.previewSize / max(output.extent.width, output.extent.height))
-        let small = output.transformed(by: CGAffineTransform(scaleX: scale, y: scale))
-        if let cg = context.createCGImage(small, from: small.extent) { onPreview?(cg) }
+        if let cg = picture(of: output, maxPixelSize: Self.previewSize) { onPreview?(cg) }
+        if isPlainFrameDue(), let cg = picture(of: frame, maxPixelSize: Self.plainSize) { onPlainFrame?(cg) }
+    }
+
+    private func picture(of image: CIImage, maxPixelSize: CGFloat) -> CGImage? {
+        let scale = min(1, maxPixelSize / max(image.extent.width, image.extent.height))
+        let small = image.transformed(by: CGAffineTransform(scaleX: scale, y: scale))
+        return context.createCGImage(small, from: small.extent)
     }
 
     // MARK: Recording

@@ -13,6 +13,8 @@ public final class VideoExportViewModel: ObservableObject {
         case ready
         /// Rendering, with progress 0...1.
         case rendering(Double)
+        /// Going into Photos, which can't be stopped halfway.
+        case saving
         case saved
         case shareReady(URL)
         case failed(String)
@@ -22,6 +24,11 @@ public final class VideoExportViewModel: ObservableObject {
     @Published public private(set) var entitlement: Entitlement
     @Published public var isPaywallPresented = false
     @Published public private(set) var withoutPremium = false
+    /// The export was asked to stop and is winding down.
+    @Published public private(set) var isCancelling = false
+    /// The last export was stopped, so nothing was saved.
+    @Published public private(set) var wasCancelled = false
+    private var exporting: Task<Void, Never>?
 
     public let original: VideoProject
     let deps: AppDependencies
@@ -121,6 +128,30 @@ public final class VideoExportViewModel: ObservableObject {
         return 0
     }
 
+    /// True while the sheet has to stay up.
+    public var isBusy: Bool {
+        switch phase {
+        case .rendering, .saving: return true
+        default: return false
+        }
+    }
+
+    /// Starts an export that `cancelExport` can stop.
+    public func startExport(toPhotos: Bool) {
+        guard exporting == nil else { return }
+        exporting = Task { [weak self] in
+            await self?.export(toPhotos: toPhotos)
+            self?.exporting = nil
+        }
+    }
+
+    /// Stops the rendering. What was written of the movie is deleted.
+    public func cancelExport() {
+        guard case .rendering = phase, let exporting else { return }
+        isCancelling = true
+        exporting.cancel()
+    }
+
     /// Renders the movie, then saves it to Photos or prepares it for sharing.
     public func export(toPhotos: Bool) async {
         let d = decision
@@ -129,11 +160,14 @@ public final class VideoExportViewModel: ObservableObject {
             return
         }
         phase = .rendering(0)
+        wasCancelled = false
+        defer { isCancelling = false }
         deps.analytics.track(.exportStarted(format: "mp4"))
         let started = Date()
         do {
             let watermark = d.watermark ? deps.brand.watermarkText : nil
             let built = try await VideoCompositionBuilder.build(project, media: media, catalog: deps.catalog, maxPixelSize: d.maxPixelSize, frameRate: 30, watermark: watermark)
+            try Task.checkCancellation()
             let url = FileManager.default.temporaryDirectory
                 .appendingPathComponent("\(deps.brand.appName)-\(original.id.uuidString.prefix(8))")
                 .appendingPathExtension("mp4")
@@ -142,6 +176,7 @@ public final class VideoExportViewModel: ObservableObject {
                 self.phase = .rendering(min(max(value, 0), 1))
             }
             if toPhotos {
+                phase = .saving
                 try await deps.photos.saveVideo(at: url)
                 await recordPrint()
                 phase = .saved
@@ -153,6 +188,11 @@ public final class VideoExportViewModel: ObservableObject {
         } catch PhotoLibraryError.notAuthorized {
             phase = .failed(String(localized: "AURUM needs permission to add videos. You can allow it in Settings."))
         } catch {
+            guard !Task.isCancelled else {
+                phase = .ready
+                wasCancelled = true
+                return
+            }
             phase = .failed(String(localized: "The export didn't finish. Please try again."))
         }
     }

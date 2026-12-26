@@ -25,6 +25,8 @@ public final class CameraController: NSObject, ObservableObject {
     public enum State: Equatable { case idle, running, recording, denied, failed(String) }
 
     @Published public private(set) var preview: CGImage?
+    /// What the camera saw shortly after it started or turned round, small and without a look.
+    @Published public private(set) var plainFrame: CGImage?
     @Published public private(set) var state: State = .idle
     @Published public private(set) var position: Position = .back
     @Published public private(set) var mode: Mode = .photo
@@ -55,6 +57,9 @@ public final class CameraController: NSObject, ObservableObject {
         processor.onPreview = { [weak self] image in
             Task { @MainActor in self?.preview = image }
         }
+        processor.onPlainFrame = { [weak self] image in
+            Task { @MainActor in self?.plainFrame = image }
+        }
         processor.onRecordingTime = { [weak self] seconds in
             Task { @MainActor in self?.recordingSeconds = seconds }
         }
@@ -66,6 +71,7 @@ public final class CameraController: NSObject, ObservableObject {
         guard await AVCaptureDevice.requestAccess(for: .video) else { state = .denied; return }
         processor.setDocument(document)
         state = await change(position: position, mode: mode, lens: lens) ? .running : .failed("The camera couldn't start.")
+        if state == .running { processor.requestPlainFrame() }
     }
 
     public func stop() {
@@ -74,7 +80,7 @@ public final class CameraController: NSObject, ObservableObject {
     }
 
     public func flip() async {
-        await change(position: position == .back ? .front : .back, mode: mode, lens: 1)
+        if await change(position: position == .back ? .front : .back, mode: mode, lens: 1) { processor.requestPlainFrame() }
     }
 
     /// Photo or video. The microphone is asked for here, the first time video is chosen.
