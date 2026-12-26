@@ -161,16 +161,19 @@ public struct EditDocument: Codable, Equatable, Identifiable, Sendable {
     public var crop: CropSpec
     /// Drawn above the photo, first to last.
     public var overlays: [Overlay]
+    /// Changes to the photo's own pixels, before the looks; nil when there are none. See `PhotoTouch`.
+    public var touches: [PhotoTouch]?
     public var createdAt: Date
     public var modifiedAt: Date
 
-    public init(id: UUID = UUID(), source: SourceAsset, operations: [EditOperation] = [], crop: CropSpec = .identity, overlays: [Overlay] = [], createdAt: Date = Date(), modifiedAt: Date? = nil) {
+    public init(id: UUID = UUID(), source: SourceAsset, operations: [EditOperation] = [], crop: CropSpec = .identity, overlays: [Overlay] = [], touches: [PhotoTouch]? = nil, createdAt: Date = Date(), modifiedAt: Date? = nil) {
         self.schemaVersion = Self.currentSchemaVersion
         self.id = id
         self.source = source
         self.operations = operations
         self.crop = crop
         self.overlays = overlays
+        self.touches = touches
         self.createdAt = createdAt
         self.modifiedAt = modifiedAt ?? createdAt
     }
@@ -301,7 +304,7 @@ public struct EditDocument: Codable, Equatable, Identifiable, Sendable {
             case .adjust(let a): return a.isNeutral
             case .retouch(let r): return r.isNeutral
             }
-        } && crop.isIdentity && overlays.isEmpty
+        } && crop.isIdentity && overlays.isEmpty && photoTouches.isEmpty
     }
 
     // MARK: Serialisation

@@ -128,6 +128,34 @@ public enum CropFrame {
         return [frame.x < e, frame.y < e, frame.x + frame.width > 1 - e, frame.y + frame.height > 1 - e].filter { $0 }.count
     }
 
+    /// Where `point`, normalised to the cropped photo as shown, lies in the whole photo before the crop.
+    public static func sourcePoint(_ point: NormalizedPoint, crop: CropSpec, source: PixelSize) -> NormalizedPoint {
+        let frame = shown(crop)
+        var x = frame.x + point.x * frame.width
+        var y = frame.y + point.y * frame.height
+        for _ in 0..<crop.quarterTurns { (x, y) = (y, 1 - x) }
+        if crop.flipVertical { y = 1 - y }
+        if crop.flipHorizontal { x = 1 - x }
+        if crop.straightenDegrees != 0 {
+            let w = Double(source.width)
+            let h = Double(source.height)
+            let angle = crop.straightenDegrees * .pi / 180
+            let scale = Straighten.coverScale(width: w, height: h, radians: angle)
+            let dx = (x - 0.5) * w / scale
+            let dy = (y - 0.5) * h / scale
+            x = 0.5 + (dx * cos(angle) - dy * sin(angle)) / w
+            y = 0.5 + (dx * sin(angle) + dy * cos(angle)) / h
+        }
+        return NormalizedPoint(x: x, y: y)
+    }
+
+    /// A length given as a fraction of the shown photo's width, as a fraction of the whole photo's shorter side.
+    public static func sourceLength(_ length: Double, crop: CropSpec, source: PixelSize) -> Double {
+        let wide = crop.quarterTurns % 2 == 0 ? Double(source.width) * crop.rect.width : Double(source.height) * crop.rect.height
+        let scale = Straighten.coverScale(width: Double(source.width), height: Double(source.height), radians: crop.straightenDegrees * .pi / 180)
+        return length * wide / scale / Double(min(source.width, source.height))
+    }
+
     private static func hold(_ side: Double, room: Double) -> Double {
         min(max(side, min(minimumSide, room)), room)
     }

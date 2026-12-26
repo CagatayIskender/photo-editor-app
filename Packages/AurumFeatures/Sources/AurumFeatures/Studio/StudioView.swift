@@ -46,6 +46,13 @@ struct StudioView: View {
         }
         .background(AurumColor.background.ignoresSafeArea())
         .preferredColorScheme(.dark)
+        .task(id: model.isLoading || model.isChoosingLook) {
+            // Once the photo is up and has settled, a look at what it could do with.
+            guard !model.isLoading, !model.isChoosingLook, !model.loadFailed else { return }
+            try? await Task.sleep(nanoseconds: 800_000_000)
+            guard !Task.isCancelled else { return }
+            await model.analyse()
+        }
         .sheet(isPresented: $model.isExportPresented) {
             ExportSheet(model: model.makeExportModel(), app: app, picture: model.scheduler.image)
         }
@@ -146,6 +153,7 @@ struct StudioView: View {
     @ViewBuilder
     private func toolContent(_ tool: StudioTool) -> some View {
         switch tool {
+        case .fixes: FixesSheet(model: model, scheduler: model.scheduler, app: app)
         case .looks: LooksSheet(model: model)
         case .adjust: AdjustSheet(model: model)
         case .retouch: RetouchSheet(model: model)
@@ -175,7 +183,8 @@ struct StudioView: View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: 0) {
                 ForEach(StudioTool.allCases) { tool in
-                    railItem(tool).frame(maxWidth: .infinity)
+                    // Narrow enough for all of them on a phone.
+                    railItem(tool, fitting: 52).frame(maxWidth: .infinity)
                 }
             }
             ScrollView(.horizontal, showsIndicators: false) {
@@ -193,8 +202,10 @@ struct StudioView: View {
         .offset(y: chromeShown || reduceMotion ? 0 : 14)
     }
 
-    private func railItem(_ tool: StudioTool) -> some View {
-        ToolRailItem(icon: Self.icon(for: tool), title: tool.title, isActive: model.activeTool == tool) {
+    private func railItem(_ tool: StudioTool, fitting width: CGFloat = 64) -> some View {
+        // A dot when something in this photo is worth putting right.
+        let waits = tool == .fixes && model.hasNotableFix
+        return ToolRailItem(icon: Self.icon(for: tool), title: tool.title, isActive: model.activeTool == tool, minWidth: width) {
             model.toolOpened(tool)
             Haptics.detent()
         }
@@ -202,12 +213,18 @@ struct StudioView: View {
             if tool.isPremium {
                 CrownBadge(size: 14).offset(x: -10, y: 2).allowsHitTesting(false)
             }
+            if waits {
+                Circle().fill(AurumColor.accent).frame(width: 5, height: 5).offset(x: -13, y: 9).allowsHitTesting(false)
+                    .transition(.opacity)
+            }
         }
+        .animation(Motion.respectingReduceMotion(Motion.velvet), value: waits)
         .accessibilityIdentifier("tool.\(tool.rawValue)")
     }
 
     static func icon(for tool: StudioTool) -> AurumIcon {
         switch tool {
+        case .fixes: return .sparkle
         case .looks: return .looks
         case .adjust: return .adjust
         case .retouch: return .retouch
@@ -229,6 +246,8 @@ struct StudioCanvas: View {
     @Environment(\.displayScale) private var displayScale
     @StateObject private var change = LookChange()
     @StateObject private var zoom = PhotoZoom()
+    /// Not watched here: a moving finger redraws only its own stroke.
+    @State private var eraser = EraserHand()
     @State private var isHintShown = false
 
     var body: some View {
@@ -263,6 +282,14 @@ struct StudioCanvas: View {
             }
             .onChange(of: scheduler.image.map(ObjectIdentifier.init)) { _ in change.rendered() }
             .onChange(of: zoom.isZoomed) { model.setZoomed($0) }
+            .onAppear {
+                eraser.radius = { [weak model] in EraserHand.radius(for: model?.eraserSize ?? 0) }
+                eraser.onStroke = { [weak model] stroke in
+                    guard let model else { return 0 }
+                    model.erase(stroke.points, radius: stroke.radius)
+                    return model.document.photoTouches.removals
+                }
+            }
             .onChange(of: model.activeTool) { if $0 == .crop { zoom.fit() } }
             .task { await showHintOnce() }
         }
@@ -293,8 +320,13 @@ struct StudioCanvas: View {
                     .id(look.id)
                     .transition(.opacity)
             }
-            PhotoTouch(
+            EraserStrokes(hand: eraser, scheduler: scheduler, inDocument: model.document.photoTouches.removals)
+                .frame(width: frame.width, height: frame.height)
+                .position(x: frame.midX, y: frame.midY)
+                .opacity(model.isComparing ? 0 : 1)
+            PhotoSurface(
                 zoom: zoom,
+                eraser: model.isErasing ? eraser : nil,
                 onTap: { model.selectedOverlayID = nil },
                 onSwipe: { offset in
                     guard model.selectedOverlayID == nil else { return }
@@ -314,7 +346,9 @@ struct StudioCanvas: View {
             .accessibilityAction(named: zoom.isZoomed ? Text("Fit to screen") : Text("Actual size")) { zoom.toggle() }
             OverlayLayer(model: model, frame: frame)
                 .opacity(model.isComparing ? 0 : 1)
+                .allowsHitTesting(!model.isErasing)
             closeUpControls(image)
+            if model.isErasing { EraserSize(size: model.eraserSize) }
         }
     }
 

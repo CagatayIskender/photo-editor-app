@@ -87,7 +87,6 @@ public enum CreateFlow: Identifiable {
     case templates
     case camera
     case mediaPicker
-    case autoStudio
     case depthMotion
     case collage
     case carousel
@@ -98,7 +97,6 @@ public enum CreateFlow: Identifiable {
         case .templates: return "templates"
         case .camera: return "camera"
         case .mediaPicker: return "mediaPicker"
-        case .autoStudio: return "autoStudio"
         case .depthMotion: return "depthMotion"
         case .collage: return "collage"
         case .carousel: return "carousel"
@@ -155,6 +153,8 @@ public final class AppModel: ObservableObject {
     @Published public var queuedLookID: String?
     /// A preset opened from a shared link, applied to the next photo picked.
     @Published public var queuedPreset: Preset?
+    /// The tool the next photo picked is opened for.
+    private var queuedTool: StudioTool?
     @Published public var notice: String?
 
     public init(deps: AppDependencies) {
@@ -218,9 +218,11 @@ public final class AppModel: ObservableObject {
         deps.analytics.track(.photoImported(source: "library"))
         let lookID = queuedLookID
         let preset = queuedPreset
+        let tool = queuedTool
         queuedLookID = nil
         queuedPreset = nil
-        Task { await model.load(startingLook: lookID, preset: preset) }
+        queuedTool = nil
+        Task { await model.load(startingLook: lookID, preset: preset, tool: tool) }
     }
 
     /// Reopens a saved draft exactly as it was left.
@@ -238,6 +240,7 @@ public final class AppModel: ObservableObject {
 
     /// Called by the picker sheet once it is fully dismissed.
     public func pickerDidDismiss() {
+        queuedTool = nil
         if let model = pendingStudio {
             pendingStudio = nil
             studio = model
@@ -304,6 +307,13 @@ public final class AppModel: ObservableObject {
     public func startCreating(withLook lookID: String? = nil) {
         if let lookID { queuedLookID = lookID }
         isPickerPresented = true
+    }
+
+    /// Picks a photo and opens it on what it could do with.
+    public func startFixing() {
+        queuedTool = .fixes
+        isPickerPresented = true
+        deps.analytics.track(.toolOpened(tool: "fixes"))
     }
 
     // MARK: Video, templates and camera
@@ -382,12 +392,7 @@ public final class AppModel: ObservableObject {
         flow = nil
     }
 
-    // MARK: Auto Studio, 3D Motion, collage and carousel
-
-    public func openAutoStudio() {
-        flow = .autoStudio
-        deps.analytics.track(.toolOpened(tool: "autoStudio"))
-    }
+    // MARK: 3D Motion, collage and carousel
 
     public func openDepthMotion() {
         flow = .depthMotion
@@ -402,15 +407,6 @@ public final class AppModel: ObservableObject {
     public func openCarousel() {
         flow = .carousel
         deps.analytics.track(.toolOpened(tool: "carousel"))
-    }
-
-    /// Opens a photo AURUM just made (an Auto Studio result) in the Studio, replacing the current flow.
-    public func openGeneratedPhoto(_ item: LibraryPhoto, source: String) {
-        flow = nil
-        let document = EditDocument(source: SourceAsset(localIdentifier: item.id, pixelSize: item.pixelSize))
-        studio = makeStudio(document: document, isNew: false)
-        deps.analytics.track(.photoImported(source: source))
-        if let model = studio { Task { await model.load(startingLook: nil, preset: nil) } }
     }
 
     // MARK: Vault
@@ -490,7 +486,8 @@ public final class AppModel: ObservableObject {
               max(old.width, old.height) <= StudioViewModel.oldDraftPixelSize,
               let document = try? await deps.drafts.load(id: id),
               let source = try? await deps.photos.image(for: document.source.localIdentifier, maxPixelSize: StudioViewModel.draftPixelSize),
-              let picture = await deps.engine.renderPreview(document, proxy: source),
+              let photo = try? await deps.touching(document).apply(document.photoTouches, to: source),
+              let picture = await deps.engine.renderPreview(document, proxy: photo),
               // The user may have reopened or deleted the draft meanwhile.
               studio == nil, drafts.contains(where: { $0.id == id && $0.modifiedAt == draft.modifiedAt }),
               let jpeg = StudioViewModel.jpegThumbnail(of: picture) else { return }

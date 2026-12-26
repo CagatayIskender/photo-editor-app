@@ -153,8 +153,9 @@ public actor RenderEngine {
         case encodingFailed
     }
 
-    /// Renders the full edit, overlays and watermark, and encodes it.
-    public func export(_ document: EditDocument, source: CIImage, options: ExportOptions) async throws -> Data {
+    /// Renders the full edit, overlays and watermark, and encodes it in
+    /// `colorSpace`, or the source's own when it still has one.
+    public func export(_ document: EditDocument, source: CIImage, options: ExportOptions, colorSpace: CGColorSpace? = nil) async throws -> Data {
         let active = await faceAwareGraph(for: document, image: source)
         var image = active.apply(document, to: source)
         if let max = options.maxPixelSize {
@@ -166,7 +167,7 @@ public actor RenderEngine {
             image = overlayImage.composited(over: image)
         }
 
-        let colorSpace = source.colorSpace ?? CGColorSpace(name: CGColorSpace.sRGB)!
+        let colorSpace = colorSpace ?? source.colorSpace ?? CGColorSpace(name: CGColorSpace.sRGB)!
         let quality = [kCGImageDestinationLossyCompressionQuality as CIImageRepresentationOption: options.quality]
         let data: Data?
         switch options.format {

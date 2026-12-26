@@ -61,6 +61,29 @@ public enum OnDeviceImaging {
         public static let none = EnhanceOptions(autoTone: false, whiteBalance: false, straighten: false, redEye: false, clarity: false)
     }
 
+    // MARK: Red eye
+
+    /// Core Image's red-eye correction, kept to the eyes themselves.
+    static func fixRedEye(_ image: CIImage, faces: [FaceGeometry]) -> CIImage {
+        let extent = image.extent
+        let filters = image.autoAdjustmentFilters(options: [.enhance: false, .redEye: true])
+        guard !filters.isEmpty else { return image }
+        var eyes = CIImage(color: .black).cropped(to: extent)
+        var found = false
+        for face in faces {
+            for region in [FaceGeometry.Region.leftEye, FaceGeometry.Region.rightEye] {
+                guard let points = face.regions[region], !points.isEmpty else { continue }
+                let box = SceneAnalyzer.rect(for: SceneAnalyzer.eyeBox(points), in: extent)
+                eyes = CIImage(color: .white).cropped(to: box).composited(over: eyes)
+                found = true
+            }
+        }
+        guard found else { return image }
+        let corrected = applyChain(filters, to: image).cropped(to: extent)
+        let soft = blur(eyes.cropped(to: extent), radius: max(1, Double(min(extent.width, extent.height)) * 0.002))
+        return blend(corrected, over: image, mask: soft).cropped(to: extent)
+    }
+
     // MARK: Segmentation
 
     /// A person matte the size of `image`: white where a person is, black
@@ -289,6 +312,13 @@ public enum OnDeviceImaging {
     /// the person by the segmentation matte so the background stays as it was.
     /// With no faces, the light falls on the middle of the person (or the frame).
     public static func relight(_ image: CIImage, faces: [FaceGeometry], direction: LightDirection, intensity: Double, mask: CIImage? = nil) -> CIImage {
+        guard intensity > 0, !image.extent.isEmpty else { return image }
+        // Keep the light on the person when a matte is available.
+        return keyLight(image, faces: faces, direction: direction, intensity: intensity, person: mask ?? (try? personMask(for: image, accurate: false)))
+    }
+
+    /// `relight` with no matte of its own: without `person` the light falls on whatever is there.
+    static func keyLight(_ image: CIImage, faces: [FaceGeometry], direction: LightDirection, intensity: Double, person: CIImage?) -> CIImage {
         let extent = image.extent
         let k = (0.0...1.0).clamp(intensity)
         guard k > 0, !extent.isEmpty else { return image }
@@ -338,12 +368,10 @@ public enum OnDeviceImaging {
                 light = lighten.outputImage ?? light
             }
         }
-        // Keep the light on the person when a matte is available.
-        let personMatte = mask ?? (try? personMask(for: image, accurate: false))
-        if let personMatte {
+        if let person {
             let multiply = CIFilter.multiplyCompositing()
             multiply.inputImage = light
-            multiply.backgroundImage = personMatte
+            multiply.backgroundImage = person
             light = multiply.outputImage ?? light
         }
         return blend(lit, over: image, mask: light.cropped(to: extent)).cropped(to: extent)

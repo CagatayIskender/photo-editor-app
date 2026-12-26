@@ -43,8 +43,6 @@ public struct RootView: View {
                 } onCancel: {
                     app.closeFlow()
                 }
-            case .flow(.autoStudio):
-                AutoStudioView(app: app)
             case .flow(.depthMotion):
                 DepthMotionView(app: app)
             case .flow(.collage):

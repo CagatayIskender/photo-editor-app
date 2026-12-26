@@ -11,7 +11,30 @@ public enum ObjectRemover {
     /// Longest side, in pixels, of the region filled on the CPU.
     public static let maxWorkingSide = 1024
 
+    /// What a removal lays over the photo: `fill` where `mask` is white.
+    /// Worked out on one copy of the photo, it fits any other size of it.
+    public struct Patch: @unchecked Sendable {
+        let fill: CIImage
+        let mask: CIImage
+        /// The copy it was worked out on.
+        let extent: CGRect
+
+        /// Lays the patch over `photo`, the same photo at any size.
+        public func laid(over photo: CIImage) -> CIImage {
+            let e = photo.extent
+            let fit = CGAffineTransform(translationX: -extent.minX, y: -extent.minY)
+                .concatenating(CGAffineTransform(scaleX: e.width / extent.width, y: e.height / extent.height))
+                .concatenating(CGAffineTransform(translationX: e.minX, y: e.minY))
+            func placed(_ image: CIImage) -> CIImage { image.transformed(by: fit).cropped(to: e) }
+            return OnDeviceImaging.blend(placed(fill), over: photo, mask: placed(mask)).cropped(to: e)
+        }
+    }
+
     public static func remove(_ mask: BrushMask, from image: CIImage, context: CIContext, maxWorkingSide: Int = ObjectRemover.maxWorkingSide) throws -> CIImage {
+        try patch(for: mask, on: image, context: context, maxWorkingSide: maxWorkingSide).laid(over: image)
+    }
+
+    public static func patch(for mask: BrushMask, on image: CIImage, context: CIContext, maxWorkingSide: Int = ObjectRemover.maxWorkingSide) throws -> Patch {
         let extent = image.extent
         guard !extent.isEmpty, !extent.isInfinite, extent.width >= 2, extent.height >= 2 else { throw OnDeviceImaging.ImagingError.renderFailed }
         let imageWidth = Double(extent.width)
@@ -63,9 +86,12 @@ public enum ObjectRemover {
         let hardMask = CIImage(bitmapData: Data(maskBytes), bytesPerRow: bw * 4, size: CGSize(width: bw, height: bh), format: .RGBA8, colorSpace: nil)
         let featheredMask = OnDeviceImaging.blur(hardMask, radius: 1.5)
 
-        let placedFill = filledImage.transformed(by: fromBuffer)
-        let placedMask = featheredMask.transformed(by: fromBuffer)
-        return OnDeviceImaging.blend(placedFill, over: image, mask: placedMask).cropped(to: extent)
+        // Both go on past their edges, where the mask is black except along the photo's own.
+        return Patch(
+            fill: filledImage.clampedToExtent().transformed(by: fromBuffer),
+            mask: featheredMask.clampedToExtent().transformed(by: fromBuffer),
+            extent: extent
+        )
     }
 
     /// The painted box grown by its size (at least 32 px) on every side,

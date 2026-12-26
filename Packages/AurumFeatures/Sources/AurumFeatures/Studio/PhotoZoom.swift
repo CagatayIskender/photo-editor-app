@@ -121,8 +121,10 @@ final class PhotoZoom: ObservableObject {
 /// The canvas's touch surface. UIKit recognisers, because a pinch has to know
 /// where the fingers are to zoom around them. Overlays lie above it and take
 /// their own touches.
-struct PhotoTouch: UIViewRepresentable {
+struct PhotoSurface: UIViewRepresentable {
     let zoom: PhotoZoom
+    /// Given while one finger brushes over the photo; two still zoom and move it.
+    let eraser: EraserHand?
     let onTap: () -> Void
     /// +1 for the next look, -1 for the previous one.
     let onSwipe: (Int) -> Void
@@ -131,9 +133,11 @@ struct PhotoTouch: UIViewRepresentable {
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
     func makeUIView(context: Context) -> UIView {
-        let view = UIView()
-        view.isAccessibilityElement = false
         let c = context.coordinator
+        let view = BrushView()
+        view.isAccessibilityElement = false
+        view.isMultipleTouchEnabled = true
+        view.onBrush = { [weak c] phase, points in c?.brushed(phase, points) }
         let pinch = UIPinchGestureRecognizer(target: c, action: #selector(Coordinator.pinched(_:)))
         let pan = UIPanGestureRecognizer(target: c, action: #selector(Coordinator.panned(_:)))
         pan.maximumNumberOfTouches = 2
@@ -147,19 +151,35 @@ struct PhotoTouch: UIViewRepresentable {
             recogniser.delegate = c
             view.addGestureRecognizer(recogniser)
         }
+        c.oneFinger = [double, single, hold]
+        c.pan = pan
         return view
     }
 
-    func updateUIView(_ view: UIView, context: Context) { context.coordinator.surface = self }
+    func updateUIView(_ view: UIView, context: Context) { context.coordinator.update(self) }
 
     @MainActor
     final class Coordinator: NSObject, UIGestureRecognizerDelegate {
-        var surface: PhotoTouch
+        private(set) var surface: PhotoSurface
+        /// What one finger does while it isn't brushing.
+        var oneFinger: [UIGestureRecognizer] = []
+        weak var pan: UIPanGestureRecognizer?
         private var isPinching = false
         private var isPanning = false
         private var hasPinched = false
 
-        init(_ surface: PhotoTouch) { self.surface = surface }
+        init(_ surface: PhotoSurface) { self.surface = surface }
+
+        func update(_ next: PhotoSurface) {
+            surface = next
+            let isErasing = next.eraser != nil
+            for recogniser in oneFinger where recogniser.isEnabled == isErasing { recogniser.isEnabled = !isErasing }
+            pan?.minimumNumberOfTouches = isErasing ? 2 : 1
+        }
+
+        func brushed(_ phase: UITouch.Phase, _ points: [CGPoint]) {
+            surface.eraser?.brush(phase, points, on: surface.zoom.frame)
+        }
 
         func gestureRecognizer(_ a: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith b: UIGestureRecognizer) -> Bool {
             (a is UIPinchGestureRecognizer && b is UIPanGestureRecognizer) || (a is UIPanGestureRecognizer && b is UIPinchGestureRecognizer)
@@ -197,7 +217,7 @@ struct PhotoTouch: UIViewRepresentable {
             case .ended:
                 isPanning = false
                 let t = g.translation(in: g.view)
-                if !hasPinched, !zoom.isZoomed, abs(t.x) > 56, abs(t.x) > abs(t.y) * 1.5 {
+                if surface.eraser == nil, !hasPinched, !zoom.isZoomed, abs(t.x) > 56, abs(t.x) > abs(t.y) * 1.5 {
                     surface.onSwipe(t.x < 0 ? 1 : -1)
                 } else if !isPinching {
                     finish(velocity: g.velocity(in: g.view))
@@ -227,6 +247,37 @@ struct PhotoTouch: UIViewRepresentable {
             default: break
             }
         }
+    }
+}
+
+/// Hands on where one finger goes, until a second one joins it.
+private final class BrushView: UIView {
+    var onBrush: ((UITouch.Phase, [CGPoint]) -> Void)?
+    private var finger: UITouch?
+
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
+        guard finger == nil, touches.count == 1, let touch = touches.first, event?.allTouches?.count == 1 else { return drop() }
+        finger = touch
+        onBrush?(.began, [touch.location(in: self)])
+    }
+
+    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
+        guard let finger, touches.contains(finger) else { return }
+        onBrush?(.moved, (event?.coalescedTouches(for: finger) ?? [finger]).map { $0.location(in: self) })
+    }
+
+    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
+        guard let finger, touches.contains(finger) else { return }
+        self.finger = nil
+        onBrush?(.ended, [finger.location(in: self)])
+    }
+
+    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) { drop() }
+
+    private func drop() {
+        guard finger != nil else { return }
+        finger = nil
+        onBrush?(.cancelled, [])
     }
 }
 

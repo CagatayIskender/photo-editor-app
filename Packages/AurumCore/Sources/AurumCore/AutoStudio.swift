@@ -333,6 +333,8 @@ public struct SceneAnalysis: Equatable, Sendable {
     public var luminance: Double
     /// Average red minus blue, about -1...1; positive is warm.
     public var warmth: Double
+    /// Standard deviation of luminance, 0...0.5; low is flat light.
+    public var contrast: Double
     /// Share of the frame covered by people, 0...1.
     public var personCoverage: Double
     /// The horizon's tilt in degrees, counter-clockwise positive, nil when none was found.
@@ -342,7 +344,7 @@ public struct SceneAnalysis: Equatable, Sendable {
     /// Top scene labels, most confident first.
     public var labels: [SceneLabel]
 
-    public init(faces: [FaceGeometry] = [], faceLuminance: Double? = nil, luminance: Double = 0.5, warmth: Double = 0, personCoverage: Double = 0, horizonDegrees: Double? = nil, redEyeLikely: Bool = false, labels: [SceneLabel] = []) {
+    public init(faces: [FaceGeometry] = [], faceLuminance: Double? = nil, luminance: Double = 0.5, warmth: Double = 0, personCoverage: Double = 0, horizonDegrees: Double? = nil, redEyeLikely: Bool = false, labels: [SceneLabel] = [], contrast: Double = 0.22) {
         self.faces = faces
         self.faceLuminance = faceLuminance
         self.luminance = luminance
@@ -351,6 +353,7 @@ public struct SceneAnalysis: Equatable, Sendable {
         self.horizonDegrees = horizonDegrees
         self.redEyeLikely = redEyeLikely
         self.labels = labels
+        self.contrast = contrast
     }
 
     /// True when any label (case-insensitive) is in `identifiers` with at least `minimumConfidence`.

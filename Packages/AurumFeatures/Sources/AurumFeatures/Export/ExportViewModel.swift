@@ -48,12 +48,15 @@ public final class ExportViewModel: ObservableObject {
     /// The same edit with the closest free look, when a member look is in it.
     public let alternative: FreeAlternative?
     let deps: AppDependencies
+    private let touching: PhotoTouching
     /// Told when the edit was saved to the library.
     var onPrinted: ((Date) -> Void)?
 
-    public init(document: EditDocument, deps: AppDependencies, entitlement: Entitlement) {
+    /// `touching` carries over what the Studio has already worked out for this photo.
+    public init(document: EditDocument, deps: AppDependencies, entitlement: Entitlement, touching: PhotoTouching? = nil) {
         self.original = document
         self.deps = deps
+        self.touching = touching ?? deps.touching(document)
         self.entitlement = entitlement
         self.alternative = entitlement == .free ? ExportGate.freeAlternative(for: document, catalog: deps.catalog) : nil
     }
@@ -70,12 +73,18 @@ public final class ExportViewModel: ObservableObject {
     /// Renders the pictures for the gate and the membership page: overlays
     /// included, and the mark on the free one, exactly as they would be saved.
     public func loadPictures() async {
-        guard picture == nil, phase != .saved, let source = try? await deps.photos.image(for: original.source.localIdentifier, maxPixelSize: Self.picturePixelSize) else { return }
+        guard picture == nil, phase != .saved, let source = try? await photo(maxPixelSize: Self.picturePixelSize).image else { return }
         picture = await render(original, source: source, watermark: nil)
         if let alternative { alternativePicture = await render(alternative.document, source: source, watermark: deps.brand.watermarkText) }
     }
 
     private static let picturePixelSize: CGFloat = 900
+
+    /// The photo with the edit's touches made to it, and the colour space it came in.
+    private func photo(maxPixelSize: CGFloat?) async throws -> (image: CIImage, colorSpace: CGColorSpace?) {
+        let photo = try await deps.photos.image(for: original.source.localIdentifier, maxPixelSize: maxPixelSize)
+        return (try await touching.apply(original.photoTouches, to: photo), photo.colorSpace)
+    }
 
     private func render(_ document: EditDocument, source: CIImage, watermark: String?) async -> CGImage? {
         let options = RenderEngine.ExportOptions(format: .jpeg, maxPixelSize: Int(Self.picturePixelSize), watermark: watermark)
@@ -147,8 +156,8 @@ public final class ExportViewModel: ObservableObject {
         do {
             // Load only the pixels needed: the free cap avoids decoding a 48 MP original.
             let longestNeeded = options.maxPixelSize.map { CGFloat($0) * 1.5 }
-            let source = try await deps.photos.image(for: document.source.localIdentifier, maxPixelSize: longestNeeded)
-            let data = try await deps.engine.export(document, source: source, options: options)
+            let source = try await photo(maxPixelSize: longestNeeded)
+            let data = try await deps.engine.export(document, source: source.image, options: options, colorSpace: source.colorSpace)
             if toPhotos {
                 try await deps.photos.save(data, fileExtension: format.fileExtension)
                 let print = await deps.prints.record(documentID: original.id, lookID: document.lookApplications.last?.lookID, picture: data)

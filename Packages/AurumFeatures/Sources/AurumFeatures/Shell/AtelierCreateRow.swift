@@ -9,7 +9,7 @@ struct AtelierCreateRow: View {
         VStack(spacing: Spacing.s) {
             HStack(spacing: Spacing.s) {
                 CreateTile(icon: .wand, title: String(localized: "Auto Studio"), subtitle: String(localized: "Enhance, retouch, remove")) {
-                    app.openAutoStudio()
+                    app.startFixing()
                 }
                 .aurumEntrance(0, distance: 10)
                 .accessibilityIdentifier("salon.autoStudio")

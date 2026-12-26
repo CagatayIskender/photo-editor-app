@@ -61,6 +61,7 @@ public enum SceneAnalyzer {
         let stats = overallStats(image, context: context)
         analysis.luminance = stats.luminance
         analysis.warmth = stats.warmth
+        analysis.contrast = stats.contrast
 
         return Result(analysis: analysis, personMask: mask)
     }

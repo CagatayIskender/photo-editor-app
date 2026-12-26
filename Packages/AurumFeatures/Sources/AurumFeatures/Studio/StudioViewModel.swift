@@ -6,12 +6,13 @@ import AurumServices
 
 /// The tools on the Studio's rail, in rail order.
 public enum StudioTool: String, CaseIterable, Identifiable {
-    case looks, adjust, retouch, crop, text, stickers
+    case fixes, looks, adjust, retouch, crop, text, stickers
 
     public var id: String { rawValue }
 
     public var title: String {
         switch self {
+        case .fixes: return String(localized: "Fixes")
         case .looks: return String(localized: "Looks")
         case .adjust: return String(localized: "Adjust")
         case .retouch: return String(localized: "Retouch")
@@ -59,6 +60,19 @@ public final class StudioViewModel: ObservableObject, Identifiable {
         didSet { if isComparing != oldValue { render() } }
     }
 
+    /// What was found in the photo; nil until it has been looked at.
+    @Published public private(set) var analysis: SceneAnalysis?
+    /// Someone is in the photo, so there is a background to change.
+    @Published public private(set) var hasPerson = false
+    /// The photo in miniature with each suggestion made.
+    @Published public private(set) var fixPictures: [AutoSuggestion.Kind: CGImage] = [:]
+    /// True when the last touch could not be made and was taken off again.
+    @Published public private(set) var didTouchFail = false
+    /// Retouch has its eraser in hand, so a finger on the photo brushes instead of moving it.
+    @Published public var isEraserOut = false
+    /// The eraser's size, 0...1.
+    @Published public var eraserSize = 0.35
+
     /// True while the photo is shown as six frames instead of on the canvas.
     @Published public private(set) var isChoosingLook = false
     /// The six frames; nil until the photo is open.
@@ -70,7 +84,9 @@ public final class StudioViewModel: ObservableObject, Identifiable {
     let currentEntitlement: () -> Entitlement
     private var thumbnailProxy: CIImage?
     private var proxy: CIImage?
-    private var lookSheetCrop: CropSpec?
+    private var lookSheetGround: LookSheetGround?
+    let touching: PhotoTouching
+    private var isAnalysing = false
     /// Looks waiting for a thumbnail, oldest first, and the one being rendered.
     private var thumbnailQueue: [String] = []
     private var renderingThumbnail: String?
@@ -86,6 +102,8 @@ public final class StudioViewModel: ObservableObject, Identifiable {
     /// Longest side of the photo while it is looked at closely.
     static let detailPixelSize: CGFloat = 3200
     static let thumbnailPixelSize: CGFloat = 220
+    /// Side of a suggestion's picture, in pixels.
+    static let fixPixelSize: CGFloat = 276
 
     public init(document: EditDocument, isNew: Bool, deps: AppDependencies, entitlement: @escaping () -> Entitlement) {
         self.history = EditHistory(initial: document)
@@ -93,10 +111,17 @@ public final class StudioViewModel: ObservableObject, Identifiable {
         self.deps = deps
         self.currentEntitlement = entitlement
         self.scheduler = PreviewScheduler(engine: deps.engine)
+        self.touching = deps.touching(document)
         self.favouriteLookIDs = deps.preferences.favouriteLookIDs
         let vibes = deps.preferences.vibes
         self.selectedCollectionID = vibes.first(where: { id in deps.catalog.collections.contains { $0.id == id } })
             ?? deps.catalog.collections.first?.id ?? ""
+        scheduler.onTouchFailed = { [weak self] asked, standing in
+            // Unless they have been changed or undone meanwhile.
+            guard let self, self.document.photoTouches == asked else { return }
+            self.didTouchFail = true
+            self.edit { $0.touches = standing.isEmpty ? nil : standing }
+        }
     }
 
     public var document: EditDocument { history.current }
@@ -106,11 +131,12 @@ public final class StudioViewModel: ObservableObject, Identifiable {
     // MARK: Loading
 
     /// Loads the photo, then applies a shared preset or the look chosen in the
-    /// Salon. With neither, a new photo opens on the six frames.
-    public func load(startingLook: String?, preset: Preset?) async {
+    /// Salon. With neither, a new photo opens on the six frames, unless it was
+    /// opened for one `tool`.
+    public func load(startingLook: String?, preset: Preset?, tool: StudioTool? = nil) async {
         do {
             let proxy = try await deps.photos.image(for: document.source.localIdentifier, maxPixelSize: Self.previewPixelSize)
-            await loaded(proxy: proxy, startingLook: startingLook, preset: preset)
+            await loaded(proxy: proxy, startingLook: startingLook, preset: preset, tool: tool)
         } catch {
             isLoading = false
             loadFailed = true
@@ -118,9 +144,10 @@ public final class StudioViewModel: ObservableObject, Identifiable {
     }
 
     /// Separated from `load` so tests can supply an image directly.
-    func loaded(proxy: CIImage, startingLook: String?, preset: Preset?) async {
+    func loaded(proxy: CIImage, startingLook: String?, preset: Preset?, tool: StudioTool? = nil) async {
         self.proxy = proxy
-        scheduler.setProxy(proxy)
+        scheduler.setProxy(proxy, touching: touching)
+        if let tool { activeTool = tool }
         let thumb = RenderEngine.proxy(of: proxy, maxPixelSize: Self.thumbnailPixelSize)
         thumbnailProxy = thumb
         if isNew {
@@ -129,7 +156,7 @@ public final class StudioViewModel: ObservableObject, Identifiable {
                 doc = preset.apply(to: doc)
             } else if let startingLook, catalog.look(id: startingLook) != nil {
                 doc.applyLook(startingLook)
-            } else {
+            } else if tool == nil {
                 isChoosingLook = true
                 dealLookSheet(proxy)
             }
@@ -149,8 +176,14 @@ public final class StudioViewModel: ObservableObject, Identifiable {
     var isLookSheetFirst: Bool { isChoosingLook && !hasShownCanvas }
     private var hasShownCanvas = false
 
+    /// What the frames were made from; when it changes they are dealt again.
+    private struct LookSheetGround: Equatable {
+        var crop: CropSpec
+        var touches: [PhotoTouch]
+    }
+
     private func dealLookSheet(_ photo: CIImage) {
-        lookSheetCrop = document.crop
+        lookSheetGround = LookSheetGround(crop: document.crop, touches: document.photoTouches)
         let cropped = document.crop.isIdentity ? photo : FilterGraph.applyCrop(document.crop, to: photo)
         let sheet = LookSheetModel(
             photo: cropped, engine: deps.engine, catalog: catalog, taste: deps.preferences.vibes,
@@ -163,8 +196,8 @@ public final class StudioViewModel: ObservableObject, Identifiable {
 
     /// Back to the six frames from the Looks sheet.
     public func showLookSheet() {
-        guard let proxy else { return }
-        if lookSheet == nil || lookSheetCrop != document.crop { dealLookSheet(proxy) }
+        guard let photo = scheduler.photo else { return }
+        if lookSheet == nil || lookSheetGround != LookSheetGround(crop: document.crop, touches: document.photoTouches) { dealLookSheet(photo) }
         isChoosingLook = true
     }
 
@@ -254,11 +287,89 @@ public final class StudioViewModel: ObservableObject, Identifiable {
                 guard !Task.isCancelled else { return }
                 detailProxy = large
             }
-            guard let large = detailProxy else { return }
+            guard var large = detailProxy else { return }
+            if !doc.photoTouches.isEmpty {
+                guard let touched = try? await touching.apply(doc.photoTouches, to: large), !Task.isCancelled else { return }
+                large = touched
+            }
             let sharp = await deps.engine.renderPreview(doc, proxy: large)
             guard !Task.isCancelled else { return }
             detail = sharp
         }
+    }
+
+    // MARK: Fixes
+
+    /// Looks at the photo once, for the suggestions.
+    public func analyse() async {
+        guard analysis == nil, !isAnalysing else { return }
+        isAnalysing = true
+        defer { isAnalysing = false }
+        let found = (try? await touching.analysis()) ?? SceneAnalysis()
+        hasPerson = (try? await touching.hasPerson()) ?? false
+        analysis = found
+    }
+
+    /// What to offer: what this photo needs most first, then what faces and people make possible.
+    public var offeredFixes: [AutoSuggestion.Kind] {
+        guard let analysis else { return [] }
+        var kinds = AutoSuggestions.rank(analysis).map(\.kind)
+        if !analysis.faces.isEmpty, !kinds.contains(.brightenFaces) { kinds.append(.brightenFaces) }
+        if hasPerson, !kinds.contains(.blurBackground) { kinds.append(.blurBackground) }
+        return kinds
+    }
+
+    /// Makes the suggestions' pictures, one at a time so that nothing else has to wait long for the engine.
+    func drawFixPictures() async {
+        for kind in offeredFixes where fixPictures[kind] == nil {
+            guard !Task.isCancelled, !isExportPresented else { return }
+            if let picture = try? await touching.miniature(kind, of: document, engine: deps.engine, side: Self.fixPixelSize) { fixPictures[kind] = picture }
+        }
+    }
+
+    /// Something in the photo is worth putting right and hasn't been yet.
+    var hasNotableFix: Bool {
+        guard let analysis else { return false }
+        return AutoSuggestions.rank(analysis).contains {
+            $0.score >= 0.55 && $0.kind != .blurBackground && !AutoFix.isOn($0.kind, in: document, analysis: analysis)
+        }
+    }
+
+    public func isOn(_ kind: AutoSuggestion.Kind) -> Bool {
+        analysis.map { AutoFix.isOn(kind, in: document, analysis: $0) } ?? false
+    }
+
+    /// Makes a suggestion, or takes it off again.
+    public func turn(_ kind: AutoSuggestion.Kind, on: Bool) {
+        guard let analysis else { return }
+        didTouchFail = false
+        edit { AutoFix.turn(kind, on: on, in: &$0, analysis: analysis) }
+        if on { deps.analytics.track(.toolOpened(tool: "fixes.\(kind.rawValue)")) }
+    }
+
+    public func setTouch(_ touch: PhotoTouch) {
+        didTouchFail = false
+        edit { $0.addTouch(touch) }
+    }
+
+    public func removeTouch(_ kind: PhotoTouch.Kind) {
+        edit { $0.removeTouch(kind) }
+    }
+
+    // MARK: Eraser
+
+    var isErasing: Bool { activeTool == .retouch && isEraserOut && !isChoosingLook }
+
+    /// Fills what was brushed over from its surroundings. `points` are
+    /// normalised to the cropped photo, `radius` to its width.
+    public func erase(_ points: [NormalizedPoint], radius: Double) {
+        let crop = document.crop
+        let size = document.source.pixelSize
+        let stroke = BrushMask.Stroke(
+            points: points.map { CropFrame.sourcePoint($0, crop: crop, source: size) },
+            radius: CropFrame.sourceLength(radius, crop: crop, source: size)
+        )
+        setTouch(PhotoTouch(.remove, mask: BrushMask(strokes: [stroke])))
     }
 
     // MARK: Looks
@@ -520,7 +631,7 @@ public final class StudioViewModel: ObservableObject, Identifiable {
     // MARK: Export
 
     public func makeExportModel() -> ExportViewModel {
-        let model = ExportViewModel(document: document, deps: deps, entitlement: entitlement)
+        let model = ExportViewModel(document: document, deps: deps, entitlement: entitlement, touching: touching)
         model.onPrinted = { [weak self] date in self?.didPrint(at: date) }
         return model
     }
@@ -529,5 +640,13 @@ public final class StudioViewModel: ObservableObject, Identifiable {
         activeTool = (activeTool == tool) ? nil : tool
         if activeTool != nil { deps.analytics.track(.toolOpened(tool: tool.rawValue)) }
         if tool != .text && tool != .stickers { selectedOverlayID = nil }
+    }
+}
+
+extension AppDependencies {
+    /// What makes the touches of an edit on its photo.
+    func touching(_ document: EditDocument) -> PhotoTouching {
+        let photos = photos
+        return PhotoTouching(photoID: document.source.localIdentifier) { id, size in try await photos.image(for: id, maxPixelSize: size) }
     }
 }

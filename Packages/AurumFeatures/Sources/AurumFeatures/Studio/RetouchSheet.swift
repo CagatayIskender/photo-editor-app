@@ -2,13 +2,36 @@ import SwiftUI
 import AurumCore
 import AurumDesign
 
-/// Face retouching, one control at a time, like Adjust. "Natural" sets a
-/// subtle starting point in one tap. Settings apply to every face. Retouch
-/// is for members: it can be tried freely, and membership is asked for
-/// only at export.
+/// An eraser for what shouldn't be in the photo, then face retouching, one
+/// control at a time, like Adjust. "Natural" sets a subtle starting point in
+/// one tap. Settings apply to every face. Face retouching is for members: it
+/// can be tried freely, and membership is asked for only at export.
 struct RetouchSheet: View {
     @ObservedObject var model: StudioViewModel
     @State private var control: RetouchControl = .smoothing
+
+    private enum Choice: Hashable {
+        case eraser
+        case face(RetouchControl)
+    }
+
+    private var choice: Binding<Choice> {
+        Binding {
+            model.isEraserOut ? .eraser : .face(control)
+        } set: { next in
+            if case .face(let next) = next { control = next }
+            model.isEraserOut = next == .eraser
+        }
+    }
+
+    private var names: [ControlNames<Choice>.Item] {
+        let eraser = ControlNames<Choice>.Item(id: .eraser, name: String(localized: "Erase"), isChanged: model.document.touch(.remove) != nil)
+        return [eraser] + Self.groups.flatMap { group in
+            group.controls.map { c in
+                ControlNames<Choice>.Item(id: .face(c), name: Localized.dynamic(c.displayName), isChanged: model.retouchValue(c) != 0, heading: c == group.controls.first ? group.title : nil)
+            }
+        }
+    }
 
     struct RetouchGroup: Identifiable {
         let id: String
@@ -26,14 +49,37 @@ struct RetouchSheet: View {
 
     var body: some View {
         VStack(spacing: Spacing.xs) {
-            ControlNames(
-                items: Self.groups.flatMap { group in
-                    group.controls.map { c in
-                        ControlNames.Item(id: c, name: Localized.dynamic(c.displayName), isChanged: model.retouchValue(c) != 0, heading: c == group.controls.first ? group.title : nil)
-                    }
-                },
-                selection: $control
-            )
+            ControlNames(items: names, selection: choice)
+            if model.isEraserOut { eraser } else { face }
+        }
+        .padding(.bottom, Spacing.s)
+        .onAppear(perform: pickUpEraser)
+        .onChange(of: model.analysis != nil) { _ in pickUpEraser() }
+    }
+
+    /// Nothing to smooth without a face, so the eraser is what comes to hand.
+    private func pickUpEraser() {
+        if let found = model.analysis, found.faces.isEmpty { model.isEraserOut = true }
+    }
+
+    private var eraser: some View {
+        VStack(spacing: Spacing.xs) {
+            FilmDial(String(localized: "Eraser size"), value: $model.eraserSize, in: 0...1, onEditingChanged: { _ in })
+            Text(model.didTouchFail
+                ? String(localized: "That didn't work on this photo. Please try another.")
+                : String(localized: "Brush over what should go. It disappears when you lift your finger."))
+                .aurumText(.caption, color: AurumColor.textTertiary)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, Spacing.m)
+            Button("Bring back") { model.removeTouch(.remove) }
+                .buttonStyle(TextActionButtonStyle())
+                .disabled(model.document.touch(.remove) == nil)
+        }
+    }
+
+    private var face: some View {
+        VStack(spacing: Spacing.xs) {
             FilmDial(
                 Localized.dynamic(control.displayName),
                 value: model.binding({ model.retouchValue(control) }, { model.setRetouch(control, $0) }),
@@ -63,7 +109,6 @@ struct RetouchSheet: View {
             .padding(.horizontal, Spacing.m)
             .accessibilityElement(children: .combine)
         }
-        .padding(.bottom, Spacing.s)
     }
 
     /// Strengths read 0…100; reshape controls −100…+100.

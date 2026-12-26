@@ -185,7 +185,7 @@ struct SalonView: View {
                 }
                 .accessibilityIdentifier("salon.camera")
                 CreateTile(icon: .wand, title: String(localized: "Auto Studio"), subtitle: String(localized: "Enhance, retouch, remove")) {
-                    app.openAutoStudio()
+                    app.startFixing()
                 }
                 .accessibilityIdentifier("salon.autoStudio")
                 CreateTile(icon: .threeD, title: String(localized: "3D Motion"), subtitle: String(localized: "Depth for a still")) {
