@@ -9,6 +9,7 @@ import AurumFeatures
 @main
 struct AurumApp: App {
     @StateObject private var app: AppModel
+    @Environment(\.scenePhase) private var scenePhase
 
     init() {
         let brand = Brand.load(from: .main)
@@ -39,6 +40,9 @@ struct AurumApp: App {
     var body: some Scene {
         WindowGroup {
             RootView(app: app)
+        }
+        .onChange(of: scenePhase) { phase in
+            if phase == .active { Task { await app.becameActive() } }
         }
     }
 
