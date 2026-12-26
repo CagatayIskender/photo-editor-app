@@ -23,7 +23,15 @@ struct StudioView: View {
 
     var body: some View {
         Group {
-            if horizontalSizeClass == .regular {
+            if model.isChoosingLook, let sheet = model.lookSheet {
+                ContactSheet(
+                    model: sheet, lookCount: model.catalog.looks.count,
+                    onKeep: { look in withAnimation(Motion.velvet) { model.keepLook(look) } },
+                    onShowAll: { withAnimation(Motion.velvet) { model.closeLookSheet() } },
+                    onClose: { if model.isLookSheetFirst { close() } else { withAnimation(Motion.velvet) { model.closeLookSheet() } } }
+                )
+                .transition(.opacity)
+            } else if horizontalSizeClass == .regular {
                 regularLayout
             } else {
                 compactLayout
@@ -38,6 +46,13 @@ struct StudioView: View {
         .preferredColorScheme(.dark)
         .sheet(isPresented: $model.isExportPresented) {
             ExportSheet(model: model.makeExportModel(), app: app, picture: model.scheduler.image)
+        }
+    }
+
+    private func close() {
+        Task {
+            await model.saveDraft()
+            onClose()
         }
     }
 
@@ -95,10 +110,7 @@ struct StudioView: View {
     private var topBar: some View {
         HStack(spacing: Spacing.xs) {
             IconButton(.close, label: String(localized: "Close")) {
-                Task {
-                    await model.saveDraft()
-                    onClose()
-                }
+                close()
             }
             .accessibilityIdentifier("studio.close")
             Spacer()

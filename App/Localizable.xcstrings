@@ -751,6 +751,116 @@
         }
       }
     },
+    "Six frames of this photo" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu fotoğraf için 6 kare"
+          }
+        }
+      }
+    },
+    "All %lld" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tümü %lld"
+          }
+        }
+      }
+    },
+    "Which one is yours?" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hangisi senin karen?"
+          }
+        }
+      }
+    },
+    "Tap to enlarge. Keep the one you like." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dokun, büyüsün. Beğendiğini tut."
+          }
+        }
+      }
+    },
+    "Hold a frame to see the original" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Özgün hâli için basılı tut"
+          }
+        }
+      }
+    },
+    "Six more" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "6 kare daha"
+          }
+        }
+      }
+    },
+    "Six frames" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "6 kare"
+          }
+        }
+      }
+    },
+    "Back to the six frames" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Altı kareye dön"
+          }
+        }
+      }
+    },
+    "Keep this frame" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu kareyi tut"
+          }
+        }
+      }
+    },
+    "Swipe to compare" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Karşılaştırmak için kaydır"
+          }
+        }
+      }
+    },
+    "Members only" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yalnızca üyelere"
+          }
+        }
+      }
+    },
     "Adjust" : {
       "localizations" : {
         "tr" : {

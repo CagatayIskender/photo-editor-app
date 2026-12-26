@@ -74,6 +74,10 @@ struct LooksSheet: View {
             } else {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: Spacing.xs) {
+                        Chip(String(localized: "Six frames"), isSelected: false, leadingIcon: .layers) {
+                            Haptics.detent()
+                            withAnimation(Motion.velvet) { model.showLookSheet() }
+                        }
                         if !model.favouriteLookIDs.isEmpty {
                             Chip(String(localized: "Saved"), isSelected: model.selectedCollectionID == StudioViewModel.favouritesID) {
                                 withAnimation(Motion.respectingReduceMotion(Motion.atelier)) {

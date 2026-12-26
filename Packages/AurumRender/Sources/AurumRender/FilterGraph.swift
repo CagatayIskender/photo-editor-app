@@ -41,7 +41,7 @@ public struct FilterGraph: Sendable {
                 image = RetouchRenderer.apply(settings, faces: faces, to: image)
             }
         }
-        return applyCrop(document.crop, to: image)
+        return Self.applyCrop(document.crop, to: image)
     }
 
     /// Applies everything except the crop, for the crop tool's full-frame view.
@@ -119,7 +119,8 @@ public struct FilterGraph: Sendable {
 
     // MARK: Crop
 
-    func applyCrop(_ crop: CropSpec, to input: CIImage) -> CIImage {
+    /// Straightens, crops, flips and turns a picture, back at the origin.
+    public static func applyCrop(_ crop: CropSpec, to input: CIImage) -> CIImage {
         guard !crop.isIdentity else { return input }
         let e = input.extent
         var image = input

@@ -24,16 +24,34 @@ final class StudioViewModelTests: XCTestCase {
         return (StudioViewModel(document: doc, isNew: isNew, deps: deps, entitlement: { entitlement }), deps)
     }
 
-    func testNewPhotoOpensWithAFreeSuggestedLookThatIsNotAnUndoStep() async throws {
-        let (model, deps) = try makeModel()
+    func testNewPhotoOpensOnSixFramesAndKeepingOneCanBeUndone() async throws {
+        let (model, _) = try makeModel()
         await model.loaded(proxy: Self.card(), startingLook: nil, preset: nil)
-        let look = try XCTUnwrap(model.activeLookRecipe)
-        XCTAssertEqual(look.tier, .free)
-        XCTAssertFalse(model.canUndo)
-        XCTAssertEqual(deps.catalog.look(id: look.id)?.collection, model.selectedCollectionID)
+        XCTAssertTrue(model.isChoosingLook)
+        XCTAssertNil(model.activeLook)
+        let sheet = try XCTUnwrap(model.lookSheet)
+        await sheet.deal().value
+        XCTAssertEqual(Set(sheet.looks.map(\.id)).count, 6)
+        for look in sheet.looks { XCTAssertNotNil(sheet.frame(look.id)) }
+        let kept = sheet.looks[2]
+        model.keepLook(kept)
+        XCTAssertFalse(model.isChoosingLook)
+        XCTAssertEqual(model.activeLook?.lookID, kept.id)
+        XCTAssertEqual(model.selectedCollectionID, kept.collection)
+        model.undo()
+        XCTAssertNil(model.activeLook)
     }
 
-    func testQueuedLookWinsOverSuggestion() async throws {
+    func testReopenedEditsAndQueuedLooksSkipTheSixFrames() async throws {
+        let (draft, _) = try makeModel(isNew: false)
+        await draft.loaded(proxy: Self.card(), startingLook: nil, preset: nil)
+        XCTAssertFalse(draft.isChoosingLook)
+        let (queued, deps) = try makeModel()
+        await queued.loaded(proxy: Self.card(), startingLook: deps.catalog.looks[0].id, preset: nil)
+        XCTAssertFalse(queued.isChoosingLook)
+    }
+
+    func testQueuedLookIsApplied() async throws {
         let (model, deps) = try makeModel()
         let chosen = try XCTUnwrap(deps.catalog.looks.last)
         await model.loaded(proxy: Self.card(), startingLook: chosen.id, preset: nil)

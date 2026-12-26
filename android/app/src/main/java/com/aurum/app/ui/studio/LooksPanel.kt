@@ -51,6 +51,7 @@ import com.aurum.core.RefineOverrides
 import com.aurum.core.Tier
 
 private const val SAVED = "__saved"
+private const val SIX = "__six"
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -97,6 +98,7 @@ fun LooksPanel(session: StudioSession) {
                 )
             } else {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(Spacing.xs), contentPadding = PaddingValues(end = Spacing.m)) {
+                    item(key = SIX) { Chip(tr("Six frames"), false, session::showLookSheet, icon = AurumIcons.layers) }
                     item(key = SAVED) { Chip(tr("Saved"), collectionID == SAVED, { collectionID = SAVED }) }
                     items(catalog.collections, key = { it.id }) { c ->
                         Chip(trDynamic(c.name), collectionID == c.id, { collectionID = c.id }, icon = if (c.id == filmID) AurumIcons.film else null)
@@ -110,11 +112,17 @@ fun LooksPanel(session: StudioSession) {
         val strip = rememberLazyListState()
         val reduce = LocalReduceMotion.current
         val framePixels = with(LocalDensity.current) { (76.dp + Spacing.s).toPx() }
-        LaunchedEffect(collectionID) { strip.scrollToItem(looks.indexOfFirst { it.id == active?.lookID }.coerceAtLeast(0)) }
-        // Swiping the photo changes the look, so the strip follows it.
+        // The strip always holds the look on the photo: swiping, undo or the six frames can bring
+        // one from another collection.
         LaunchedEffect(active?.lookID) {
+            if (!searching && activeRecipe != null && looks.none { it.id == activeRecipe.id }) collectionID = activeRecipe.collection
+        }
+        LaunchedEffect(active?.lookID, collectionID) {
             val index = looks.indexOfFirst { it.id == active?.lookID }
-            if (index < 0) return@LaunchedEffect
+            if (index < 0) {
+                strip.scrollToItem(0)
+                return@LaunchedEffect
+            }
             val lead = ((strip.layoutInfo.viewportSize.width - framePixels) / 2).toInt().coerceAtLeast(0)
             if (reduce) strip.scrollToItem(index, -lead) else strip.animateScrollToItem(index, -lead)
         }
@@ -151,7 +159,7 @@ fun LooksPanel(session: StudioSession) {
                             onLongClick = { session.toggleFavourite(look.id) },
                             onClick = {
                                 if (isActive) refining = !refining
-                                else session.commit(session.document.applyLook(look.id, active?.intensity ?: 0.8))
+                                else session.selectLook(look)
                             },
                         )
                         .semantics {

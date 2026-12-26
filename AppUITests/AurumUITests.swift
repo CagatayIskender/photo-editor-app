@@ -33,10 +33,17 @@ final class AurumUITests: XCTestCase {
         // The promise is measured from choosing a photo to having it saved.
         let importStart = Date()
         cell.tap()
+        let frame = app.buttons["sheet.frame.0"]
+        XCTAssertTrue(frame.waitForExistence(timeout: 4), "No six frames. Screen:\n\(app.debugDescription)")
+        mark("six frames shown")
+        frame.tap()
+        let keep = app.buttons["sheet.keep"]
+        XCTAssertTrue(keep.waitForExistence(timeout: 3), "No keep button. Screen:\n\(app.debugDescription)")
+        keep.tap()
         let export = app.buttons["studio.export"]
         XCTAssertTrue(export.waitForExistence(timeout: 3), "No Studio export button. Screen:\n\(app.debugDescription)")
         mark("studio shown")
-        // Export unlocks once the photo has loaded and a free look is applied,
+        // Export unlocks once the photo has loaded and its look is on,
         // as a person would see. The 10-second budget below still counts it.
         let enabled = expectation(for: NSPredicate(format: "isEnabled == true"), evaluatedWith: export)
         wait(for: [enabled], timeout: 6)

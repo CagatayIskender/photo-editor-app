@@ -1,6 +1,7 @@
 package com.aurum.app.ui.studio
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -89,6 +90,24 @@ import kotlin.math.sin
 
 @Composable
 fun StudioScreen(model: AppViewModel, session: StudioSession) {
+    val source = session.document.source.pixelSize
+    Crossfade(session.isChoosingLook, animationSpec = motion(520), label = "lookSheet") { choosing ->
+        when {
+            !choosing -> Editor(model, session)
+            session.loadFailed -> Box(Modifier.fillMaxSize().background(LocalPalette.current.background).statusBarsPadding()) {
+                IconAction(AurumIcons.close, tr("Close"), model::back)
+                Text(tr("This photo couldn't be opened."), style = AurumType.body, color = LocalPalette.current.textTertiary, modifier = Modifier.align(Alignment.Center))
+            }
+            else -> ContactSheet(
+                session.lookSheet, session.lookSheet?.aspect ?: source.aspectRatio, session.catalog.looks.size,
+                onKeep = session::keepLook, onShowAll = session::closeLookSheet, onClose = model::back,
+            )
+        }
+    }
+}
+
+@Composable
+private fun Editor(model: AppViewModel, session: StudioSession) {
     val p = LocalPalette.current
     var exportFlow by remember(session) { mutableStateOf(false) }
     var comparing by remember { mutableStateOf(false) }

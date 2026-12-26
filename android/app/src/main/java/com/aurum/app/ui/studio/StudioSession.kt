@@ -22,7 +22,8 @@ import com.aurum.core.EditHistory
 import com.aurum.core.ExportDecision
 import com.aurum.core.ExportGate
 import com.aurum.core.LookApplication
-import com.aurum.core.LookSuggestion
+import com.aurum.core.LookPicks
+import com.aurum.core.LookRecipe
 import com.aurum.core.Overlay
 import com.aurum.core.Preset
 import com.aurum.core.PrintRecord
@@ -87,14 +88,61 @@ class StudioSession(
     val thumbnails = mutableStateMapOf<String, ImageBitmap>()
 
     private var base: Bitmap? = null
-    /** The document as opened (plus any suggested look); closing without changes saves no draft. */
+    /** The document as opened; closing without changes saves no draft. */
     private var baseline: EditDocument = initial
     private val renderRequests = MutableStateFlow<EditDocument?>(null)
     private var renderJob: Job? = null
 
+    // ---------------------------------------------------------------- the six frames
+
+    /** True while the photo is shown as six frames instead of on the canvas. */
+    var isChoosingLook by mutableStateOf(false)
+        private set
+    /** The six frames; null until the photo is open. */
+    var lookSheet by mutableStateOf<LookSheetState?>(null)
+        private set
+    private var lookSheetCrop = initial.crop
+    /** True when the photo opened on the six frames and nothing is on the canvas yet, so leaving them leaves the Studio. */
+    val isLookSheetFirst: Boolean get() = isChoosingLook && preview == null
+
+    private fun dealLookSheet(photo: Bitmap): Job {
+        lookSheet?.stop()
+        lookSheetCrop = document.crop
+        val sheet = LookSheetState(
+            EditRendering.crop(photo, document.crop), catalog, renderer,
+            taste = container.prefs.vibes, seed = sourceUri.toString().hashCode(), scope = scope,
+        )
+        lookSheet = sheet
+        return sheet.deal()
+    }
+
+    /** Back to the six frames from the Looks panel. */
+    fun showLookSheet() {
+        val photo = base ?: return
+        if (lookSheet == null || lookSheetCrop != document.crop) dealLookSheet(photo)
+        isChoosingLook = true
+    }
+
+    /** The person's choice on the six frames. Undo takes it off again. */
+    fun keepLook(look: LookRecipe) {
+        lookSheet?.finishedPrint(look.id)?.let { if (document.operations.isEmpty()) preview = it }
+        commit(document.applyLook(look.id, LookPicks.startingIntensity(look)))
+        closeLookSheet()
+    }
+
+    /** Leaves the six frames for the canvas and the whole catalogue. */
+    fun closeLookSheet() {
+        isChoosingLook = false
+        tool = StudioTool.looks
+        startRendering()
+    }
+
     // ---------------------------------------------------------------- loading
 
-    fun load(suggestLook: Boolean, queuedLookID: String?) {
+    /** Opens the photo: on the six frames when [chooseLook], in the look picked beforehand, or as it was left. */
+    fun load(chooseLook: Boolean, queuedLookID: String?) {
+        val queued = queuedLookID?.let(catalog::look)
+        isChoosingLook = chooseLook && queued == null
         scope.launch {
             val bitmap = withContext(Dispatchers.IO) { ImageLoader.decode(context, sourceUri, PREVIEW_SIZE) }
             if (bitmap == null) {
@@ -103,26 +151,15 @@ class StudioSession(
                 return@launch
             }
             base = bitmap
-            if (queuedLookID != null && catalog.look(queuedLookID) != null) {
-                commit(document.applyLook(queuedLookID))
-            } else if (suggestLook) {
-                val stats = withContext(Dispatchers.Default) {
-                    val w = bitmap.width
-                    val h = bitmap.height
-                    val px = IntArray(w * h).also { bitmap.getPixels(it, 0, w, 0, 0, w, h) }
-                    PixelRenderer.stats(px, w, h)
-                }
-                LookSuggestion.suggest(stats, container.prefs.vibes, catalog)?.let { commit(document.applyLook(it.id)) }
-                baseline = document
-            }
-            startRendering()
+            if (queued != null) commit(document.applyLook(queued.id))
+            if (isChoosingLook) dealLookSheet(bitmap).join() else startRendering()
             renderThumbnails(bitmap)
         }
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
     private fun startRendering() {
-        renderJob?.cancel()
+        if (renderJob?.isActive == true || base == null) return
         renderRequests.value = document
         renderJob = scope.launch {
             // Overlays are drawn live by the canvas, so only photo changes re-render.
@@ -152,7 +189,7 @@ class StudioSession(
             val small = Bitmap.createScaledBitmap(square, side, side, true)
             val px = IntArray(side * side).also { small.getPixels(it, 0, side, 0, 0, side, side) }
             for (look in catalog.looks) {
-                val out = renderer.renderLook(LookApplication.of(look.id, 1.0), px, side, side)
+                val out = renderer.renderLook(LookApplication.of(look.id, LookPicks.startingIntensity(look)), px, side, side)
                 val bmp = Bitmap.createBitmap(out, side, side, Bitmap.Config.ARGB_8888)
                 withContext(Dispatchers.Main) { thumbnails[look.id] = bmp.asImageBitmap() }
             }
@@ -201,11 +238,15 @@ class StudioSession(
 
     val selectedOverlay: Overlay? get() = document.overlays.firstOrNull { it.id == selectedOverlayID }
 
+    /** Puts the photo in [look], at the strength in use when the person has set one. */
+    fun selectLook(look: LookRecipe) =
+        commit(document.applyLook(look.id, LookPicks.intensity(document.lookApplications.lastOrNull(), look, catalog)))
+
     /** Changes the look by [offset] within its collection (swipe on the photo). */
     fun cycleLook(offset: Int) {
         val active = document.activeLookIndex?.let { document.lookApplications.lastOrNull() } ?: return
         val next = catalog.neighbour(active.lookID, offset) ?: return
-        commit(document.applyLook(next.id, active.intensity))
+        selectLook(next)
     }
 
     // ---------------------------------------------------------------- favourites and presets
@@ -248,6 +289,7 @@ class StudioSession(
     /** Saves a draft if anything was changed or saved to the library; called when the Studio closes. */
     suspend fun close() {
         renderJob?.cancel()
+        lookSheet?.stop()
         val finished = printed
         if ((document == baseline && finished == null) || loadFailed) return
         // Unchanged since the last save to the library: that is when it was last modified, not now.

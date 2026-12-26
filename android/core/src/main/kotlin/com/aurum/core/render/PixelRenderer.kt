@@ -276,15 +276,16 @@ class PixelRenderer(private val catalog: LookCatalog) {
             return ((h ushr 11).toDouble() / (1L shl 53).toDouble()).toFloat()
         }
 
-        /** Average luminance, saturation and warmth, for [com.aurum.core.LookSuggestion]. */
+        /** Average luminance, saturation and warmth, for choosing looks that suit the photo. */
         fun stats(pixels: IntArray, width: Int, height: Int): ImageStats {
             val n = width * height
             if (n == 0) return ImageStats(0.5, 0.3, 0.0)
             val step = max(1, n / 20_000)
             var sr = 0.0
-            var sg = 0.0
             var sb = 0.0
             var ss = 0.0
+            var luma = 0.0
+            var lumaSquared = 0.0
             var count = 0
             var i = 0
             while (i < n) {
@@ -294,15 +295,18 @@ class PixelRenderer(private val catalog: LookCatalog) {
                 val b = (p and 0xff) / 255.0
                 val mx = max(r, max(g, b))
                 val mn = min(r, min(g, b))
-                sr += r; sg += g; sb += b
+                sr += r; sb += b
                 ss += if (mx > 0) (mx - mn) / mx else 0.0
+                val l = 0.2126 * r + 0.7152 * g + 0.0722 * b
+                luma += l
+                lumaSquared += l * l
                 count++
                 i += step
             }
             val r = sr / count
-            val g = sg / count
             val b = sb / count
-            return ImageStats(0.2126 * r + 0.7152 * g + 0.0722 * b, ss / count, r - b)
+            val mean = luma / count
+            return ImageStats(mean, ss / count, r - b, sqrt(max(0.0, lumaSquared / count - mean * mean)))
         }
     }
 }
