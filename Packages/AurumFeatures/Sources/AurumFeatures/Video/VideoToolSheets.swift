@@ -7,6 +7,8 @@ import AurumDesign
 struct VideoToolSheet: View {
     let tool: VideoTool
     @ObservedObject var model: VideoEditorViewModel
+    /// Whether one of the sheet's text fields has the keyboard.
+    let isWriting: FocusState<Bool>.Binding
 
     var body: some View {
         Group {
@@ -16,10 +18,10 @@ struct VideoToolSheet: View {
             case .volume: VolumeSheet(model: model)
             case .transition: TransitionSheet(model: model)
             case .music: MusicSheet(model: model)
-            case .text: VideoTextSheet(model: model)
+            case .text: VideoTextSheet(model: model, isWriting: isWriting)
             case .effects: EffectsSheet(model: model)
             case .look: VideoLookSheet(model: model)
-            case .bookends: BookendsSheet(model: model)
+            case .bookends: BookendsSheet(model: model, isWriting: isWriting)
             case .aspect: VideoAspectSheet(model: model)
             case .split, .reverse: EmptyView()
             }
@@ -38,11 +40,64 @@ private struct SelectClipHint: View {
     }
 }
 
+/// A film dial whose turn is one undo step.
+private struct EditDial<Trailing: View>: View {
+    @ObservedObject var model: VideoEditorViewModel
+    let label: String
+    let range: ClosedRange<Double>
+    var step = 0.01
+    var fineStep: Double?
+    var format: (Double) -> String = { "\(Int(($0 * 100).rounded()))" }
+    /// Reads the model each time, because a held button keeps asking.
+    let get: () -> Double
+    let set: (Double) -> Void
+    @ViewBuilder var trailing: () -> Trailing
+
+    var body: some View {
+        FilmDial(label, value: Binding(get: { range.clamp(get()) }, set: set), in: range, step: step, fineStep: fineStep, format: format, onEditingChanged: model.sliderEditing, trailing: trailing)
+            .padding(.horizontal, Spacing.xs)
+    }
+}
+
+extension EditDial where Trailing == EmptyView {
+    init(model: VideoEditorViewModel, label: String, range: ClosedRange<Double>, step: Double = 0.01, fineStep: Double? = nil, format: @escaping (Double) -> String = { "\(Int(($0 * 100).rounded()))" }, get: @escaping () -> Double, set: @escaping (Double) -> Void) {
+        self.init(model: model, label: label, range: range, step: step, fineStep: fineStep, format: format, get: get, set: set, trailing: { EmptyView() })
+    }
+}
+
+/// Actions side by side, or under each other when the text is large.
+private struct Actions<Content: View>: View {
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: Spacing.l, content: content).fixedSize(horizontal: true, vertical: false)
+            VStack(alignment: .leading, spacing: 0, content: content)
+        }
+        .padding(.horizontal, Spacing.m)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// A chip's crown for member items, in the corner of what is drawn of it.
+private struct ChipCrown: ViewModifier {
+    let isMember: Bool
+
+    func body(content: Content) -> some View {
+        content.overlay(alignment: .topTrailing) {
+            if isMember { CrownBadge(size: 14).offset(x: 4, y: 1).allowsHitTesting(false) }
+        }
+    }
+}
+
 // MARK: - Trim
 
 /// Precise in and out points, plus moving and deleting the clip.
 struct TrimSheet: View {
     @ObservedObject var model: VideoEditorViewModel
+    @State private var end = End.start
+
+    private enum End { case start, end }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s) {
@@ -58,67 +113,55 @@ struct TrimSheet: View {
                 .padding(.horizontal, Spacing.m)
 
                 if clip.kind == .video {
-                    labelled(String(localized: "Start")) {
-                        AurumSlider(
-                            value: model.binding({ clip.trimStart }, { model.trimSelected(start: $0, end: model.selectedClip?.trimEnd ?? clip.trimEnd) }),
-                            in: 0...max(clip.sourceDuration, Clip.minimumDuration * 2),
-                            detentStep: 1,
-                            label: String(localized: "Start"),
-                            onEditingChanged: model.sliderEditing
-                        )
-                    }
-                    labelled(String(localized: "End")) {
-                        AurumSlider(
-                            value: model.binding({ clip.trimEnd }, { model.trimSelected(start: model.selectedClip?.trimStart ?? clip.trimStart, end: $0) }),
-                            in: 0...max(clip.sourceDuration, Clip.minimumDuration * 2),
-                            detentStep: 1,
-                            label: String(localized: "End"),
-                            onEditingChanged: model.sliderEditing
-                        )
-                    }
+                    ControlNames(
+                        items: [
+                            ControlNames.Item(id: End.start, name: String(localized: "Start"), isChanged: clip.trimStart > 0),
+                            ControlNames.Item(id: End.end, name: String(localized: "End"), isChanged: clip.trimEnd < clip.sourceDuration)
+                        ],
+                        selection: $end
+                    )
+                    // Another clip or another end is another wheel.
+                    trimDial(clip).id("\(clip.id)\(end)")
                 } else {
-                    labelled(String(localized: "Length")) {
-                        AurumSlider(
-                            value: model.binding({ min(max(clip.trimEnd - clip.trimStart, 0.5), 10) }, { value in
-                                guard let id = model.selectedClipID else { return }
-                                model.edit { $0.updateClip(id: id) { photo in
-                                    photo.sourceDuration = max(value, Clip.minimumDuration)
-                                    photo.trim(start: 0, end: value)
-                                } }
-                            }),
-                            in: 0.5...10,
-                            detentStep: 0.5,
-                            label: String(localized: "Length"),
-                            onEditingChanged: model.sliderEditing
-                        )
-                    }
+                    EditDial(
+                        model: model, label: String(localized: "Length"), range: 0.5...10, step: 0.1, format: Self.seconds,
+                        get: { (model.selectedClip ?? clip).trimEnd - (model.selectedClip ?? clip).trimStart }, set: { model.setPhotoLength($0) }
+                    )
+                    .id(clip.id)
                 }
 
-                HStack(spacing: Spacing.l) {
+                Actions {
                     Button("Move earlier") { model.moveSelectedClip(by: -1) }
                         .buttonStyle(TextActionButtonStyle())
                         .disabled(index == 0)
                     Button("Move later") { model.moveSelectedClip(by: 1) }
                         .buttonStyle(TextActionButtonStyle())
                         .disabled(index >= model.project.clips.count - 1)
-                    Spacer()
                     Button("Delete") { model.deleteSelectedClip(); Haptics.warning() }
                         .buttonStyle(TextActionButtonStyle())
                         .disabled(!model.canDeleteClip)
                 }
-                .padding(.horizontal, Spacing.m)
             } else {
                 SelectClipHint()
             }
         }
     }
 
-    private func labelled<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
-        HStack(spacing: Spacing.s) {
-            Text(title).aurumText(.label, color: AurumColor.textTertiary).frame(width: 64, alignment: .leading)
-            content()
-        }
-        .padding(.horizontal, Spacing.m)
+    private func trimDial(_ clip: Clip) -> some View {
+        let whole = max(clip.sourceDuration, Clip.minimumDuration)
+        let isStart = end == .start
+        return EditDial(
+            model: model,
+            label: isStart ? String(localized: "Start") : String(localized: "End"),
+            range: isStart ? 0...max(0, clip.trimEnd - Clip.minimumDuration) : min(clip.trimStart + Clip.minimumDuration, whole)...whole,
+            // A long clip takes bigger steps on the wheel; the buttons stay fine.
+            step: whole > 20 ? 0.5 : 0.1, fineStep: 0.1, format: Self.seconds,
+            get: { isStart ? (model.selectedClip ?? clip).trimStart : (model.selectedClip ?? clip).trimEnd },
+            set: { value in
+                guard let now = model.selectedClip else { return }
+                model.trimSelected(start: isStart ? value : now.trimStart, end: isStart ? now.trimEnd : value)
+            }
+        )
     }
 
     static func seconds(_ value: Seconds) -> String {
@@ -161,57 +204,43 @@ struct SpeedSheet: View {
 
 struct VolumeSheet: View {
     @ObservedObject var model: VideoEditorViewModel
+    @State private var sound = Sound.clip
+
+    private enum Sound { case clip, music }
 
     var body: some View {
+        let clip = model.selectedClip
+        let music = model.project.music
+        let hasSound = clip?.kind == .video
         VStack(alignment: .leading, spacing: Spacing.s) {
-            if let clip = model.selectedClip {
-                if clip.kind == .video {
-                    row(String(localized: "Clip sound"), value: clip.volume) {
-                        AurumSlider(
-                            value: model.binding({ model.selectedClip?.volume ?? 0 }, { model.setVolume($0) }),
-                            in: 0...1,
-                            label: String(localized: "Clip sound"),
-                            onEditingChanged: model.sliderEditing
-                        )
-                    }
-                    if clip.isReversed {
-                        Text("Reversed clips play without sound.")
-                            .aurumText(.caption, color: AurumColor.textTertiary)
-                            .padding(.horizontal, Spacing.m)
-                    }
-                } else {
-                    Text("Photos have no sound.")
-                        .aurumText(.caption, color: AurumColor.textTertiary)
-                        .padding(.horizontal, Spacing.m)
-                }
-            } else {
+            if clip == nil {
                 SelectClipHint()
+            } else if !hasSound {
+                hint("Photos have no sound.")
             }
-            if let music = model.project.music {
-                row(String(localized: "Music"), value: music.volume) {
-                    AurumSlider(
-                        value: model.binding({ model.project.music?.volume ?? 0 }, { model.setMusicVolume($0) }),
-                        in: 0...1,
-                        label: String(localized: "Music"),
-                        onEditingChanged: model.sliderEditing
-                    )
-                }
+            if hasSound && music != nil {
+                ControlNames(
+                    items: [
+                        ControlNames.Item(id: Sound.clip, name: String(localized: "Clip sound"), isChanged: false),
+                        ControlNames.Item(id: Sound.music, name: String(localized: "Music"), isChanged: false)
+                    ],
+                    selection: $sound
+                )
+            }
+            if let clip, hasSound, music == nil || sound == .clip {
+                EditDial(model: model, label: String(localized: "Clip sound"), range: 0...1, get: { model.selectedClip?.volume ?? 0 }, set: { model.setVolume($0) })
+                    .id(clip.id)
+                if clip.isReversed { hint("Reversed clips play without sound.") }
+            } else if music != nil {
+                EditDial(model: model, label: String(localized: "Music"), range: 0...1, get: { model.project.music?.volume ?? 0 }, set: { model.setMusicVolume($0) })
             }
         }
     }
 
-    private func row<Content: View>(_ title: String, value: Double, @ViewBuilder content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack {
-                Text(title).aurumText(.headline)
-                Spacer()
-                Text(verbatim: "\(Int((value * 100).rounded()))")
-                    .aurumText(.caption, color: AurumColor.textSecondary)
-                    .monospacedDigit()
-            }
-            content()
-        }
-        .padding(.horizontal, Spacing.m)
+    private func hint(_ text: LocalizedStringKey) -> some View {
+        Text(text)
+            .aurumText(.caption, color: AurumColor.textTertiary)
+            .padding(.horizontal, Spacing.m)
     }
 }
 
@@ -259,7 +288,7 @@ struct MusicSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s) {
-            HStack {
+            VStack(alignment: .leading, spacing: 0) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(model.project.music?.title ?? String(localized: "No music")).aurumText(.headline).lineLimit(1)
                     if let track = model.content.music.first(where: { isSelected(.library(trackID: $0.id)) }) {
@@ -268,13 +297,14 @@ struct MusicSheet: View {
                             .lineLimit(1)
                     }
                 }
-                Spacer()
-                if model.project.music != nil {
-                    Button("Remove") { model.setMusic(nil) }.buttonStyle(TextActionButtonStyle())
+                .padding(.horizontal, Spacing.m)
+                Actions {
+                    if model.project.music != nil {
+                        Button("Remove") { model.setMusic(nil) }.buttonStyle(TextActionButtonStyle())
+                    }
+                    Button("Import a song") { isImporting = true }.buttonStyle(TextActionButtonStyle())
                 }
-                Button("Import a song") { isImporting = true }.buttonStyle(TextActionButtonStyle())
             }
-            .padding(.horizontal, Spacing.m)
 
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: Spacing.xs) {
@@ -283,9 +313,7 @@ struct MusicSheet: View {
                             model.useLibraryTrack(track)
                             Haptics.detent()
                         }
-                        .overlay(alignment: .topTrailing) {
-                            if track.tier == .member { CrownBadge(size: 14).offset(x: 4, y: -4) }
-                        }
+                        .modifier(ChipCrown(isMember: track.tier == .member))
                     }
                     ForEach(imported, id: \.self) { url in
                         Chip(url.deletingPathExtension().lastPathComponent, isSelected: isSelected(.imported(fileName: url.lastPathComponent)), leadingIcon: .music) {
@@ -309,13 +337,7 @@ struct MusicSheet: View {
                     .padding(.horizontal, Spacing.m)
             }
             if model.project.music != nil {
-                AurumSlider(
-                    value: model.binding({ model.project.music?.volume ?? 0 }, { model.setMusicVolume($0) }),
-                    in: 0...1,
-                    label: String(localized: "Music volume"),
-                    onEditingChanged: model.sliderEditing
-                )
-                .padding(.horizontal, Spacing.m)
+                EditDial(model: model, label: String(localized: "Music volume"), range: 0...1, get: { model.project.music?.volume ?? 0 }, set: { model.setMusicVolume($0) })
             }
         }
         .onAppear { imported = LibraryMediaSource.importedSongs() }
@@ -344,81 +366,155 @@ struct MusicSheet: View {
 
 // MARK: - Text
 
-/// Adds timed text and sets its words, in and out animation and timing.
+/// Adds timed text and sets its words, its look and its time.
 struct VideoTextSheet: View {
     @ObservedObject var model: VideoEditorViewModel
-    @FocusState private var isEditingWords: Bool
+    let isWriting: FocusState<Bool>.Binding
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s) {
             if let layer = model.selectedLayer, case .text(let text) = layer.overlay.content {
-                editor(layer, text: text)
+                VideoTextEditor(model: model, layer: layer, text: text, isWriting: isWriting)
+                    .id(layer.id)
             } else {
-                Button {
-                    model.addText()
-                    isEditingWords = true
-                } label: {
+                Button { model.addText() } label: {
                     Label { Text("Add text") } icon: { IconView(.text, size: 18) }
                 }
                 .buttonStyle(GoldButtonStyle(compact: true))
                 .padding(.horizontal, Spacing.m)
-                Text("Text appears at the playhead for three seconds. Tap its bar under the timeline to edit it.")
+                .accessibilityIdentifier("video.addText")
+                Text("Text shows for three seconds from the playhead. Tap it on the video to change it, drag it to move it, pinch to resize it.")
                     .aurumText(.caption, color: AurumColor.textTertiary)
+                    .fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal, Spacing.m)
             }
         }
     }
+}
 
-    @ViewBuilder
-    private func editor(_ layer: TimedLayer, text: TextOverlay) -> some View {
-        HStack(spacing: Spacing.xs) {
-            TextField("Your words", text: Binding(
-                get: { text.text },
-                set: { value in model.updateSelectedText { $0.text = value } }
-            ))
-            .focused($isEditingWords)
-            .font(AurumTextStyle.body.font)
-            .foregroundColor(AurumColor.textPrimary)
-            .padding(.horizontal, Spacing.s)
-            .frame(height: 40)
-            .background(RoundedRectangle(cornerRadius: Radius.chip).fill(AurumColor.surfaceRaised))
-            IconButton(.close, label: String(localized: "Delete text")) { model.removeSelectedLayer() }
+/// The selected text: its words, then one row of choices at a time.
+private struct VideoTextEditor: View {
+    @ObservedObject var model: VideoEditorViewModel
+    let layer: TimedLayer
+    let text: TextOverlay
+    let isWriting: FocusState<Bool>.Binding
+    @State private var setting = Setting.font
+
+    private enum Setting: CaseIterable {
+        case font, colour, style, size, entrance, exit, timing
+
+        var title: String {
+            switch self {
+            case .font: return String(localized: "Font")
+            case .colour: return String(localized: "Colour")
+            case .style: return String(localized: "Style")
+            case .size: return String(localized: "Size")
+            case .entrance: return String(localized: "In")
+            case .exit: return String(localized: "Out")
+            case .timing: return String(localized: "Timing")
+            }
         }
-        .padding(.horizontal, Spacing.m)
-
-        animationRow(String(localized: "In"), selected: layer.animationIn) { value in model.updateSelectedLayer { $0.animationIn = value } }
-        animationRow(String(localized: "Out"), selected: layer.animationOut) { value in model.updateSelectedLayer { $0.animationOut = value } }
-
-        HStack(spacing: Spacing.l) {
-            Button("Start here") { model.setSelectedLayerBound(atPlayhead: true) }
-                .buttonStyle(TextActionButtonStyle())
-            Button("End here") { model.setSelectedLayerBound(atPlayhead: false) }
-                .buttonStyle(TextActionButtonStyle())
-            Spacer()
-            Text(verbatim: "\(VideoEditorView.timecode(layer.start)) – \(VideoEditorView.timecode(layer.end))")
-                .aurumText(.caption, color: AurumColor.textTertiary)
-                .monospacedDigit()
-        }
-        .padding(.horizontal, Spacing.m)
     }
 
-    private func animationRow(_ title: String, selected: LayerAnimation, set: @escaping (LayerAnimation) -> Void) -> some View {
-        HStack(spacing: Spacing.xs) {
-            Text(title).aurumText(.label, color: AurumColor.textTertiary).frame(width: 36, alignment: .leading)
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: Spacing.xs) {
-                    ForEach(LayerAnimation.allCases, id: \.self) { animation in
-                        Chip(Localized.dynamic(animation.displayName), isSelected: animation == selected) {
-                            set(animation)
-                            Haptics.detent()
-                        }
+    var body: some View {
+        VStack(alignment: .leading, spacing: Spacing.xs) {
+            HStack(spacing: Spacing.xxs) {
+                TextField("Your words", text: Binding(get: { text.text }, set: { model.setWords($0) }), axis: .vertical)
+                    .lineLimit(1...3)
+                    .focused(isWriting)
+                    .font(AurumTextStyle.body.font)
+                    .foregroundColor(AurumColor.textPrimary)
+                    .padding(.horizontal, Spacing.s)
+                    .padding(.vertical, Spacing.xs)
+                    .frame(minHeight: Size.touch)
+                    .background(RoundedRectangle(cornerRadius: Radius.chip).fill(AurumColor.surfaceRaised))
+                    .accessibilityIdentifier("video.words")
+                Button {
+                    model.removeSelectedLayer()
+                    Haptics.warning()
+                } label: {
+                    Image(systemName: "trash")
+                        .font(.system(size: 17, weight: .light))
+                        .foregroundColor(AurumColor.textPrimary)
+                        .reachable()
+                }
+                .buttonStyle(.pressable)
+                .accessibilityLabel("Delete text")
+                Button("Done") {
+                    isWriting.wrappedValue = false
+                    model.putDownText()
+                }
+                .buttonStyle(TextActionButtonStyle())
+                .fixedSize()
+            }
+            .padding(.horizontal, Spacing.m)
+
+            ControlNames(items: Setting.allCases.map { ControlNames.Item(id: $0, name: $0.title, isChanged: isChanged($0)) }, selection: $setting)
+            choices
+        }
+        // A text without words asks for them; one tapped to be moved or restyled leaves the keyboard down.
+        .task { if layer.overlay.isBlank { isWriting.wrappedValue = true } }
+    }
+
+    private func isChanged(_ setting: Setting) -> Bool {
+        let fresh = TextOverlay(text: "")
+        switch setting {
+        case .font: return text.fontID != fresh.fontID
+        case .colour: return text.colorHex.caseInsensitiveCompare(fresh.colorHex) != .orderedSame
+        case .style: return text.style != fresh.style
+        case .size: return abs(layer.overlay.scale - 1) > 0.001
+        case .entrance, .exit, .timing: return false
+        }
+    }
+
+    @ViewBuilder
+    private var choices: some View {
+        switch setting {
+        case .font:
+            FontChoices(text: text) { id in model.restyleText { $0.fontID = id }; Haptics.detent() }
+        case .colour:
+            ColourChoices(text: text) { hex in model.restyleText { $0.colorHex = hex }; Haptics.detent() }
+        case .style:
+            StyleChoices(text: text) { style in model.restyleText { $0.style = style }; Haptics.detent() }
+        case .size:
+            EditDial(
+                model: model, label: String(localized: "Size"), range: VideoEditorViewModel.textScales, step: 0.05,
+                get: { model.selectedLayer?.overlay.scale ?? 1 }, set: { model.setTextScale($0) }
+            )
+        case .entrance:
+            AnimationChoices(selected: layer.animationIn) { model.setTextAnimation($0, isIn: true) }
+        case .exit:
+            AnimationChoices(selected: layer.animationOut) { model.setTextAnimation($0, isIn: false) }
+        case .timing:
+            Actions {
+                Button("Start here") { model.setSelectedLayerBound(atPlayhead: true) }
+                    .buttonStyle(TextActionButtonStyle())
+                Button("End here") { model.setSelectedLayerBound(atPlayhead: false) }
+                    .buttonStyle(TextActionButtonStyle())
+                Text(verbatim: "\(VideoEditorView.timecode(layer.start)) – \(VideoEditorView.timecode(layer.end))")
+                    .aurumText(.caption, color: AurumColor.textSecondary)
+                    .monospacedDigit()
+            }
+        }
+    }
+}
+
+private struct AnimationChoices: View {
+    let selected: LayerAnimation
+    let choose: (LayerAnimation) -> Void
+
+    var body: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: Spacing.xs) {
+                ForEach(LayerAnimation.allCases, id: \.self) { animation in
+                    Chip(Localized.dynamic(animation.displayName), isSelected: animation == selected) {
+                        choose(animation)
+                        Haptics.detent()
                     }
                 }
             }
+            .padding(.horizontal, Spacing.m)
         }
-        .padding(.leading, Spacing.m)
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(title)
     }
 }
 
@@ -443,11 +539,7 @@ struct EffectsSheet: View {
                             }
                             Haptics.apply()
                         }
-                        .overlay(alignment: .topTrailing) {
-                            if VideoEditorViewModel.tier(for: kind) == .member {
-                                CrownBadge(size: 14).offset(x: 4, y: -4)
-                            }
-                        }
+                        .modifier(ChipCrown(isMember: VideoEditorViewModel.tier(for: kind) == .member))
                         .accessibilityHint(effect == nil ? String(localized: "Adds the effect") : String(localized: "Selects the effect; tap again to remove it"))
                     }
                 }
@@ -455,17 +547,14 @@ struct EffectsSheet: View {
                 .padding(.vertical, 4)
             }
             if let id = model.selectedEffectID, let effect = model.project.effects.first(where: { $0.id == id }) {
-                HStack(spacing: Spacing.s) {
-                    AurumSlider(
-                        value: model.binding({ model.project.effects.first { $0.id == id }?.intensity ?? 0 }, { model.setEffectIntensity($0) }),
-                        in: 0...1,
-                        label: String(localized: "\(Localized.dynamic(effect.kind.displayName)) intensity"),
-                        onEditingChanged: model.sliderEditing
-                    )
+                EditDial(
+                    model: model, label: Localized.dynamic(effect.kind.displayName), range: 0...1,
+                    get: { model.project.effects.first { $0.id == id }?.intensity ?? 0 }, set: { model.setEffectIntensity($0) }
+                ) {
                     Button("Remove") { model.removeEffect(id: id) }
                         .buttonStyle(TextActionButtonStyle())
                 }
-                .padding(.horizontal, Spacing.m)
+                .id(id)
             } else {
                 Text("Tap an effect to add it to the whole video.")
                     .aurumText(.caption, color: AurumColor.textTertiary)
@@ -481,6 +570,7 @@ struct EffectsSheet: View {
 struct VideoLookSheet: View {
     @ObservedObject var model: VideoEditorViewModel
     @State private var collectionID: String = ""
+    @ScaledMetric(relativeTo: .caption2) private var nameHeight: CGFloat = 18
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s) {
@@ -496,33 +586,26 @@ struct VideoLookSheet: View {
             }
             ScrollView(.horizontal, showsIndicators: false) {
                 LazyHStack(spacing: Spacing.s) {
+                    OriginalTile(pictures: model.lookPictures, isSelected: model.activeLook == nil) {
+                        if let look = model.activeLook { model.selectLook(look.lookID); Haptics.apply() }
+                    }
                     ForEach(model.catalog.looks(in: currentCollection)) { look in
-                        Button { model.selectLook(look.id); Haptics.apply() } label: {
-                            LookThumbnail(
-                                name: look.name,
-                                image: nil,
-                                swatch: look.swatch.map(Color.init(hex:)),
-                                isSelected: model.activeLook?.lookID == look.id,
-                                isPremium: look.tier == .member
-                            )
+                        LookPictureTile(look: look, pictures: model.lookPictures, isSelected: model.activeLook?.lookID == look.id) {
+                            model.selectLook(look.id)
+                            Haptics.apply()
                         }
-                        .buttonStyle(.pressable)
                     }
                 }
                 .padding(.horizontal, Spacing.m)
                 .padding(.vertical, 4)
             }
-            .frame(height: 112)
-            if model.activeLook != nil {
-                AurumSlider(
-                    value: model.binding({ model.activeLook?.intensity ?? 0 }, { model.setLookIntensity($0) }),
-                    in: 0...1,
-                    label: String(localized: "Intensity"),
-                    onEditingChanged: model.sliderEditing
-                )
-                .padding(.horizontal, Spacing.m)
+            .frame(height: 94 + nameHeight)
+            if let look = model.activeLook {
+                EditDial(model: model, label: String(localized: "Intensity"), range: 0...1, get: { model.activeLook?.intensity ?? 0 }, set: { model.setLookIntensity($0) })
+                    .id(look.lookID)
             }
         }
+        .task(id: model.firstFrameKey) { await model.pictureLooks() }
     }
 
     private var currentCollection: String {
@@ -536,6 +619,7 @@ struct VideoLookSheet: View {
 
 struct BookendsSheet: View {
     @ObservedObject var model: VideoEditorViewModel
+    let isWriting: FocusState<Bool>.Binding
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s) {
@@ -557,9 +641,7 @@ struct BookendsSheet: View {
                         if isIntro { model.setIntro(preset) } else { model.setOutro(preset) }
                         Haptics.apply()
                     }
-                    .overlay(alignment: .topTrailing) {
-                        if preset.tier == .member { CrownBadge(size: 14).offset(x: 4, y: -4) }
-                    }
+                    .modifier(ChipCrown(isMember: preset.tier == .member))
                 }
             }
             .padding(.horizontal, Spacing.m)
@@ -570,10 +652,11 @@ struct BookendsSheet: View {
                 get: { current?.title ?? "" },
                 set: { model.setBookendTitle($0, intro: isIntro) }
             ))
+            .focused(isWriting)
             .font(AurumTextStyle.body.font)
             .foregroundColor(AurumColor.textPrimary)
             .padding(.horizontal, Spacing.s)
-            .frame(height: 36)
+            .frame(minHeight: Size.touch)
             .background(RoundedRectangle(cornerRadius: Radius.chip).fill(AurumColor.surfaceRaised))
             .padding(.horizontal, Spacing.m)
         }

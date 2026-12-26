@@ -141,7 +141,6 @@ class VideoEditorModel(context: Context, val container: AppContainer, draft: Vid
     private var tickJob: Job? = null
     private var builtKey: VideoProject? = null
     private var previewFile: File? = null
-    private var previewCounter = 0
     private var isClosed = false
 
     val duration: Seconds get() = project.duration
@@ -603,8 +602,9 @@ class VideoEditorModel(context: Context, val container: AppContainer, draft: Vid
         if (isClosed) return
         // Layers are drawn live, so they never need a new preview.
         val key = project.copy(layers = emptyList(), modifiedAt = project.createdAt)
-        if (key == builtKey && !previewFailed) return
+        // A change taken back at once must not leave its own video coming.
         rebuildJob?.cancel()
+        if (key == builtKey && !previewFailed) return
         rebuildJob = scope.launch {
             if (!immediately) delay(REBUILD_DELAY_MS)
             rebuild(key)
@@ -616,8 +616,8 @@ class VideoEditorModel(context: Context, val container: AppContainer, draft: Vid
         isBuilding = true
         try {
             val dir = File(app.cacheDir, "VideoPreview").apply { mkdirs() }
-            previewCounter += 1
-            val file = File(dir, "preview-${previewCounter % 2}.mp4")
+            // Never the file that is playing, also after a rebuild that was given up.
+            val file = List(2) { File(dir, "preview-$it.mp4") }.first { it != previewFile }
             renderer.render(key, VideoRenderer.Settings(maxPixelSize = PREVIEW_PIXEL_SIZE, drawLayers = false, brandName = container.brand.appName), file)
             if (isClosed) return
             val wasPlaying = isPlaying

@@ -126,31 +126,9 @@ public final class AurumVideoCompositor: NSObject, AVVideoCompositing {
 
     /// Timed layers at t, with their in/out animation, plus the watermark.
     static func layers(at t: Seconds, project: VideoProject, size: CGSize, watermark: String?, cache: NSCache<NSString, CIImage>?) -> CIImage? {
-        var visible: [Overlay] = []
-        var keyParts: [String] = []
-        for layer in project.layers where layer.isVisible(at: t) && !layer.overlay.isHidden {
-            let presence = layer.presence(at: t)
-            var o = layer.overlay
-            let entering = t - layer.start < layer.end - t
-            let animation = entering ? layer.animationIn : layer.animationOut
-            let eased = 1 - pow(1 - presence, 3)
-            switch animation {
-            case .none: break
-            case .fade, .shimmer, .typewriter: o.opacity *= eased
-            case .rise: o.opacity *= eased; o.center.y += (1 - eased) * 0.05
-            case .drop: o.opacity *= eased; o.center.y -= (1 - eased) * 0.05
-            case .zoom: o.opacity *= eased; o.scale *= 0.8 + 0.2 * eased
-            }
-            if animation == .typewriter, case .text(var text) = o.content, presence < 1 {
-                let count = Int((Double(text.text.count) * presence).rounded(.up))
-                text.text = String(text.text.prefix(count))
-                o.content = .text(text)
-                o.opacity = layer.overlay.opacity
-            }
-            visible.append(o)
-            // Quantise for the cache key: fully shown layers reuse one image.
-            keyParts.append("\(o.id.uuidString):\(Int(o.opacity * 100)):\(Int(o.center.y * 1000)):\(Int(o.scale * 100)):\(o.content)")
-        }
+        let visible = project.overlays(at: t)
+        // Quantised for the cache key: fully shown layers reuse one image.
+        let keyParts = visible.map { "\($0.id.uuidString):\(Int($0.opacity * 100)):\(Int($0.center.y * 1000)):\(Int($0.scale * 100)):\($0.content)" }
         guard !visible.isEmpty || watermark != nil else { return nil }
         let key = (keyParts.joined(separator: "|") + "|\(watermark ?? "")|\(Int(size.width))") as NSString
         if let cached = cache?.object(forKey: key) { return cached }

@@ -16,8 +16,11 @@ public enum VideoExporter {
     }
 
     /// Writes the video and reports progress (0...1) on the main actor.
+    /// Cancelling the task stops the writing. A file that was not finished is
+    /// not left behind.
     public static func export(_ built: BuiltComposition, to url: URL, progress: @escaping @MainActor (Double) -> Void = { _ in }) async throws {
         try? FileManager.default.removeItem(at: url)
+        try Task.checkCancellation()
         guard let session = AVAssetExportSession(asset: built.asset, presetName: preset(for: built.renderSize)) else {
             throw ExportError.cannotCreateSession
         }
@@ -34,16 +37,23 @@ public enum VideoExporter {
                 try? await Task.sleep(nanoseconds: 150_000_000)
             }
         }
-        await session.export()
+        let stop = StopHandle(session: session)
+        await withTaskCancellationHandler { await session.export() } onCancel: { stop.cancel() }
         poll.cancel()
-        switch session.status {
-        case .completed:
-            await progress(1)
-        case .cancelled:
-            throw ExportError.cancelled
-        default:
-            throw ExportError.failed(session.error)
+        // Stopped at the last moment it may have finished; it is still not wanted.
+        guard session.status == .completed, !Task.isCancelled else {
+            let isCancelled = Task.isCancelled || session.status == .cancelled
+            try? FileManager.default.removeItem(at: url)
+            throw isCancelled ? ExportError.cancelled : ExportError.failed(session.error)
         }
+        await progress(1)
+    }
+
+    /// Lets the session be stopped from whichever thread cancels the task,
+    /// which `cancelExport` allows.
+    private struct StopHandle: @unchecked Sendable {
+        let session: AVAssetExportSession
+        func cancel() { session.cancelExport() }
     }
 }
 

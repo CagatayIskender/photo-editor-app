@@ -13,7 +13,7 @@ public actor RenderEngine {
     let context: CIContext
     public private(set) var graph: FilterGraph
     /// Detected faces per asset, so retouching detects each photo once.
-    public let faceCache = FaceCache()
+    public nonisolated let faceCache = FaceCache()
 
     private let thumbnailCache = NSCache<NSString, CGImage>()
 

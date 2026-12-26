@@ -1,3 +1,4 @@
+import CoreImage
 import SwiftUI
 import AurumCore
 import AurumDesign
@@ -11,6 +12,8 @@ import AurumServices
 struct CameraView: View {
     @ObservedObject var app: AppModel
     @StateObject private var camera: CameraController
+    /// What the camera sees, in every look, for the strip.
+    @StateObject private var pictures: LookPictures
     @State private var selectedLookID: String?
     @State private var showsGrid = false
     @State private var timerSeconds = 0
@@ -30,6 +33,7 @@ struct CameraView: View {
     init(app: AppModel) {
         self.app = app
         _camera = StateObject(wrappedValue: CameraController(catalog: app.catalog))
+        _pictures = StateObject(wrappedValue: LookPictures(engine: app.deps.engine, intensity: VideoEditorViewModel.lookIntensity))
     }
 
     var body: some View {
@@ -54,6 +58,10 @@ struct CameraView: View {
         .statusBarHidden(true)
         .task { await camera.start() }
         .onDisappear { camera.stop() }
+        .onReceive(camera.$plainFrame) { frame in
+            guard let frame else { return }
+            Task { await pictures.show(CIImage(cgImage: frame), key: UUID().uuidString) }
+        }
         .onChange(of: scenePhase) { phase in
             // The camera stops when the app leaves the screen, so the video ends there.
             if phase == .background, isRecording { Task { await finishRecording() } }
@@ -264,21 +272,9 @@ struct CameraView: View {
     private var lookStrip: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             LazyHStack(spacing: Spacing.s) {
-                Button { selectLook(nil) } label: {
-                    LookThumbnail(name: String(localized: "Original"), image: nil, swatch: [AurumColor.surfaceRaised, AurumColor.surface], isSelected: selectedLookID == nil, isPremium: false)
-                }
-                .buttonStyle(.pressable)
+                OriginalTile(pictures: pictures, isSelected: selectedLookID == nil) { selectLook(nil) }
                 ForEach(app.catalog.looks) { look in
-                    Button { selectLook(look.id) } label: {
-                        LookThumbnail(
-                            name: look.name,
-                            image: nil,
-                            swatch: look.swatch.map(Color.init(hex:)),
-                            isSelected: selectedLookID == look.id,
-                            isPremium: look.tier == .member
-                        )
-                    }
-                    .buttonStyle(.pressable)
+                    LookPictureTile(look: look, pictures: pictures, isSelected: selectedLookID == look.id) { selectLook(look.id) }
                 }
             }
             .padding(.horizontal, Spacing.m)

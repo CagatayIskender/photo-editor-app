@@ -154,21 +154,176 @@ final class VideoEditorViewModelTests: XCTestCase {
         XCTAssertTrue(model.project.operations.isEmpty)
     }
 
-    func testTextLayerStartsAtThePlayhead() throws {
+    // MARK: Text
+
+    func words(_ layer: TimedLayer?) -> TextOverlay? {
+        guard case .text(let text)? = layer?.overlay.content else { return nil }
+        return text
+    }
+
+    func testTextStartsEmptyAtThePlayheadAndIsOneUndoStepWithItsWords() throws {
         let (model, _) = try makeModel()
         model.seek(to: 4)
-        model.addText("Bonsoir")
+        model.addText()
         let layer = try XCTUnwrap(model.selectedLayer)
+        XCTAssertEqual(words(layer)?.text, "")
         XCTAssertEqual(layer.start, 4, accuracy: 1e-9)
         XCTAssertEqual(layer.end, 7, accuracy: 1e-9)
-        model.updateSelectedLayer { $0.animationIn = .typewriter }
-        model.updateSelectedText { $0.text = "Bonne nuit" }
-        let updated = try XCTUnwrap(model.selectedLayer)
-        XCTAssertEqual(updated.animationIn, .typewriter)
-        guard case .text(let text) = updated.overlay.content else { return XCTFail("expected text") }
-        XCTAssertEqual(text.text, "Bonne nuit")
+        XCTAssertTrue(model.canUndo)
+        for typed in ["B", "Bo", "Bonsoir"] { model.setWords(typed) }
+        model.setTextAnimation(.typewriter, isIn: true)
+        XCTAssertEqual(words(model.selectedLayer)?.text, "Bonsoir")
+        XCTAssertEqual(model.selectedLayer?.animationIn, .typewriter)
+        model.undo()
+        XCTAssertEqual(model.project.layers.first?.animationIn, .rise)
+        model.undo()
+        XCTAssertTrue(model.project.layers.isEmpty)
+        XCTAssertFalse(model.canUndo)
+        model.redo()
+        XCTAssertEqual(words(model.project.layers.first)?.text, "Bonsoir")
+    }
+
+    func testTextAddedNearTheEndStillLastsThreeSeconds() throws {
+        let (model, _) = try makeModel()
+        model.seek(to: 12.5)
+        model.addText()
+        XCTAssertEqual(model.selectedLayer?.start ?? 0, 10, accuracy: 1e-9)
+        XCTAssertEqual(model.selectedLayer?.end ?? 0, 13, accuracy: 1e-9)
+    }
+
+    func testTextLeftWithoutWordsLeavesNothingBehind() async throws {
+        let (model, deps) = try makeModel()
+        let before = model.project
+        for leave in [{ model.putDownText() }, { model.undo() }, { model.toolTapped(.look) }, { model.presentExport() }] {
+            model.addText()
+            leave()
+            XCTAssertNil(model.selectedLayer)
+            XCTAssertEqual(model.project, before)
+            XCTAssertFalse(model.canUndo)
+        }
+        // Not even while it is still open.
+        model.addText()
+        XCTAssertTrue(model.makeExportModel().project.layers.isEmpty)
+        model.keep(withPoster: false)
+        await model.draftIsWritten()
+        let draft = try await deps.videoDrafts.load(id: model.project.id)
+        XCTAssertTrue(draft.project.layers.isEmpty)
+    }
+
+    func testTextWhoseWordsAreDeletedGoesAndComesBackWithUndo() throws {
+        let (model, _) = try makeModel()
+        model.addText()
+        model.setWords("Merhaba")
+        model.putDownText()
+        let id = try XCTUnwrap(model.project.layers.first?.id)
+        model.selectText(id)
+        model.setWords("")
+        model.putDownText()
+        XCTAssertTrue(model.project.layers.isEmpty)
+        model.undo()
+        XCTAssertEqual(words(model.project.layers.first)?.text, "Merhaba")
+    }
+
+    func testPlacingAndStylingTextSurvivesSavingAndReopening() async throws {
+        let (model, deps) = try makeModel()
+        model.addText()
+        model.setWords("Merhaba")
+        model.beginInteraction()
+        for _ in 0..<10 { model.placeSelectedText(dx: 0.02, dy: -0.03, zoom: 1.1, rotation: 2) }
+        model.endInteraction()
+        let placed = try XCTUnwrap(model.selectedLayer?.overlay)
+        XCTAssertEqual(placed.center.x, 0.7, accuracy: 1e-9)
+        XCTAssertEqual(placed.center.y, 0.2, accuracy: 1e-9)
+        XCTAssertEqual(placed.scale, pow(1.1, 10), accuracy: 1e-9)
+        XCTAssertEqual(placed.rotationDegrees, 20, accuracy: 1e-9)
+        model.restyleText { $0.colorHex = "#C9A86A"; $0.style = .outline; $0.fontID = "montserrat"; $0.text = "not this" }
+        XCTAssertEqual(words(model.selectedLayer)?.text, "Merhaba")
+        model.close()
+        await model.draftIsWritten()
+        let again = VideoEditorViewModel(draft: try await deps.videoDrafts.load(id: model.project.id), deps: deps, entitlement: { .free }, buildsPreview: false)
+        XCTAssertEqual(again.project.layers, model.project.layers)
+        // The styling, the whole drag and the words are a step each.
+        model.undo()
+        XCTAssertEqual(words(model.project.layers.first)?.style, TextOverlay(text: "").style)
+        model.undo()
+        XCTAssertEqual(model.project.layers.first?.overlay.center, .center)
+        XCTAssertEqual(words(model.project.layers.first)?.text, "Merhaba")
+    }
+
+    func testTextStaysInThePictureAndWithinItsSizes() throws {
+        let (model, _) = try makeModel()
+        model.addText()
+        model.setWords("Uzak")
+        model.placeSelectedText(dx: 5, dy: -5, zoom: 1000, rotation: 0)
+        XCTAssertEqual(model.selectedLayer?.overlay.center, NormalizedPoint(x: 1, y: 0))
+        XCTAssertEqual(model.selectedLayer?.overlay.scale, VideoEditorViewModel.textScales.upperBound)
+    }
+
+    func testTakingUpATextShowsItAndOpensItsTool() throws {
+        let (model, _) = try makeModel()
+        model.addText()
+        model.setWords("Merhaba")
+        model.setSelectedLayerBound(atPlayhead: true)
+        model.putDownText()
+        model.toolTapped(.look)
+        model.seek(to: 9)
+        let id = try XCTUnwrap(model.project.layers.first?.id)
+        model.selectText(id)
+        XCTAssertEqual(model.activeTool, .text)
+        XCTAssertEqual(model.playhead, 0, accuracy: 1e-9)
         model.removeSelectedLayer()
         XCTAssertTrue(model.project.layers.isEmpty)
+        XCTAssertNil(model.selectedLayerID)
+    }
+
+    func testATextIsFoundUnderTheFinger() {
+        let picture = CGRect(x: 40, y: 10, width: 270, height: 480)
+        var overlay = Overlay(content: .text(TextOverlay(text: "a")), center: NormalizedPoint(x: 0.5, y: 0.25))
+        func hit(_ x: CGFloat, _ y: CGFloat, at t: Seconds = 1) -> Bool {
+            VideoTextStage.text(at: CGPoint(x: x, y: y), layers: [TimedLayer(overlay: overlay, start: 0, end: 3)], playhead: t, picture: picture) { _ in
+                CGRect(x: -200, y: -40, width: 400, height: 80)
+            } != nil
+        }
+        // The picture is a quarter of the reference width: the text is 100 by 20, with 12 around it.
+        XCTAssertTrue(hit(175, 130))
+        XCTAssertTrue(hit(175 + 61, 130))
+        XCTAssertFalse(hit(175 + 63, 130))
+        XCTAssertFalse(hit(175, 130 + 23))
+        XCTAssertFalse(hit(175, 130, at: 3.5))
+        overlay.rotationDegrees = 90
+        XCTAssertTrue(hit(175, 130 + 61))
+        XCTAssertFalse(hit(175 + 61, 130))
+    }
+
+    // MARK: Adding clips and exporting
+
+    func testMoreClipsGoAfterTheLastAsOneUndoStep() throws {
+        let (model, _) = try makeModel()
+        model.addClips([
+            PickedMedia(id: "v1", kind: .video, pixelSize: PixelSize(width: 1080, height: 1920), duration: 5),
+            PickedMedia(id: "p1", kind: .photo, pixelSize: PixelSize(width: 1000, height: 1250))
+        ])
+        XCTAssertEqual(model.project.clips.map(\.kind), [.video, .video, .photo, .video, .photo])
+        XCTAssertEqual(model.selectedClipIndex, 3)
+        XCTAssertEqual(model.playhead, 13, accuracy: 1e-9)
+        model.addClips([])
+        model.undo()
+        XCTAssertEqual(model.project.clips.count, 3)
+        XCTAssertFalse(model.canUndo)
+    }
+
+    func testTheMostUsedToolsComeFirst() {
+        XCTAssertEqual(Array(VideoTool.allCases.prefix(5)), [.trim, .split, .text, .music, .look])
+        XCTAssertEqual(VideoTool.allCases.count, 12)
+    }
+
+    func testTheRailShowsHalfAToolWhenThereAreMore() {
+        for width in stride(from: CGFloat(320), through: 700, by: 11) {
+            let item = RailMetrics.itemWidth(in: width, count: 12)
+            XCTAssertGreaterThanOrEqual(item, 64)
+            XCTAssertEqual((width / item).truncatingRemainder(dividingBy: 1), 0.5, accuracy: 1e-6)
+        }
+        XCTAssertEqual(RailMetrics.itemWidth(in: 960, count: 12), 80, accuracy: 1e-9)
     }
 
     func testIntroShiftsTheClips() throws {
@@ -224,6 +379,19 @@ final class VideoEditorViewModelTests: XCTestCase {
         let decision = model.makeExportModel().decision
         XCTAssertFalse(decision.requiresMembership)
         XCTAssertFalse(decision.watermark)
+    }
+
+    func testAStoppedExportSavesNothingAndCanBeTriedAgain() async throws {
+        let (model, _) = try makeModel()
+        let export = model.makeExportModel()
+        export.startExport(toPhotos: true)
+        for _ in 0..<1000 where !export.isBusy { await Task.yield() }
+        export.cancelExport()
+        XCTAssertTrue(export.isCancelling)
+        for _ in 0..<500 where export.isBusy { try await Task.sleep(nanoseconds: 10_000_000) }
+        XCTAssertEqual(export.phase, .ready)
+        XCTAssertTrue(export.wasCancelled)
+        XCTAssertFalse(export.isCancelling)
     }
 
     func testPickedMediaBecomesATimelineInPickingOrder() {

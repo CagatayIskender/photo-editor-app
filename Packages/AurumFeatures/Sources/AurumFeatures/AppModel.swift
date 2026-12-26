@@ -466,8 +466,10 @@ public final class AppModel: ObservableObject {
             notice = String(localized: "This draft could not be opened.")
             return
         }
-        if !missing.isEmpty { notice = String(localized: "Some photos or clips are no longer on this phone. The rest of the video is here.") }
-        flow = .video(VideoEditorViewModel(draft: readable, deps: deps, entitlement: { [weak self] in self?.entitlement ?? .free }))
+        let model = VideoEditorViewModel(draft: readable, deps: deps, entitlement: { [weak self] in self?.entitlement ?? .free })
+        // Said in the editor itself, where the clips are missed.
+        if !missing.isEmpty { model.notice = String(localized: "Some photos or clips are no longer on this phone. The rest of the video is here.") }
+        flow = .video(model)
     }
 
     /// Closes whatever is open. A collage, carousel or 3D move is kept as it is.

@@ -6,7 +6,7 @@ import AurumCore
 /// the size of the export, using the same normalised layout the Studio shows.
 public enum OverlayRasterizer {
     /// Overlay sizes are authored against a 1080 px wide canvas.
-    static let referenceWidth: CGFloat = 1080
+    public static let referenceWidth: CGFloat = 1080
 
     public static func render(_ overlays: [Overlay], canvasSize: CGSize, watermark: String?) -> CIImage? {
         let visible = overlays.filter { !$0.isHidden && !$0.isBlank }
@@ -18,24 +18,41 @@ public enum OverlayRasterizer {
         let renderer = UIGraphicsImageRenderer(size: canvasSize, format: format)
         let uiImage = renderer.image { ctx in
             let cg = ctx.cgContext
-            let unit = canvasSize.width / referenceWidth
-            for overlay in visible {
-                cg.saveGState()
-                cg.translateBy(x: overlay.center.x * canvasSize.width, y: overlay.center.y * canvasSize.height)
-                cg.rotate(by: CGFloat(overlay.rotationDegrees * .pi / 180))
-                cg.scaleBy(x: CGFloat(overlay.scale) * unit, y: CGFloat(overlay.scale) * unit)
-                cg.setAlpha(CGFloat(overlay.opacity))
-                cg.setBlendMode(cgBlendMode(overlay.blendMode))
-                switch overlay.content {
-                case .text(let text): drawText(text)
-                case .sticker(let sticker): drawSticker(sticker)
-                }
-                cg.restoreGState()
-            }
+            draw(visible, canvasSize: canvasSize, in: cg)
             if let watermark { drawWatermark(watermark, in: canvasSize, context: cg) }
         }
         guard let cgImage = uiImage.cgImage else { return nil }
         return CIImage(cgImage: cgImage)
+    }
+
+    /// Draws overlays into UIKit's current context, `cg`. A live preview that
+    /// draws with this shows what the export will.
+    public static func draw(_ overlays: [Overlay], canvasSize: CGSize, in cg: CGContext) {
+        let unit = canvasSize.width / referenceWidth
+        for overlay in overlays where !overlay.isHidden && !overlay.isBlank {
+            cg.saveGState()
+            cg.translateBy(x: overlay.center.x * canvasSize.width, y: overlay.center.y * canvasSize.height)
+            cg.rotate(by: CGFloat(overlay.rotationDegrees * .pi / 180))
+            cg.scaleBy(x: CGFloat(overlay.scale) * unit, y: CGFloat(overlay.scale) * unit)
+            cg.setAlpha(CGFloat(overlay.opacity))
+            cg.setBlendMode(cgBlendMode(overlay.blendMode))
+            switch overlay.content {
+            case .text(let text): drawText(text, shadowScale: CGFloat(overlay.scale) * unit)
+            case .sticker(let sticker): drawSticker(sticker)
+            }
+            cg.restoreGState()
+        }
+    }
+
+    /// The box an overlay fills at scale 1, around its centre, in reference pixels.
+    public static func bounds(of overlay: Overlay) -> CGRect {
+        switch overlay.content {
+        case .text(let text):
+            let rect = textRect(NSAttributedString(string: text.text, attributes: attributes(for: text)))
+            return text.style == .box ? boxed(rect) : rect
+        case .sticker:
+            return CGRect(x: -stickerBaseWidth / 2, y: -stickerBaseWidth / 2, width: stickerBaseWidth, height: stickerBaseWidth)
+        }
     }
 
     // MARK: Text
@@ -50,7 +67,9 @@ public enum OverlayRasterizer {
         return UIFont(descriptor: descriptor, size: size)
     }
 
-    public static func attributes(for text: TextOverlay) -> [NSAttributedString.Key: Any] {
+    /// `shadowScale` is the canvas's scale where the text is drawn: Core
+    /// Graphics leaves shadows out of it, so they are sized here instead.
+    public static func attributes(for text: TextOverlay, shadowScale: CGFloat = 1) -> [NSAttributedString.Key: Any] {
         let font = uiFont(for: text.fontID, size: CGFloat(text.size))
         let paragraph = NSMutableParagraphStyle()
         switch text.alignment {
@@ -72,26 +91,32 @@ public enum OverlayRasterizer {
         case .shadow:
             let shadow = NSShadow()
             shadow.shadowColor = UIColor.black.withAlphaComponent(0.55)
-            shadow.shadowBlurRadius = 12
-            shadow.shadowOffset = CGSize(width: 0, height: 2)
+            shadow.shadowBlurRadius = 12 * shadowScale
+            shadow.shadowOffset = CGSize(width: 0, height: 2 * shadowScale)
             attrs[.shadow] = shadow
         case .glow:
             let shadow = NSShadow()
             shadow.shadowColor = UIColor(red: 0.96, green: 0.89, blue: 0.75, alpha: 0.9)
-            shadow.shadowBlurRadius = 16
+            shadow.shadowBlurRadius = 16 * shadowScale
             shadow.shadowOffset = .zero
             attrs[.shadow] = shadow
         }
         return attrs
     }
 
-    static func drawText(_ text: TextOverlay) {
-        let string = NSAttributedString(string: text.text, attributes: attributes(for: text))
+    private static func textRect(_ string: NSAttributedString) -> CGRect {
         let bounds = string.boundingRect(with: CGSize(width: referenceWidth * 0.9, height: .greatestFiniteMagnitude), options: [.usesLineFragmentOrigin], context: nil)
-        let rect = CGRect(x: -bounds.width / 2, y: -bounds.height / 2, width: bounds.width, height: bounds.height)
+        return CGRect(x: -bounds.width / 2, y: -bounds.height / 2, width: bounds.width, height: bounds.height)
+    }
+
+    private static func boxed(_ rect: CGRect) -> CGRect { rect.insetBy(dx: -16, dy: -6) }
+
+    static func drawText(_ text: TextOverlay, shadowScale: CGFloat = 1) {
+        let string = NSAttributedString(string: text.text, attributes: attributes(for: text, shadowScale: shadowScale))
+        let rect = textRect(string)
         if text.style == .box {
             UIColor(red: 0.04, green: 0.04, blue: 0.05, alpha: 0.7).setFill()
-            UIBezierPath(roundedRect: rect.insetBy(dx: -16, dy: -6), cornerRadius: 6).fill()
+            UIBezierPath(roundedRect: boxed(rect), cornerRadius: 6).fill()
         }
         if text.style == .gradient, let ctx = UIGraphicsGetCurrentContext() {
             // Draw the text as a mask, then fill it with an ivory-to-gold gradient.
