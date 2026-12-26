@@ -57,6 +57,7 @@
     <string name="s_adjust">Adjust</string>
     <string name="s_adjustments_only">Adjustments only</string>
     <string name="s_all">All</string>
+    <string name="s_all_lld">All %d</string>
     <string name="s_all_faces">All faces</string>
     <string name="s_allow_camera">Allow camera</string>
     <string name="s_allow_photo_access">Allow photo access</string>
@@ -68,6 +69,7 @@
     <string name="s_auto_studio">Auto Studio</string>
     <string name="s_auto_tone">Auto tone</string>
     <string name="s_back">Back</string>
+    <string name="s_back_to_the_six_frames">Back to the six frames</string>
     <string name="s_background">Background</string>
     <string name="s_background_colour">Background colour</string>
     <string name="s_balance_colour">Balance colour</string>
@@ -232,6 +234,7 @@
     <string name="s_handheld">Handheld</string>
     <string name="s_heart">Heart</string>
     <string name="s_highlights">Highlights</string>
+    <string name="s_hold_a_frame_to_see_the_original">Hold a frame to see the original</string>
     <string name="s_holly">Holly</string>
     <string name="s_horizon">Horizon</string>
     <string name="s_import_a_song">Import a song</string>
@@ -248,6 +251,7 @@
     <string name="s_join_09c8d1">Join %s</string>
     <string name="s_keep_editing">Keep editing</string>
     <string name="s_keep_the_subject_change_what_s_behind">Keep the subject, change what\'s behind</string>
+    <string name="s_keep_this_frame">Keep this frame</string>
     <string name="s_label">Label</string>
     <string name="s_laurel">Laurel</string>
     <string name="s_layer">Layer</string>
@@ -267,6 +271,7 @@
     <string name="s_matte_film">Matte Film</string>
     <string name="s_member">Member</string>
     <string name="s_members">Members</string>
+    <string name="s_members_only_625ddb">Members only</string>
     <string name="s_members_sticker">Members\' sticker</string>
     <string name="s_members_tool">Members\' tool</string>
     <string name="s_membership_isn_t_available_right_now">Membership isn\'t available right now.</string>
@@ -428,6 +433,9 @@
     <string name="s_shutter">Shutter</string>
     <string name="s_silver">Silver</string>
     <string name="s_silver_screen">Silver Screen</string>
+    <string name="s_six_frames">Six frames</string>
+    <string name="s_six_frames_of_this_photo">Six frames of this photo</string>
+    <string name="s_six_more">Six more</string>
     <string name="s_skin">Skin</string>
     <string name="s_skin_retouch">Skin Retouch</string>
     <string name="s_skip_for_now">Skip for now</string>
@@ -459,6 +467,7 @@
     <string name="s_swing">Swing</string>
     <string name="s_swipe_left_or_right_on_the_photo_to_change_the_l">Swipe left or right on the photo to change the look</string>
     <string name="s_swipe_left_or_right_with_three_fingers_to_change">Swipe left or right with three fingers to change the look</string>
+    <string name="s_swipe_to_compare">Swipe to compare</string>
     <string name="s_switch_camera">Switch camera</string>
     <string name="s_taking_photo_in_lld">Taking photo in %d</string>
     <string name="s_tap_a_clip_on_the_timeline_first">Tap a clip on the timeline first.</string>
@@ -467,6 +476,7 @@
     <string name="s_tap_another_photo_to_swap_or_drag_and_pinch_to_f">Tap another photo to swap, or drag and pinch to frame.</string>
     <string name="s_tap_for_photo_hold_for_video">Tap for photo · hold for video</string>
     <string name="s_tap_text_on_the_photo_to_edit_it_drag_pinch_and">Tap text on the photo to edit it. Drag, pinch and rotate to place it.</string>
+    <string name="s_tap_to_enlarge_keep_the_one_you_like">Tap to enlarge. Keep the one you like.</string>
     <string name="s_tap_to_take_a_photo_touch_and_hold_to_record_a_v">Tap to take a photo. Touch and hold to record a video.</string>
     <string name="s_tape_tracking">Tape Tracking</string>
     <string name="s_teeth">Teeth</string>
@@ -534,6 +544,7 @@
     <string name="s_wax_seal">Wax Seal</string>
     <string name="s_wear_this_look">Wear this look</string>
     <string name="s_weekly">Weekly</string>
+    <string name="s_which_one_is_yours">Which one is yours?</string>
     <string name="s_white_balance">White balance</string>
     <string name="s_whites">Whites</string>
     <string name="s_window_light">Window Light</string>

@@ -57,6 +57,7 @@
     <string name="s_adjust">Ayarla</string>
     <string name="s_adjustments_only">Yalnızca ayarlar</string>
     <string name="s_all">Tümü</string>
+    <string name="s_all_lld">Tümü %d</string>
     <string name="s_all_faces">Tüm yüzler</string>
     <string name="s_allow_camera">Kameraya izin ver</string>
     <string name="s_allow_photo_access">Fotoğraf erişimine izin ver</string>
@@ -68,6 +69,7 @@
     <string name="s_auto_studio">Otomatik Stüdyo</string>
     <string name="s_auto_tone">Otomatik ton</string>
     <string name="s_back">Geri</string>
+    <string name="s_back_to_the_six_frames">Altı kareye dön</string>
     <string name="s_background">Arka plan</string>
     <string name="s_background_colour">Arka plan rengi</string>
     <string name="s_balance_colour">Rengi dengele</string>
@@ -232,6 +234,7 @@
     <string name="s_handheld">Elde çekim</string>
     <string name="s_heart">Kalp</string>
     <string name="s_highlights">Vurgular</string>
+    <string name="s_hold_a_frame_to_see_the_original">Özgün hâli için basılı tut</string>
     <string name="s_holly">Çobanpüskülü</string>
     <string name="s_horizon">Ufuk</string>
     <string name="s_import_a_song">Şarkı içe aktar</string>
@@ -248,6 +251,7 @@
     <string name="s_join_09c8d1">%s üyeliğine katıl</string>
     <string name="s_keep_editing">Düzenlemeye devam et</string>
     <string name="s_keep_the_subject_change_what_s_behind">Konuyu koru, arkasını değiştir</string>
+    <string name="s_keep_this_frame">Bu kareyi tut</string>
     <string name="s_label">Etiket</string>
     <string name="s_laurel">Defne</string>
     <string name="s_layer">Katman</string>
@@ -267,6 +271,7 @@
     <string name="s_matte_film">Mat Film</string>
     <string name="s_member">Üye</string>
     <string name="s_members">Üyeler</string>
+    <string name="s_members_only_625ddb">Yalnızca üyelere</string>
     <string name="s_members_sticker">Üyelere özel çıkartma</string>
     <string name="s_members_tool">Üyelere özel araç</string>
     <string name="s_membership_isn_t_available_right_now">Üyelik şu anda kullanılamıyor.</string>
@@ -428,6 +433,9 @@
     <string name="s_shutter">Deklanşör</string>
     <string name="s_silver">Gümüş</string>
     <string name="s_silver_screen">Beyaz Perde</string>
+    <string name="s_six_frames">6 kare</string>
+    <string name="s_six_frames_of_this_photo">Bu fotoğraf için 6 kare</string>
+    <string name="s_six_more">6 kare daha</string>
     <string name="s_skin">Cilt</string>
     <string name="s_skin_retouch">Cilt Rötuşu</string>
     <string name="s_skip_for_now">Şimdilik geç</string>
@@ -459,6 +467,7 @@
     <string name="s_swing">Salınım</string>
     <string name="s_swipe_left_or_right_on_the_photo_to_change_the_l">Görünümü değiştirmek için fotoğrafta sola veya sağa kaydır</string>
     <string name="s_swipe_left_or_right_with_three_fingers_to_change">Görünümü değiştirmek için üç parmakla sola veya sağa kaydır</string>
+    <string name="s_swipe_to_compare">Karşılaştırmak için kaydır</string>
     <string name="s_switch_camera">Kamerayı değiştir</string>
     <string name="s_taking_photo_in_lld">Fotoğraf %d saniye içinde çekilecek</string>
     <string name="s_tap_a_clip_on_the_timeline_first">Önce zaman çizelgesinde bir klibe dokun.</string>
@@ -467,6 +476,7 @@
     <string name="s_tap_another_photo_to_swap_or_drag_and_pinch_to_f">Yer değiştirmek için başka bir fotoğrafa dokun ya da çerçevelemek için sürükle ve sıkıştır.</string>
     <string name="s_tap_for_photo_hold_for_video">Fotoğraf için dokun · video için basılı tut</string>
     <string name="s_tap_text_on_the_photo_to_edit_it_drag_pinch_and">Düzenlemek için fotoğraftaki yazıya dokun. Yerleştirmek için sürükle, sıkıştır ve döndür.</string>
+    <string name="s_tap_to_enlarge_keep_the_one_you_like">Dokun, büyüsün. Beğendiğini tut.</string>
     <string name="s_tap_to_take_a_photo_touch_and_hold_to_record_a_v">Fotoğraf çekmek için dokun. Video kaydetmek için basılı tut.</string>
     <string name="s_tape_tracking">Bant izi</string>
     <string name="s_teeth">Dişler</string>
@@ -534,6 +544,7 @@
     <string name="s_wax_seal">Mühür</string>
     <string name="s_wear_this_look">Bu görünümü dene</string>
     <string name="s_weekly">Haftalık</string>
+    <string name="s_which_one_is_yours">Hangisi senin karen?</string>
     <string name="s_white_balance">Beyaz dengesi</string>
     <string name="s_whites">Beyazlar</string>
     <string name="s_window_light">Pencere Işığı</string>

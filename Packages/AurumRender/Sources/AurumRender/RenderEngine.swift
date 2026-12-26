@@ -95,7 +95,7 @@ public actor RenderEngine {
     public func thumbnail(lookID: String, assetID: String, proxy: CIImage) -> CGImage? {
         let key = "\(assetID)|\(lookID)" as NSString
         if let cached = thumbnailCache.object(forKey: key) { return cached }
-        let application = LookApplication(lookID: lookID, intensity: 1)
+        let application = LookApplication(lookID: lookID, intensity: graph.catalog.look(id: lookID).map(LookPicks.startingIntensity) ?? 1)
         let image = graph.applyLook(application, to: proxy, seed: 7)
         guard let cg = context.createCGImage(image, from: proxy.extent) else { return nil }
         thumbnailCache.setObject(cg, forKey: key)

@@ -75,7 +75,7 @@ The ported pieces:
 - AI job model and CreditLedger
 - Collage layouts and Carousel
 - Drops, DayStamp and Streak
-- ColorCube and LookSuggestion
+- ColorCube and LookPicks
 - FilmStock (the film response, grain, light leaks and dust shared with iOS)
 
 There is also `render/PixelRenderer`: a CPU renderer for looks and adjustments, explained below.

@@ -52,11 +52,18 @@ public final class StudioViewModel: ObservableObject, Identifiable {
         didSet { if isComparing != oldValue { render() } }
     }
 
+    /// True while the photo is shown as six frames instead of on the canvas.
+    @Published public private(set) var isChoosingLook = false
+    /// The six frames; nil until the photo is open.
+    @Published public private(set) var lookSheet: LookSheetModel?
+
     public let scheduler: PreviewScheduler
     public let isNew: Bool
     let deps: AppDependencies
     let currentEntitlement: () -> Entitlement
     private var thumbnailProxy: CIImage?
+    private var proxy: CIImage?
+    private var lookSheetCrop: CropSpec?
     /// Looks waiting for a thumbnail, oldest first, and the one being rendered.
     private var thumbnailQueue: [String] = []
     private var renderingThumbnail: String?
@@ -86,8 +93,8 @@ public final class StudioViewModel: ObservableObject, Identifiable {
 
     // MARK: Loading
 
-    /// Loads the photo, then applies (in order of preference) a shared preset,
-    /// the look chosen in the Salon, or a suggested free look.
+    /// Loads the photo, then applies a shared preset or the look chosen in the
+    /// Salon. With neither, a new photo opens on the six frames.
     public func load(startingLook: String?, preset: Preset?) async {
         do {
             let proxy = try await deps.photos.image(for: document.source.localIdentifier, maxPixelSize: Self.previewPixelSize)
@@ -100,12 +107,10 @@ public final class StudioViewModel: ObservableObject, Identifiable {
 
     /// Separated from `load` so tests can supply an image directly.
     func loaded(proxy: CIImage, startingLook: String?, preset: Preset?) async {
+        self.proxy = proxy
         scheduler.setProxy(proxy)
         let thumb = RenderEngine.proxy(of: proxy, maxPixelSize: Self.thumbnailPixelSize)
-        // Look thumbnails are only requested once `thumbnailProxy` is set, so it is
-        // published after the suggestion: otherwise a strip of thumbnail renders
-        // queues ahead of the stats in the engine and Export stays disabled.
-        defer { thumbnailProxy = thumb }
+        thumbnailProxy = thumb
         if isNew {
             var doc = document
             if let preset {
@@ -113,10 +118,8 @@ public final class StudioViewModel: ObservableObject, Identifiable {
             } else if let startingLook, catalog.look(id: startingLook) != nil {
                 doc.applyLook(startingLook)
             } else {
-                let stats = await deps.engine.stats(of: thumb)
-                if let look = LookSuggestion.suggest(for: stats, vibes: deps.preferences.vibes, catalog: catalog) {
-                    doc.applyLook(look.id)
-                }
+                isChoosingLook = true
+                dealLookSheet(proxy)
             }
             // The starting look is where the user begins, not an edit to undo.
             history = EditHistory(initial: doc)
@@ -126,6 +129,46 @@ public final class StudioViewModel: ObservableObject, Identifiable {
         }
         isLoading = false
         render()
+    }
+
+    // MARK: The six frames
+
+    /// True when the photo opened on the six frames and nothing has been on the canvas yet, so leaving them leaves the Studio.
+    var isLookSheetFirst: Bool { isChoosingLook && !hasShownCanvas }
+    private var hasShownCanvas = false
+
+    private func dealLookSheet(_ photo: CIImage) {
+        lookSheetCrop = document.crop
+        let cropped = document.crop.isIdentity ? photo : FilterGraph.applyCrop(document.crop, to: photo)
+        let sheet = LookSheetModel(
+            photo: cropped, engine: deps.engine, catalog: catalog, taste: deps.preferences.vibes,
+            // The same photo always gets the same sheet, which String.hashValue would not give.
+            seed: document.source.localIdentifier.utf8.reduce(7) { ($0 &* 31 &+ Int($1)) % 1_000_003 }
+        )
+        lookSheet = sheet
+        sheet.deal()
+    }
+
+    /// Back to the six frames from the Looks sheet.
+    public func showLookSheet() {
+        guard let proxy else { return }
+        if lookSheet == nil || lookSheetCrop != document.crop { dealLookSheet(proxy) }
+        isChoosingLook = true
+    }
+
+    /// The person's choice on the six frames. Undo takes it off again.
+    public func keepLook(_ look: LookRecipe) {
+        edit { $0.applyLook(look.id, intensity: LookPicks.startingIntensity(of: look)) }
+        selectedCollectionID = look.collection
+        deps.analytics.track(.lookApplied(lookID: look.id, premium: look.tier == .member))
+        closeLookSheet()
+    }
+
+    /// Leaves the six frames for the canvas and the whole catalogue.
+    public func closeLookSheet() {
+        isChoosingLook = false
+        hasShownCanvas = true
+        activeTool = .looks
     }
 
     // MARK: Editing
@@ -206,10 +249,10 @@ public final class StudioViewModel: ObservableObject, Identifiable {
             }
             return
         }
-        let intensity = activeLook?.intensity ?? 0.8
+        guard let look = catalog.look(id: lookID) else { return }
+        let intensity = LookPicks.intensity(after: activeLook, for: look, catalog: catalog)
         edit { $0.applyLook(lookID, intensity: intensity) }
-        let premium = catalog.look(id: lookID)?.tier == .member
-        deps.analytics.track(.lookApplied(lookID: lookID, premium: premium))
+        deps.analytics.track(.lookApplied(lookID: lookID, premium: look.tier == .member))
     }
 
     /// Swiping across the photo moves to the next or previous look.
@@ -404,7 +447,7 @@ public final class StudioViewModel: ObservableObject, Identifiable {
 
     /// Saves the edit to the Vault.
     public func saveDraft() async {
-        // A new photo the user never touched (only the suggested look) is not
+        // A new photo the user never touched is not
         // saved, unless it was saved to the library: then its print can be reopened.
         guard !isNew || history.canUndo || printed != nil else { return }
         let thumb = scheduler.image.flatMap { Self.jpegThumbnail(of: $0) }

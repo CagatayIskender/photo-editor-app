@@ -128,7 +128,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     fun back() {
         when (val s = screen) {
-            is Screen.Studio -> closeStudio(s.session)
+            is Screen.Studio -> if (s.session.isChoosingLook && !s.session.isLookSheetFirst) s.session.closeLookSheet() else closeStudio(s.session)
             Screen.Onboarding, Screen.Shell -> Unit
             else -> closeFlow()
         }
@@ -165,7 +165,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             val look = queuedLookID
             queuedLookID = null
             queuedPreset = null
-            openStudio(doc, uri, suggestLook = look == null && doc.isPristine, queuedLook = look)
+            openStudio(doc, uri, chooseLook = look == null && doc.isPristine, queuedLook = look)
         }
     }
 
@@ -178,7 +178,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 notice = app.tr("This draft could not be opened.")
                 return@launch
             }
-            openStudio(doc, uri, suggestLook = false, queuedLook = null)
+            openStudio(doc, uri, chooseLook = false, queuedLook = null)
         }
     }
 
@@ -225,9 +225,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     fun closeMonth() { openMonth = null }
 
-    private fun openStudio(doc: EditDocument, uri: Uri, suggestLook: Boolean, queuedLook: String?) {
+    private fun openStudio(doc: EditDocument, uri: Uri, chooseLook: Boolean, queuedLook: String?) {
         val session = StudioSession(getApplication(), container, uri, doc, viewModelScope)
-        session.load(suggestLook = suggestLook, queuedLookID = queuedLook)
+        session.load(chooseLook = chooseLook, queuedLookID = queuedLook)
         screen = Screen.Studio(session)
     }
 
