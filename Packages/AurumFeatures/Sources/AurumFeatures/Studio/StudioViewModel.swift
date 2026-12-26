@@ -434,6 +434,10 @@ public final class StudioViewModel: ObservableObject, Identifiable {
         deps.analytics.track(.lookApplied(lookID: lookID, premium: look.tier == .member))
     }
 
+    /// Looks is open, so a stroke or an arrow key moves to another look. With
+    /// any other tool a sideways stroke is a slip, and must not change the photo.
+    var isChangingLooks: Bool { activeTool == .looks }
+
     /// Swiping across the photo moves to the next or previous look.
     public func cycleLook(by offset: Int) {
         let next: LookRecipe?

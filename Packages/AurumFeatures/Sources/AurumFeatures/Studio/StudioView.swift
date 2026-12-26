@@ -9,7 +9,7 @@ import AurumRender
 /// - pinch zooms, and a double tap goes to the actual size and back;
 /// - press and hold shows the original;
 /// - swipe left or right on the whole photo moves to the next or previous
-///   look; zoomed in, a finger moves the photo;
+///   look while Looks is open; zoomed in, a finger moves the photo;
 /// - tap an overlay to select it, then drag, pinch and rotate it.
 ///
 /// On regular width (iPad) the tool rail runs down the leading edge, the
@@ -102,11 +102,10 @@ struct StudioView: View {
         .background { lookKeyCommands }
     }
 
-    /// Arrow keys move through the looks, as a swipe on the photo does. Left
-    /// out while editing text, so the arrows still move the text cursor.
+    /// Arrow keys move through the looks, as a swipe on the photo does.
     @ViewBuilder
     private var lookKeyCommands: some View {
-        if model.activeTool != .text {
+        if model.isChangingLooks {
             ZStack {
                 Button("Previous look") { model.cycleLook(by: -1) }
                     .keyboardShortcut(.leftArrow, modifiers: [])
@@ -334,7 +333,7 @@ struct StudioCanvas: View {
                 eraser: model.isErasing ? eraser : nil,
                 onTap: { model.selectedOverlayID = nil },
                 onSwipe: { offset in
-                    guard model.selectedOverlayID == nil else { return }
+                    guard model.isChangingLooks, model.selectedOverlayID == nil else { return }
                     model.cycleLook(by: offset)
                     Haptics.apply()
                 },
@@ -345,9 +344,9 @@ struct StudioCanvas: View {
             )
             .accessibilityElement()
             .accessibilityLabel(imageLabel)
-            .accessibilityHint("Swipe left or right with three fingers to change the look")
+            .accessibilityHint(model.isChangingLooks ? Text("Swipe left or right with three fingers to change the look") : Text(verbatim: ""))
             .accessibilityAddTraits(.isImage)
-            .accessibilityScrollAction { edge in model.cycleLook(by: edge == .trailing ? -1 : 1) }
+            .accessibilityScrollAction { edge in if model.isChangingLooks { model.cycleLook(by: edge == .trailing ? -1 : 1) } }
             .accessibilityAction(named: zoom.isZoomed ? Text("Fit to screen") : Text("Actual size")) { zoom.toggle() }
             OverlayLayer(model: model, frame: frame)
                 .opacity(model.isComparing ? 0 : 1)

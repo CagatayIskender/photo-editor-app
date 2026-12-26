@@ -12,16 +12,19 @@ import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -46,6 +49,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.input.pointer.util.addPointerInputChange
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -58,6 +62,8 @@ import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.aurum.app.l10n.tr
@@ -126,30 +132,22 @@ fun FilmDial(
 
     val spoken = format(value)
     Column(modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = Spacing.xs), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) { if (sound != null) SoundButton(sound) }
-            fun nudge(by: Double) {
-                dial.letGo()
-                val next = (value + by).coerceIn(range)
-                if (next == value) return touch.stop()
-                // Lands on the grid the numbers show, also from a value set by a suggestion.
-                change((round(next / fineStep) * fineStep).coerceIn(range))
-                touch.tick()
-                sound?.tick(false)
-            }
-            StepButton(AurumIcons.minus, tr("Decrease %@", label), value > range.start, finished) { nudge(-fineStep) }
-            Text(
-                buildAnnotatedString {
-                    append(label)
-                    append("  ")
-                    withStyle(SpanStyle(color = p.accent, fontFeatureSettings = "tnum")) { append(spoken) }
-                },
-                style = AurumType.headline, color = p.textSecondary, maxLines = 1,
-                modifier = Modifier.padding(horizontal = 4.dp),
-            )
-            StepButton(AurumIcons.plus, tr("Increase %@", label), value < range.endInclusive, finished) { nudge(fineStep) }
-            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) { trailing() }
+        fun nudge(by: Double) {
+            dial.letGo()
+            val next = (value + by).coerceIn(range)
+            if (next == value) return touch.stop()
+            // Lands on the grid the numbers show, also from a value set by a suggestion.
+            change((round(next / fineStep) * fineStep).coerceIn(range))
+            touch.tick()
+            sound?.tick(false)
         }
+        Header(
+            label, spoken, widest = listOf(format(range.start), format(range.endInclusive)),
+            before = { if (sound != null) SoundButton(sound) },
+            minus = { StepButton(AurumIcons.minus, tr("Decrease %@", label), value > range.start, finished) { nudge(-fineStep) } },
+            plus = { StepButton(AurumIcons.plus, tr("Increase %@", label), value < range.endInclusive, finished) { nudge(fineStep) } },
+            after = trailing,
+        )
         Canvas(
             Modifier
                 .fillMaxWidth()
@@ -235,6 +233,48 @@ fun FilmDial(
     }
 }
 
+/**
+ * The dial's name and number between its buttons. Where they don't fit side by
+ * side, as with large text, the name moves to a line of its own.
+ */
+@Composable
+private fun Header(
+    label: String, spoken: String, widest: List<String>,
+    before: @Composable () -> Unit, minus: @Composable () -> Unit, plus: @Composable () -> Unit, after: @Composable () -> Unit,
+) {
+    val p = LocalPalette.current
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val number = SpanStyle(color = p.accent, fontFeatureSettings = "tnum")
+    fun line(value: String) = buildAnnotatedString {
+        append(label)
+        append("  ")
+        withStyle(number) { append(value) }
+    }
+    BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = Spacing.xs)) {
+        // Room for the longest number, so the layout holds still while the wheel turns.
+        val needed = remember(label, widest, density) {
+            with(density) { widest.maxOf { measurer.measure(line(it), AurumType.headline, maxLines = 1).size.width }.toDp() }
+        }
+        val isStacked = needed + 8.dp + BUTTON * 4 > maxWidth
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            if (isStacked) Text(label, style = AurumType.headline, color = p.textSecondary, textAlign = TextAlign.Center)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) { before() }
+                minus()
+                Text(
+                    if (isStacked) buildAnnotatedString { withStyle(number) { append(spoken) } } else line(spoken),
+                    style = AurumType.headline, color = p.textSecondary, maxLines = 1, textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(horizontal = 4.dp).widthIn(min = if (isStacked) 56.dp else 0.dp),
+                )
+                plus()
+                Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) { after() }
+            }
+        }
+    }
+}
+
+private val BUTTON = 48.dp
 private val NOTCH = 10.dp
 private const val HALF_TURN = (PI / 2).toFloat()
 
@@ -399,6 +439,7 @@ private fun StepButton(icon: ImageVector, label: String, enabled: Boolean, onEnd
     val source = remember { MutableInteractionSource() }
     Box(
         Modifier
+            .minimumInteractiveComponentSize()
             .size(44.dp)
             .clip(CircleShape)
             .indication(source, ripple())

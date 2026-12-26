@@ -27,6 +27,14 @@ class EditDocumentTest {
         assertEquals(listOf("film.a", "film.b"), doc.lookApplications.map { it.lookID })
     }
 
+    @Test fun onlyTextWithoutWordsIsBlank() {
+        fun text(words: String) = Overlay(content = OverlayContent.Text(TextOverlay(words)))
+        assertTrue(text("").isBlank)
+        assertTrue(text(" \n").isBlank)
+        assertFalse(text("Bonjour").isBlank)
+        assertFalse(Overlay(content = OverlayContent.Sticker(StickerOverlay("star"))).isBlank)
+    }
+
     @Test fun neutralAdjustmentsDoNotAddAnOperation() {
         assertTrue(TestSupport.document().withAdjustments(AdjustmentSet()).operations.isEmpty())
     }

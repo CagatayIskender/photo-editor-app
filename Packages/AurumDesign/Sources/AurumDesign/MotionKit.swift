@@ -205,10 +205,12 @@ public struct GoldSheenButtonStyle: ButtonStyle {
             configuration.label
                 .font(AurumTextStyle.headline.font)
                 .tracking(0.4)
+                .multilineTextAlignment(.center)
                 .foregroundColor(AurumColor.onAccent)
                 .padding(.horizontal, Spacing.l)
+                .padding(.vertical, Spacing.xs)
                 .frame(maxWidth: .infinity)
-                .frame(height: Size.primaryButtonHeight)
+                .frame(minHeight: Size.primaryButtonHeight)
                 .background(
                     Capsule().fill(
                         LinearGradient(

@@ -110,7 +110,7 @@ fun PhotoCanvas(session: StudioSession, comparing: Boolean, modifier: Modifier) 
 /**
  * The photo with its overlays. Two fingers zoom, a double tap goes to the
  * photo's actual size and back, and one finger moves a zoomed photo or, on
- * the whole photo, swipes to the next look. Drag, pinch and rotate on an
+ * the whole photo, swipes to the next look while the Looks tool is open. Drag, pinch and rotate on an
  * overlay move the overlay instead.
  */
 @Composable
@@ -140,6 +140,8 @@ private fun PhotoViewer(session: StudioSession, comparing: Boolean) {
         val look = session.document.lookApplications.lastOrNull()?.let { session.catalog.look(it.lookID) }
         val name = if (look != null) tr("Your photo, with the %@ look", look.name) else tr("Your photo")
         val swipeHint = tr("Swipe left or right on the photo to change the look")
+        // Only where looks are being chosen: elsewhere a sideways stroke is a slip, and must not change the photo.
+        val changesLook = session.tool == StudioTool.looks
         val eraseHint = tr("Your photo. Drag to brush over what should be removed.")
         val nextLook = tr("Next look")
         val previousLook = tr("Previous look")
@@ -150,9 +152,9 @@ private fun PhotoViewer(session: StudioSession, comparing: Boolean) {
             Modifier
                 .fillMaxSize()
                 .semantics {
-                    contentDescription = if (isErasing) eraseHint else "$name. $swipeHint"
+                    contentDescription = if (isErasing) eraseHint else if (changesLook) "$name. $swipeHint" else name
                     customActions = buildList {
-                        if (look != null) {
+                        if (look != null && changesLook) {
                             add(CustomAccessibilityAction(nextLook) { session.cycleLook(1); true })
                             add(CustomAccessibilityAction(previousLook) { session.cycleLook(-1); true })
                         }
@@ -358,7 +360,7 @@ private suspend fun PointerInputScope.photoGestures(session: StudioSession, zoom
                 lastTap = down.position
                 return@awaitEachGesture
             }
-            !pinched && !zoom.isZoomed && abs(moved.x) > max(64.dp.toPx(), abs(moved.y)) -> session.cycleLook(if (moved.x < 0) 1 else -1)
+            !pinched && !zoom.isZoomed && session.tool == StudioTool.looks && abs(moved.x) > max(64.dp.toPx(), abs(moved.y)) -> session.cycleLook(if (moved.x < 0) 1 else -1)
             else -> zoom.release(velocity.calculateVelocity().let { Offset(it.x, it.y) })
         }
         lastTapMillis = 0L

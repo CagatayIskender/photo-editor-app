@@ -52,7 +52,7 @@ class OverlayPainter(private val context: Context) {
     fun draw(canvas: Canvas, overlays: List<Overlay>, width: Float, height: Float, watermark: String?) {
         val unit = width / REFERENCE_WIDTH
         for (overlay in overlays) {
-            if (overlay.isHidden) continue
+            if (overlay.isHidden || overlay.isBlank) continue
             val paint = Paint().apply {
                 alpha = (overlay.opacity.coerceIn(0.0, 1.0) * 255).toInt()
                 applyBlend(this, overlay.blendMode)

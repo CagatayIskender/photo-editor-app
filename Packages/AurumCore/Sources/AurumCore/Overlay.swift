@@ -76,6 +76,12 @@ public struct Overlay: Codable, Equatable, Identifiable, Sendable {
         self.blendMode = blendMode
         self.isHidden = isHidden
     }
+
+    /// Text with no words yet: there is nothing to draw, and nothing to export.
+    public var isBlank: Bool {
+        guard case .text(let text) = content else { return false }
+        return text.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
 }
 
 extension Overlay.Content: Codable {
