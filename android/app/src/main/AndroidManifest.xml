@@ -49,7 +49,7 @@
             </intent-filter>
             <meta-data android:name="photopicker_activity:0:required" android:value="" />
         </service>
-        <!-- Hands exported videos to the share sheet. -->
+        <!-- Hands exported videos and the monthly print to the share sheet. -->
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.files"

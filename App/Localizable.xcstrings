@@ -5030,6 +5030,226 @@
           }
         }
       }
+    },
+    "The frame you left" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yarım bıraktığın kare"
+          }
+        }
+      }
+    },
+    "Your latest print" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Son baskın"
+          }
+        }
+      }
+    },
+    "Use it again" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tekrar kullan"
+          }
+        }
+      }
+    },
+    "Recent prints" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Son baskıların"
+          }
+        }
+      }
+    },
+    "Also waiting" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bekleyen diğer kareler"
+          }
+        }
+      }
+    },
+    "New photo" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yeni fotoğraf"
+          }
+        }
+      }
+    },
+    "New photo, same look" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aynı görünümle yeni fotoğraf"
+          }
+        }
+      }
+    },
+    "Prints" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Baskılar"
+          }
+        }
+      }
+    },
+    "1 print" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 baskı"
+          }
+        }
+      }
+    },
+    "%lld prints" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld baskı"
+          }
+        }
+      }
+    },
+    "%lld prints, mostly %@." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld baskı, en çok %@."
+          }
+        }
+      }
+    },
+    "Print, %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Baskı, %@"
+          }
+        }
+      }
+    },
+    "No prints yet" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Henüz baskı yok"
+          }
+        }
+      }
+    },
+    "Photos you save from AURUM are kept here, month by month." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AURUM'dan kaydettiğin fotoğraflar ay ay burada durur."
+          }
+        }
+      }
+    },
+    "Month's print" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ayın baskısı"
+          }
+        }
+      }
+    },
+    "Your %@ print is ready" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ baskın hazır"
+          }
+        }
+      }
+    },
+    "See it and share it" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gör ve paylaş"
+          }
+        }
+      }
+    },
+    "Share the print" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Baskıyı paylaş"
+          }
+        }
+      }
+    },
+    "Edit again" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yeniden düzenle"
+          }
+        }
+      }
+    },
+    "Remove from the Vault" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kasadan kaldır"
+          }
+        }
+      }
+    },
+    "Removed from the Vault. The photo stays in your library." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kasadan kaldırıldı. Fotoğraf galerinde duruyor."
+          }
+        }
+      }
+    },
+    "Collections" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Koleksiyonlar"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

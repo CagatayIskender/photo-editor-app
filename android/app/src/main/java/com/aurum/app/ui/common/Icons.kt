@@ -39,6 +39,8 @@ object AurumIcons {
     val search = icon("search", "M10.5,4 a6.5,6.5 0 1,0 0.01,0 Z M15.5,15.5 L20,20")
     val plus = icon("plus", "M12,5 V19 M5,12 H19")
     val trash = icon("trash", "M5,7 H19 M10,7 V4 H14 V7 M7,7 L8,20 H16 L17,7")
+    /** One picture cut into three. */
+    val panels = icon("panels", "M3,6 H21 V18 H3 Z M9,6 V18 M15,6 V18")
     val rotate = icon("rotate", "M4,12 a8,8 0 1,0 2.5,-5.8 M4,4 V9 H9")
     val flip = icon("flip", "M12,3 V21 M9,6 L4,18 H9 Z M15,6 L20,18 H15 Z")
     val compare = icon("compare", "M12,3 V21 M5,5 H19 V19 H5 Z")

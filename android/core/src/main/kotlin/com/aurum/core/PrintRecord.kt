@@ -26,5 +26,7 @@ data class PrintRecord(
         const val PHOTO = "photo"
         const val COLLAGE = "collage"
         const val CAROUSEL = "carousel"
+        /** A video's poster. The monthly sheet leaves these out. */
+        const val VIDEO = "video"
     }
 }

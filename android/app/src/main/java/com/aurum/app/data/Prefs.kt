@@ -4,6 +4,7 @@ import android.content.Context
 import com.aurum.core.DayStamp
 import com.aurum.core.Streak
 import java.time.Instant
+import java.time.YearMonth
 import java.time.ZoneId
 
 /** Small per-device preferences, the Android counterpart of the iOS `Preferences`. */
@@ -41,6 +42,11 @@ class Prefs(context: Context) {
         streak = streak.record(now, zone)
     }
 
+    /** The newest month whose print the user has opened. */
+    var seenMonthlySheet: YearMonth?
+        get() = sp.getString(KEY_SEEN_MONTH, null)?.let { runCatching { YearMonth.parse(it) }.getOrNull() }
+        set(value) = sp.edit().putString(KEY_SEEN_MONTH, value?.toString()).apply()
+
     /** Only used by the debug membership store. */
     var debugMember: Boolean
         get() = sp.getBoolean(KEY_DEBUG_MEMBER, false)
@@ -53,6 +59,7 @@ class Prefs(context: Context) {
         const val KEY_STREAK_DAY = "aurum.streak.day"
         const val KEY_STREAK_LENGTH = "aurum.streak.length"
         const val KEY_STREAK_BEST = "aurum.streak.best"
+        const val KEY_SEEN_MONTH = "aurum.monthlySheet.seen"
         const val KEY_DEBUG_MEMBER = "aurum.debug.member"
     }
 }

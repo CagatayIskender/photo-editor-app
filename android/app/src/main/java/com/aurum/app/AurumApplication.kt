@@ -38,7 +38,7 @@ class AppContainer(context: Context) {
     val gallery = SampleGallery(app, renderer)
 
     val prefs = Prefs(app)
-    val drafts = DraftStore(app, catalog)
+    val drafts = DraftStore(app, catalog, renderer)
     val presets = PresetStore(app)
     val prints = PrintStore(app)
 
