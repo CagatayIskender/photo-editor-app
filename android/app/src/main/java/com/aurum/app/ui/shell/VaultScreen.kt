@@ -1,6 +1,7 @@
 package com.aurum.app.ui.shell
 
 import android.content.Intent
+import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -10,22 +11,22 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.itemsIndexed
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -36,104 +37,180 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.aurum.app.ui.common.aurumEntrance
-import com.aurum.app.ui.common.pressClickable
+import com.aurum.app.data.PrintSummary
 import com.aurum.app.l10n.tr
 import com.aurum.app.ui.AppViewModel
+import com.aurum.app.ui.VaultSection
 import com.aurum.app.ui.common.AurumIcons
 import com.aurum.app.ui.common.Chip
 import com.aurum.app.ui.common.IconAction
 import com.aurum.app.ui.common.QuietState
+import com.aurum.app.ui.common.TextAction
+import com.aurum.app.ui.common.aurumEntrance
+import com.aurum.app.ui.common.motion
+import com.aurum.app.ui.common.pressClickable
 import com.aurum.app.ui.theme.AurumType
 import com.aurum.app.ui.theme.LocalPalette
 import com.aurum.app.ui.theme.Spacing
+import com.aurum.core.MonthlySheet
 import com.aurum.core.OperationKind
+import com.aurum.core.PrintRecord
+import java.time.LocalDate
+import java.time.YearMonth
+import java.time.ZoneId
 
-/** Drafts to continue and presets to reuse or share. */
+/** The user's own things: finished prints by month, edits still waiting, and presets to reuse or share. */
 @Composable
 fun VaultScreen(model: AppViewModel) {
     val p = LocalPalette.current
     val c = model.container
-    val context = LocalContext.current
-    var showPresets by rememberSaveable { mutableStateOf(false) }
     val drafts by c.drafts.drafts.collectAsState()
-    val presets by c.presets.presets.collectAsState()
+    val prints by c.prints.prints.collectAsState()
+    val unfinished = remember(drafts, prints) { unfinishedWork(drafts, prints) }
+    // Someone who has printed nothing yet starts at the edits they left.
+    val section = model.vaultSection ?: if (prints.isEmpty() && unfinished.isNotEmpty()) VaultSection.drafts else VaultSection.prints
 
     Column(Modifier.fillMaxSize()) {
         Column(Modifier.padding(Spacing.m), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
             Text(tr("Vault"), style = AurumType.title, color = p.textPrimary, modifier = Modifier.semantics { heading() })
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-                Chip(tr("Drafts"), !showPresets, { showPresets = false })
-                Chip(tr("Presets"), showPresets, { showPresets = true })
+                Chip(tr("Prints"), section == VaultSection.prints, { model.vaultSection = VaultSection.prints })
+                Chip(tr("Drafts"), section == VaultSection.drafts, { model.vaultSection = VaultSection.drafts })
+                Chip(tr("Presets"), section == VaultSection.presets, { model.vaultSection = VaultSection.presets })
             }
         }
-        if (!showPresets) {
-            if (drafts.isEmpty()) {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    QuietState(tr("No drafts yet"), tr("Edits you leave unfinished are kept here."))
-                }
-            } else {
-                val deleteLabel = tr("Delete draft")
-                LazyVerticalGrid(
-                    columns = GridCells.Adaptive(104.dp),
-                    contentPadding = PaddingValues(Spacing.m),
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.s),
-                    verticalArrangement = Arrangement.spacedBy(Spacing.m),
-                ) {
-                    itemsIndexed(drafts, key = { _, it -> it.id }) { index, draft ->
-                        Box(Modifier.aurumEntrance(index)) {
-                            DraftTile(
-                                draft, 104.dp,
-                                Modifier
-                                    .pressClickable { model.openDraft(draft.id) }
-                                    .semantics {
-                                        customActions = listOf(CustomAccessibilityAction(deleteLabel) { model.deleteDraft(draft.id); true })
-                                    },
-                            )
-                            IconAction(AurumIcons.trash, deleteLabel, { model.deleteDraft(draft.id) }, Modifier.align(Alignment.TopEnd))
-                        }
-                    }
+        Crossfade(section, animationSpec = motion(260), label = "vault") { shown ->
+            when (shown) {
+                VaultSection.prints -> Prints(model, prints)
+                VaultSection.drafts -> Drafts(model, unfinished)
+                VaultSection.presets -> Presets(model)
+            }
+        }
+    }
+}
+
+/** Every finished print, newest month first. A month that is over carries its nine-frame print. */
+@Composable
+private fun Prints(model: AppViewModel, prints: List<PrintSummary>) {
+    if (prints.isEmpty()) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            QuietState(tr("No prints yet"), tr("Photos you save from AURUM are kept here, month by month."))
+        }
+        return
+    }
+    val zone = remember { ZoneId.systemDefault() }
+    val today = LocalDate.now(model.clock)
+    val months = remember(prints) { prints.groupBy { YearMonth.from(it.record.createdAt.atZone(zone)) } }
+    LazyVerticalGrid(
+        columns = GridCells.Adaptive(104.dp),
+        contentPadding = PaddingValues(start = Spacing.m, end = Spacing.m, bottom = Spacing.xl),
+        horizontalArrangement = Arrangement.spacedBy(9.dp),
+        verticalArrangement = Arrangement.spacedBy(9.dp),
+    ) {
+        for ((month, monthPrints) in months) {
+            item(key = "month-$month", span = { GridItemSpan(maxLineSpan) }) {
+                val hasSheet = MonthlySheet.isReady(month, today) && monthPrints.any { it.record.kind != PrintRecord.VIDEO }
+                MonthHeader(month, monthPrints.size, if (hasSheet) ({ model.showMonth(month) }) else null)
+            }
+            itemsIndexed(monthPrints, key = { _, it -> it.record.id }) { index, print ->
+                PrintTile(model, print, Modifier.fillMaxWidth().aurumEntrance(index))
+            }
+        }
+    }
+}
+
+@Composable
+private fun MonthHeader(month: YearMonth, count: Int, onSheet: (() -> Unit)?) {
+    val p = LocalPalette.current
+    Row(Modifier.fillMaxWidth().padding(top = Spacing.xs).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f).semantics(mergeDescendants = true) { heading() }) {
+            Text(monthName(month), style = AurumType.title, color = p.textPrimary)
+            Text(printCount(count), style = AurumType.caption, color = p.textSecondary)
+        }
+        if (onSheet != null) TextAction(tr("Month's print"), onClick = onSheet)
+    }
+}
+
+/** Edits the user left before printing them. */
+@Composable
+private fun Drafts(model: AppViewModel, work: List<UnfinishedWork>) {
+    if (work.isEmpty()) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            QuietState(tr("No drafts yet"), tr("Edits you leave unfinished are kept here."))
+        }
+        return
+    }
+    val p = LocalPalette.current
+    val deleteLabel = tr("Delete draft")
+    LazyVerticalGrid(
+        columns = GridCells.Adaptive(104.dp),
+        contentPadding = PaddingValues(Spacing.m),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.s),
+        verticalArrangement = Arrangement.spacedBy(Spacing.m),
+    ) {
+        itemsIndexed(work, key = { _, it -> it.id }) { index, draft ->
+            Box(Modifier.aurumEntrance(index)) {
+                DraftTile(
+                    draft,
+                    Modifier
+                        .fillMaxWidth()
+                        .pressClickable { model.open(draft) }
+                        .semantics {
+                            customActions = listOf(CustomAccessibilityAction(deleteLabel) { model.deleteDraft(draft.id); true })
+                        },
+                )
+                // A dark disc keeps the bin readable on a bright photo.
+                Box(Modifier.align(Alignment.TopEnd), contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(30.dp).background(p.background.copy(alpha = 0.6f), CircleShape))
+                    IconAction(AurumIcons.trash, deleteLabel, { model.deleteDraft(draft.id) })
                 }
             }
-        } else {
-            if (presets.isEmpty()) {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    QuietState(tr("No presets yet"), tr("Save an edit as a preset in the Studio to reuse it on any photo."))
-                }
-            } else {
-                LazyColumn(contentPadding = PaddingValues(Spacing.m), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
-                    itemsIndexed(presets, key = { _, it -> it.id }) { index, preset ->
-                        val looks = preset.operations.mapNotNull { (it.kind as? OperationKind.Look)?.look?.lookID }
-                            .mapNotNull { c.catalog.look(it)?.name }
-                        val shareTitle = tr("Share %@", preset.name)
-                        val shareText = tr("A preset made in AURUM")
-                        Row(
-                            Modifier.fillMaxWidth().aurumEntrance(index).clip(RoundedCornerShape(14.dp)).background(p.surface).padding(start = Spacing.m),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Column(Modifier.weight(1f).padding(vertical = Spacing.s)) {
-                                Text(preset.name, style = AurumType.headline, color = p.textPrimary)
-                                Text(
-                                    if (looks.isEmpty()) tr("Adjustments only") else looks.joinToString(" + "),
-                                    style = AurumType.caption, color = p.textTertiary,
-                                )
-                            }
-                            Text(
-                                tr("Use"),
-                                style = AurumType.headline, color = p.accent,
-                                modifier = Modifier.clickable(role = Role.Button, onClickLabel = tr("Use %@ on a photo", preset.name)) { model.usePreset(preset) }
-                                    .padding(12.dp),
-                            )
-                            IconAction(AurumIcons.share, shareTitle, {
-                                val send = Intent(Intent.ACTION_SEND).apply {
-                                    type = "text/plain"
-                                    putExtra(Intent.EXTRA_TEXT, "$shareText\n${model.presetLink(preset)}")
-                                }
-                                context.startActivity(Intent.createChooser(send, shareTitle))
-                            })
-                            IconAction(AurumIcons.trash, tr("Delete preset"), { model.deletePreset(preset.id) })
-                        }
+        }
+    }
+}
+
+@Composable
+private fun Presets(model: AppViewModel) {
+    val p = LocalPalette.current
+    val c = model.container
+    val context = LocalContext.current
+    val presets by c.presets.presets.collectAsState()
+    if (presets.isEmpty()) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            QuietState(tr("No presets yet"), tr("Save an edit as a preset in the Studio to reuse it on any photo."))
+        }
+    } else {
+        LazyColumn(contentPadding = PaddingValues(Spacing.m), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+            itemsIndexed(presets, key = { _, it -> it.id }) { index, preset ->
+                val looks = preset.operations.mapNotNull { (it.kind as? OperationKind.Look)?.look?.lookID }
+                    .mapNotNull { c.catalog.look(it)?.name }
+                val shareTitle = tr("Share %@", preset.name)
+                val shareText = tr("A preset made in AURUM")
+                Row(
+                    Modifier.fillMaxWidth().aurumEntrance(index).clip(RoundedCornerShape(14.dp)).background(p.surface).padding(start = Spacing.m),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f).padding(vertical = Spacing.s)) {
+                        Text(preset.name, style = AurumType.headline, color = p.textPrimary)
+                        Text(
+                            if (looks.isEmpty()) tr("Adjustments only") else looks.joinToString(" + "),
+                            style = AurumType.caption, color = p.textTertiary,
+                        )
                     }
+                    Text(
+                        tr("Use"),
+                        style = AurumType.headline, color = p.accent,
+                        modifier = Modifier.clickable(role = Role.Button, onClickLabel = tr("Use %@ on a photo", preset.name)) { model.usePreset(preset) }
+                            .padding(12.dp),
+                    )
+                    IconAction(AurumIcons.share, shareTitle, {
+                        val send = Intent(Intent.ACTION_SEND).apply {
+                            type = "text/plain"
+                            putExtra(Intent.EXTRA_TEXT, "$shareText\n${model.presetLink(preset)}")
+                        }
+                        context.startActivity(Intent.createChooser(send, shareTitle))
+                    })
+                    IconAction(AurumIcons.trash, tr("Delete preset"), { model.deletePreset(preset.id) })
                 }
             }
         }

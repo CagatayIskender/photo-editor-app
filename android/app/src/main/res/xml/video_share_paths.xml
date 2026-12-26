@@ -2,4 +2,6 @@
 <paths>
     <!-- Finished videos waiting to be shared. -->
     <cache-path name="video_export" path="VideoExport/" />
+    <!-- The month's print, shared from Salon or the Vault. -->
+    <cache-path name="monthly_print" path="MonthlyPrint/" />
 </paths>

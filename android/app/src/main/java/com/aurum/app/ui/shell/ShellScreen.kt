@@ -1,5 +1,15 @@
 package com.aurum.app.ui.shell
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.runtime.collectAsState
+import com.aurum.app.ui.common.Curves
+import com.aurum.app.ui.common.pressClickable
+import com.aurum.app.ui.theme.LocalReduceMotion
+import com.aurum.core.MonthlySheet
+import java.time.ZoneId
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -49,7 +59,7 @@ import com.aurum.app.ui.theme.LocalPalette
 import com.aurum.app.ui.theme.Spacing
 import kotlinx.coroutines.delay
 
-/** Salon, Create and Vault, with a quiet notice line for links and errors. */
+/** Salon and Vault around the button that starts a new photo, with a quiet notice line for links and errors. */
 @Composable
 fun ShellScreen(model: AppViewModel) {
     val p = LocalPalette.current
@@ -59,7 +69,6 @@ fun ShellScreen(model: AppViewModel) {
             Crossfade(model.tab, animationSpec = fade, label = "tab") { tab ->
                 when (tab) {
                     Tab.salon -> SalonScreen(model)
-                    Tab.create -> CreateScreen(model)
                     Tab.vault -> VaultScreen(model)
                 }
             }
@@ -89,11 +98,57 @@ fun ShellScreen(model: AppViewModel) {
             }
         }
         HorizontalDivider(color = p.hairline, thickness = 0.5.dp)
-        Row(Modifier.fillMaxWidth().navigationBarsPadding().background(p.background)) {
+        Row(
+            Modifier.fillMaxWidth().background(p.background).navigationBarsPadding().padding(horizontal = Spacing.xs),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             TabItem(tr("Salon"), AurumIcons.sparkle, model.tab == Tab.salon, Modifier.weight(1f)) { model.tab = Tab.salon }
-            TabItem(tr("Create"), AurumIcons.plus, model.tab == Tab.create, Modifier.weight(1f)) { model.tab = Tab.create }
+            NewPhotoButton(Modifier.padding(vertical = 6.dp)) { model.startCreating() }
             TabItem(tr("Vault"), AurumIcons.layers, model.tab == Tab.vault, Modifier.weight(1f)) { model.tab = Tab.vault }
         }
+    }
+    ShellPage(model.openPrint, onBack = { model.openPrint = null }) { print ->
+        val drafts by model.container.drafts.drafts.collectAsState()
+        PrintScreen(model, print, canEdit = drafts.any { it.id == print.record.documentID })
+    }
+    ShellPage(model.openMonth, onBack = model::closeMonth) { month ->
+        val prints by model.container.prints.prints.collectAsState()
+        val sheet = remember(prints, month) { MonthlySheet.of(prints.map { it.record }, month, ZoneId.systemDefault()) }
+        if (sheet != null) MonthlySheetScreen(sheet, prints, onClose = model::closeMonth)
+    }
+}
+
+/** A page laid over the tabs while [content] is set. It keeps its last content while it leaves. */
+@Composable
+private fun <T : Any> ShellPage(content: T?, onBack: () -> Unit, page: @Composable (T) -> Unit) {
+    val reduce = LocalReduceMotion.current
+    var last by remember { mutableStateOf(content) }
+    if (content != null) last = content
+    BackHandler(enabled = content != null, onBack = onBack)
+    AnimatedVisibility(
+        content != null,
+        enter = if (reduce) fadeIn(tween(200)) else fadeIn(tween(420, easing = Curves.glide)),
+        exit = fadeOut(tween(if (reduce) 200 else 320)),
+    ) { last?.let { page(it) } }
+}
+
+/** The way into every edit: one tap from anywhere to the photo picker. */
+@Composable
+private fun NewPhotoButton(modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val p = LocalPalette.current
+    val hint = tr("Pick a photo to edit")
+    Row(
+        modifier
+            .heightIn(min = 48.dp)
+            .pressClickable(onClickLabel = hint, scale = 0.96f, onClick = onClick)
+            .clip(RoundedCornerShape(24.dp))
+            .background(p.accent)
+            .padding(start = 16.dp, end = 20.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Icon(AurumIcons.plus, contentDescription = null, tint = p.onAccent, modifier = Modifier.size(20.dp))
+        Text(tr("New photo"), style = AurumType.headline, color = p.onAccent, maxLines = 1)
     }
 }
 
