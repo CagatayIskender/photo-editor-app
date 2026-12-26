@@ -32,7 +32,7 @@ import kotlin.math.sqrt
  * export at full resolution, limited only by the memory this device gives us.
  */
 class PhotoExporter(
-    private val context: Context,
+    val context: Context,
     private val renderer: PixelRenderer,
     private val painter: OverlayPainter,
     private val watermarkText: String,

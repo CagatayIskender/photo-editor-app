@@ -1,7 +1,6 @@
 package com.aurum.app.ui.studio
 
 import android.Manifest
-import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.BackHandler
@@ -43,7 +42,6 @@ import androidx.core.content.ContextCompat
 import com.aurum.app.l10n.tr
 import com.aurum.app.l10n.trDynamic
 import com.aurum.app.ui.common.AurumIcons
-import com.aurum.app.ui.common.DrawnCheckmark
 import com.aurum.app.ui.common.GoldButton
 import com.aurum.app.ui.common.GoldProgressRing
 import com.aurum.app.ui.common.IconAction
@@ -96,7 +94,8 @@ fun ExportFlow(export: ExportSession, onDismiss: () -> Unit) {
     BackHandler {
         when {
             export.paywall != null -> export.paywall = null
-            export.state != ExportSession.State.Working -> onDismiss()
+            export.isBusy -> (export.state as? ExportSession.State.Saved)?.roll?.stop()
+            else -> onDismiss()
         }
     }
 
@@ -106,13 +105,28 @@ fun ExportFlow(export: ExportSession, onDismiss: () -> Unit) {
             container,
             onClose = { export.paywall = null },
             onMember = export::joined,
-            subject = PaywallSubject(
-                picture = export.picture,
-                headline = if (reason == ExportSession.Paywall.look && alternative != null) tr("Keep %@ on this photo.", alternative.replaced.name)
-                else tr("Keep this photo exactly as you made it."),
-                freeWay = alternative?.let { PaywallFreeWay(export.alternativePicture, it.look.name) { save(it.document) } },
-            ),
+            subject = when (reason) {
+                ExportSession.Paywall.roll -> {
+                    val saved = state as? ExportSession.State.Saved
+                    val look = saved?.roll?.document?.lookApplications?.lastOrNull()?.let { container.catalog.look(it.lookID) }
+                    PaywallSubject(
+                        picture = remember(saved) { saved?.print?.thumbnail?.asImageBitmap() },
+                        headline = if (look != null) tr("The whole roll in %@.", look.name) else tr("The whole roll at once."),
+                    )
+                }
+                else -> PaywallSubject(
+                    picture = export.picture,
+                    headline = if (reason == ExportSession.Paywall.look && alternative != null) tr("Keep %@ on this photo.", alternative.replaced.name)
+                    else tr("Keep this photo exactly as you made it."),
+                    freeWay = alternative?.let { PaywallFreeWay(export.alternativePicture, it.look.name) { save(it.document) } },
+                )
+            },
         )
+        return
+    }
+
+    if (state is ExportSession.State.Saved) {
+        SavedScreen(export, state, onDismiss)
         return
     }
 
@@ -171,27 +185,7 @@ fun ExportFlow(export: ExportSession, onDismiss: () -> Unit) {
                     GoldProgressRing(null, size = 28.dp)
                     Text(tr("Finishing your photo…"), style = AurumType.body, color = p.textSecondary, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
                 }
-                is ExportSession.State.Saved -> {
-                    val picture = remember(state) { state.print.thumbnail.asImageBitmap() }
-                    FreshPrint(picture, Modifier.fillMaxWidth().height(190.dp))
-                    Row(
-                        Modifier.align(Alignment.CenterHorizontally),
-                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
-                    ) {
-                        DrawnCheckmark(24.dp)
-                        Text(tr("Saved to Photos"), style = AurumType.headline, color = p.textPrimary, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-                    }
-                    val shareTitle = tr("Share")
-                    OutlineButton(shareTitle, onClick = {
-                        val send = Intent(Intent.ACTION_SEND).apply {
-                            type = "image/jpeg"
-                            putExtra(Intent.EXTRA_STREAM, state.print.uri)
-                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                        }
-                        context.startActivity(Intent.createChooser(send, shareTitle))
-                    }, modifier = Modifier.fillMaxWidth(), icon = AurumIcons.share)
-                    GoldButton(tr("Done"), onClick = onDismiss)
-                }
+                is ExportSession.State.Saved -> Unit // its own screen, above
                 ExportSession.State.Failed -> {
                     Text(tr("The export didn't finish. Please try again."), style = AurumType.body, color = p.textSecondary)
                     GoldButton(tr("Try again"), onClick = export::tryAgain)
