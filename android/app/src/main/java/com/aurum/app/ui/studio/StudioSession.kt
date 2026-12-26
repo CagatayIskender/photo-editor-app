@@ -19,7 +19,14 @@ import com.aurum.app.imaging.EditRendering
 import com.aurum.app.imaging.ImageLoader
 import com.aurum.app.imaging.OverlayPainter
 import com.aurum.app.imaging.PhotoExporter
+import com.aurum.app.imaging.PhotoTouching
 import com.aurum.app.ondevice.FaceCache
+import com.aurum.app.ondevice.PixelImage
+import com.aurum.core.AutoFix
+import com.aurum.core.AutoSuggestion
+import com.aurum.core.AutoSuggestions
+import com.aurum.core.BrushMask
+import com.aurum.core.CropFrame
 import com.aurum.core.CropSpec
 import com.aurum.core.EditDocument
 import com.aurum.core.EditHistory
@@ -28,11 +35,17 @@ import com.aurum.core.ExportGate
 import com.aurum.core.LookApplication
 import com.aurum.core.LookPicks
 import com.aurum.core.LookRecipe
+import com.aurum.core.NormalizedPoint
 import com.aurum.core.Overlay
+import com.aurum.core.PhotoTouch
 import com.aurum.core.Preset
 import com.aurum.core.PrintRecord
+import com.aurum.core.SceneAnalysis
+import com.aurum.core.photoTouches
+import com.aurum.core.withTouch
 import com.aurum.core.render.PixelRenderer
 import com.aurum.core.wholeSeconds
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -48,7 +61,9 @@ import kotlinx.coroutines.withContext
 import java.time.Instant
 import java.util.UUID
 
-enum class StudioTool(val titleKey: String) { looks("Looks"), adjust("Adjust"), retouch("Retouch"), crop("Crop"), text("Text"), stickers("Stickers") }
+enum class StudioTool(val titleKey: String) {
+    fixes("Fixes"), looks("Looks"), adjust("Adjust"), retouch("Retouch"), crop("Crop"), text("Text"), stickers("Stickers")
+}
 
 /**
  * One photo open in the Studio: the document and its undo history, the
@@ -107,7 +122,10 @@ class StudioSession(
     /** Look id -> the photo in that look, small, for the Looks strip. */
     val thumbnails = mutableStateMapOf<String, ImageBitmap>()
 
+    /** The photo as it was opened, and with the touches made to it (see [PhotoTouching]). */
     private var base: Bitmap? = null
+    private var touched: Pair<List<PhotoTouch>, Bitmap>? = null
+    private val touching = PhotoTouching(context.applicationContext, sourceUri)
     /** The document as opened; closing without changes saves no draft. */
     private var baseline: EditDocument = initial
     /** What to render. A live request comes from a finger still moving, so speed matters more than pixels. */
@@ -141,7 +159,7 @@ class StudioSession(
 
     /** Back to the six frames from the Looks panel. */
     fun showLookSheet() {
-        val photo = base ?: return
+        val photo = touched?.second ?: base ?: return
         if (lookSheet == null || lookSheetCrop != document.crop) dealLookSheet(photo)
         isChoosingLook = true
     }
@@ -169,7 +187,8 @@ class StudioSession(
     // ---------------------------------------------------------------- loading
 
     /** Opens the photo: on the six frames when [chooseLook], in the look picked beforehand, or as it was left. */
-    fun load(chooseLook: Boolean, queuedLookID: String?) {
+    fun load(chooseLook: Boolean, queuedLookID: String?, tool: StudioTool = StudioTool.looks) {
+        this.tool = tool
         val queued = queuedLookID?.let(catalog::look)
         isChoosingLook = chooseLook && queued == null
         scope.launch {
@@ -183,7 +202,8 @@ class StudioSession(
             ungraded = bitmap.asImageBitmap()
             if (queued != null) commit(document.applyLook(queued.id))
             if (isChoosingLook) dealLookSheet(bitmap).join() else startRendering()
-            renderThumbnails(bitmap)
+            renderThumbnails(bitmap).join()
+            analyse()
         }
     }
 
@@ -207,10 +227,31 @@ class StudioSession(
             var small: Bitmap? = null
             // What [graded] was made from; null while it is only a draft.
             var shown: List<EditOperation>? = null
+            // The photo under a touch that is being changed, small and without that touch.
+            var beneath: Pair<List<PhotoTouch>, PixelImage>? = null
             // Each picture is finished and shown before the newest request is taken up, so the
             // photo follows a finger that never pauses instead of waiting for it to stop.
             renderRequests.filterNotNull().collect { (doc, isLive) ->
-                val source = base ?: return@collect
+                val photo = base ?: return@collect
+                val touches = doc.photoTouches
+                if (touches != touched?.first.orEmpty()) {
+                    if (isLive && touches.isNotEmpty()) {
+                        val before = touched?.first.orEmpty()
+                        val under = touches.zip(before).takeWhile { (now, then) -> now == then }.map { it.first }
+                        val ground = beneath?.takeIf { it.first == under }?.second
+                            ?: PixelImage.of(touching.picture(under, DRAFT_SIZE)).also { beneath = under to it }
+                        val picture = grade(doc, touching.draft(ground, touches.drop(under.size)))
+                        show(picture, withContext(Dispatchers.Default) { EditRendering.crop(picture, doc.crop) }, doc)
+                        shown = null
+                        return@collect
+                    }
+                    touched = touch(photo, touches) ?: return@collect
+                    full = null
+                    small = null
+                    shown = null
+                    beneath = null
+                }
+                val source = touched?.second ?: photo
                 val cached = full?.takeIf { it.first == doc.operations }?.second
                 // The crop tool frames the graded photo itself, so a moving frame needs no pictures.
                 if (isLive && shown == doc.operations) return@collect
@@ -222,18 +263,105 @@ class StudioSession(
                     }
                     else -> grade(doc, source).also { full = doc.operations to it }
                 }
-                val cropped = withContext(Dispatchers.Default) { EditRendering.crop(picture, doc.crop).asImageBitmap() }
+                val cropped = withContext(Dispatchers.Default) { EditRendering.crop(picture, doc.crop) }
                 val plainPicture = plain?.takeIf { it.first == doc.crop }
-                    ?: (doc.crop to withContext(Dispatchers.Default) { EditRendering.crop(source, doc.crop).asImageBitmap() }).also { plain = it }
-                detail = null
+                    ?: (doc.crop to withContext(Dispatchers.Default) { EditRendering.crop(photo, doc.crop).asImageBitmap() }).also { plain = it }
                 shown = doc.operations.takeIf { full?.second === picture }
-                graded = picture.asImageBitmap()
-                preview = cropped
-                previewRatio = doc.crop.outputSize(doc.source.pixelSize).aspectRatio.toFloat()
                 original = plainPicture.second
-                isLoading = false
+                show(picture, cropped, doc)
             }
         }
+    }
+
+    private fun show(picture: Bitmap, cropped: Bitmap, doc: EditDocument) {
+        detail = null
+        graded = picture.asImageBitmap()
+        preview = cropped.asImageBitmap()
+        previewRatio = doc.crop.outputSize(doc.source.pixelSize).aspectRatio.toFloat()
+        isLoading = false
+        touchesShown = doc.photoTouches
+    }
+
+    // ---------------------------------------------------------------- the photo itself
+
+    /** The touches in the picture on the canvas; behind the document's while they are being made. */
+    var touchesShown by mutableStateOf(initial.photoTouches)
+        private set
+    /** True while a touch is being made. */
+    var isTouching by mutableStateOf(false)
+        private set
+    /** True when the last touch could not be made and was taken off again. */
+    var didTouchFail by mutableStateOf(false)
+        private set
+    /** What was found in the photo; null until it has been looked at. */
+    var analysis by mutableStateOf<SceneAnalysis?>(null)
+        private set
+    var hasPerson by mutableStateOf(false)
+        private set
+    /** The photo in miniature with each suggestion made. */
+    val fixPictures = mutableStateMapOf<AutoSuggestion.Kind, ImageBitmap>()
+    private var analysisJob: Job? = null
+
+    /** Retouch is out with its eraser in hand, so a finger on the photo brushes instead of moving it. */
+    val isErasing: Boolean get() = tool == StudioTool.retouch && isEraserOut
+    var isEraserOut by mutableStateOf(false)
+    /** The eraser's size, 0...1. */
+    var eraserSize by mutableStateOf(0.35)
+
+    private suspend fun touch(photo: Bitmap, touches: List<PhotoTouch>): Pair<List<PhotoTouch>, Bitmap>? {
+        if (touches.isEmpty()) return touches to photo
+        isTouching = true
+        try {
+            return touches to touching.picture(touches, PREVIEW_SIZE)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            // Also when memory runs out: the photo stays as it was before this touch.
+            didTouchFail = true
+            commit(document.copy(touches = touched?.first?.ifEmpty { null }))
+            return null
+        } finally {
+            isTouching = false
+        }
+    }
+
+    /** Looks at the photo once, for the suggestions. */
+    fun analyse() {
+        if (analysisJob != null) return
+        analysisJob = scope.launch {
+            val found = runCatching { touching.analysis() }.getOrElse { if (it is CancellationException) throw it else SceneAnalysis() }
+            hasPerson = runCatching { touching.hasPerson() }.getOrDefault(false)
+            analysis = found
+            val kinds = AutoSuggestions.rank(found).map { it.kind } + listOfNotNull(
+                AutoSuggestion.Kind.brightenFaces.takeIf { found.faces.isNotEmpty() },
+                AutoSuggestion.Kind.blurBackground.takeIf { hasPerson },
+            )
+            for (kind in kinds.distinct()) {
+                val picture = runCatching { touching.miniature(kind, document, renderer, FIX_SIZE) }.getOrNull() ?: continue
+                fixPictures[kind] = picture.asImageBitmap()
+            }
+        }
+    }
+
+    /** Something in particular was found, and nothing has been done about it yet. */
+    val hasNotableFix: Boolean
+        get() = analysis?.let { found ->
+            AutoSuggestions.rank(found).any { it.score >= 0.55 && it.kind != AutoSuggestion.Kind.blurBackground && !AutoFix.isOn(it.kind, document, found) }
+        } ?: false
+
+    /** Makes a suggestion, or takes it off again. */
+    fun turn(kind: AutoSuggestion.Kind, on: Boolean) {
+        didTouchFail = false
+        commit(AutoFix.turn(kind, on, document, analysis ?: return))
+    }
+
+    /** Fills what was brushed over from its surroundings. [points] are normalised to the cropped photo, [radius] to its width. */
+    fun erase(points: List<NormalizedPoint>, radius: Double) {
+        didTouchFail = false
+        val crop = document.crop
+        val size = document.source.pixelSize
+        val stroke = BrushMask.Stroke.of(points.map { CropFrame.sourcePoint(it, crop, size) }, CropFrame.sourceLength(radius, crop, size))
+        commit(document.withTouch(PhotoTouch(PhotoTouch.Kind.remove, mask = BrushMask(strokes = listOf(stroke)))))
     }
 
     /** Told by the canvas when the photo is close enough for the preview's pixels to show. */
@@ -259,7 +387,8 @@ class StudioSession(
                     if (limit <= PREVIEW_SIZE) return@collectLatest
                     val large = photo ?: withContext(Dispatchers.IO) { ImageLoader.decode(context, sourceUri, limit) }?.also { photo = it }
                         ?: return@collectLatest
-                    val picture = grade(request.document, large)
+                    val touches = request.document.photoTouches
+                    val picture = grade(request.document, if (touches.isEmpty()) large else touching.touching(large, touches))
                     withContext(Dispatchers.Default) { EditRendering.crop(picture, request.document.crop).asImageBitmap() }
                 } catch (e: OutOfMemoryError) {
                     // The preview stays up; only the extra sharpness is missing.
@@ -270,7 +399,7 @@ class StudioSession(
             }
     }
 
-    private fun renderThumbnails(bitmap: Bitmap) {
+    private fun renderThumbnails(bitmap: Bitmap): Job =
         scope.launch(Dispatchers.Default) {
             val side = THUMB_SIZE
             val shortest = minOf(bitmap.width, bitmap.height)
@@ -283,7 +412,6 @@ class StudioSession(
                 withContext(Dispatchers.Main) { thumbnails[look.id] = bmp.asImageBitmap() }
             }
         }
-    }
 
     // ---------------------------------------------------------------- editing
 
@@ -371,7 +499,12 @@ class StudioSession(
 
     /** [document] as it would be saved, small: overlays included, with the mark for a free save. */
     suspend fun picture(document: EditDocument, marked: Boolean): Bitmap? {
-        val source = base ?: return null
+        val photo = base ?: return null
+        val touches = document.photoTouches
+        val source = when (touches) {
+            touched?.first.orEmpty() -> touched?.second ?: photo
+            else -> touching.picture(touches, PREVIEW_SIZE)
+        }
         return withContext(Dispatchers.Default) {
             val faces = if (EditRendering.needsFaces(document)) FaceCache.faces(sourceUri.toString(), source) else emptyList()
             val scale = PICTURE_SIZE.toFloat() / maxOf(source.width, source.height)
@@ -427,5 +560,6 @@ class StudioSession(
         private const val DETAIL_REST_MILLIS = 250L
         const val THUMB_SIZE = 112
         private const val PICTURE_SIZE = 900
+        private const val FIX_SIZE = 240
     }
 }

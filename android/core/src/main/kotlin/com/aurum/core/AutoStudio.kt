@@ -288,6 +288,8 @@ data class SceneAnalysis(
     val luminance: Double = 0.5,
     /** Average red minus blue, about -1...1; positive is warm. */
     val warmth: Double = 0.0,
+    /** Spread of the photo's luminance, 0...0.5. Low is flat light. */
+    val contrast: Double = 0.22,
     /** Share of the frame covered by people, 0...1. */
     val personCoverage: Double = 0.0,
     /** The horizon's tilt in degrees, counter-clockwise positive, null when none was found. */

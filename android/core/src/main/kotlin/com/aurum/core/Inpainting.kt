@@ -1,7 +1,10 @@
 package com.aurum.core
 
+import kotlin.math.PI
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.sin
+import kotlin.math.sqrt
 import kotlin.math.roundToInt
 
 /**
@@ -125,10 +128,144 @@ object Inpainter {
         }
 
         val smooth = pushPull(image.pixels, known, image.width, image.height, 4)
+        val grain = if (useTexture) grain(image, known, smooth) else null
         for (i in 0 until n) if (known[i] == 0f) {
-            for (k in 0 until 4) result.pixels[i * 4 + k] = min(max(smooth[i * 4 + k], 0f), 1f)
+            for (k in 0 until 4) result.pixels[i * 4 + k] = min(max(smooth[i * 4 + k] + (grain?.get(i * 4 + k) ?: 0f), 0f), 1f)
         }
         return result
+    }
+
+    // MARK: Grain
+
+    /**
+     * What the smooth fill lacks: the fine texture of the ground around it.
+     * Each overlapping tile of the hole borrows the detail (the difference
+     * from a local average) of a known tile that is as bright, as plain and
+     * as grainy as the hole's surroundings. Detail averages zero, so tiles
+     * from different places join without seams.
+     */
+    internal fun grain(image: RGBAImageBuffer, known: FloatArray, smooth: FloatArray): FloatArray? {
+        val w = image.width
+        val h = image.height
+        val box = holeBounds(known, w, h) ?: return null
+        val tile = (min(w, h) / 10).coerceIn(12, 64) / 2 * 2
+        val radius = max(2, tile / 6)
+        val mean = localMean(image.pixels, known, w, h, radius)
+        val detail = FloatArray(w * h * 4)
+        val energy = FloatArray(w * h)
+        val light = FloatArray(w * h)
+        for (i in 0 until w * h) {
+            if (known[i] == 0f) continue
+            for (k in 0 until 3) {
+                val d = image.pixels[i * 4 + k] - mean[i * 4 + k]
+                detail[i * 4 + k] = d
+                energy[i] += d * d
+                light[i] += mean[i * 4 + k] / 3
+            }
+        }
+        val holes = Sums(FloatArray(w * h) { 1 - known[it] }, w, h)
+        val energies = Sums(energy, w, h)
+        val lights = Sums(light, w, h)
+        val squares = Sums(FloatArray(w * h) { light[it] * light[it] }, w, h)
+
+        class Source(val x: Int, val y: Int, val light: Float, val spread: Float, val roughness: Float, var used: Int = 0)
+        val area = (tile * tile).toFloat()
+        val sources = ArrayList<Source>()
+        val step = max(1, tile / 3)
+        for (y in 0..h - tile step step) for (x in 0..w - tile step step) {
+            if (holes.of(x, y, tile, tile) > 0) continue
+            val l = lights.of(x, y, tile, tile) / area
+            sources.add(Source(x, y, l, max(0f, squares.of(x, y, tile, tile) / area - l * l), sqrt(energies.of(x, y, tile, tile) / area)))
+        }
+        if (sources.isEmpty()) return null
+
+        val out = FloatArray(w * h * 4)
+        val weight = FloatArray(w * h)
+        val window = FloatArray(tile) { sin(PI.toFloat() * (it + 0.5f) / tile) }
+        val half = tile / 2
+        val startX = max(0, box.minX - half)
+        val startY = max(0, box.minY - half)
+        var ty = startY
+        while (ty <= box.maxY) {
+            var tx = startX
+            while (tx <= box.maxX) {
+                val y0 = min(ty, h - tile)
+                val x0 = min(tx, w - tile)
+                if (holes.of(x0, y0, tile, tile) > 0) {
+                    var wanted = 0f
+                    for (y in y0 until y0 + tile step 2) for (x in x0 until x0 + tile step 2) {
+                        val i = (y * w + x) * 4
+                        wanted += (smooth[i] + smooth[i + 1] + smooth[i + 2]) / 3
+                    }
+                    wanted /= (half * half).toFloat()
+                    // The nearest known ground says how rough this tile should be.
+                    val near = sources.minBy { (it.x - x0) * (it.x - x0) + (it.y - y0) * (it.y - y0) + 40f * tile * tile * (it.light - wanted) * (it.light - wanted) }
+                    val from = sources.minBy {
+                        val dl = it.light - wanted
+                        val dr = it.roughness - near.roughness
+                        val dx = (it.x - x0).toFloat() / w
+                        val dy = (it.y - y0).toFloat() / h
+                        dl * dl + 4 * it.spread + 4 * dr * dr + 0.004f * (dx * dx + dy * dy) + 0.0004f * it.used
+                    }
+                    // The same tile over and over would show as a weave.
+                    from.used++
+                    for (y in 0 until tile) for (x in 0 until tile) {
+                        val i = (y0 + y) * w + x0 + x
+                        val s = (from.y + y) * w + from.x + x
+                        val m = window[x] * window[y]
+                        for (k in 0 until 3) out[i * 4 + k] += detail[s * 4 + k] * m
+                        weight[i] += m * m
+                    }
+                }
+                tx += half
+            }
+            ty += half
+        }
+        // Unrelated grain adds up by its squares, so this keeps it as strong as it was.
+        for (i in 0 until w * h) if (weight[i] > 0f) {
+            val s = 1 / sqrt(weight[i])
+            for (k in 0 until 3) out[i * 4 + k] *= s
+        }
+        return out
+    }
+
+    /** Sums over any rectangle of [values], in constant time. */
+    private class Sums(values: FloatArray, private val w: Int, h: Int) {
+        private val table = DoubleArray((w + 1) * (h + 1))
+        init {
+            for (y in 0 until h) {
+                var row = 0.0
+                for (x in 0 until w) {
+                    row += values[y * w + x]
+                    table[(y + 1) * (w + 1) + x + 1] = table[y * (w + 1) + x + 1] + row
+                }
+            }
+        }
+        fun of(x: Int, y: Int, width: Int, height: Int): Float {
+            val a = y * (w + 1) + x
+            val b = (y + height) * (w + 1) + x
+            // Rounded, so that a rectangle of zeros is exactly zero.
+            val sum = table[b + width] - table[b] - table[a + width] + table[a]
+            return if (sum < 1e-6) 0f else sum.toFloat()
+        }
+    }
+
+    /** The average of the known pixels within [radius] of each pixel. */
+    private fun localMean(pixels: FloatArray, known: FloatArray, w: Int, h: Int, radius: Int): FloatArray {
+        val counts = Sums(known, w, h)
+        val out = FloatArray(w * h * 4)
+        for (k in 0 until 3) {
+            val sums = Sums(FloatArray(w * h) { pixels[it * 4 + k] * known[it] }, w, h)
+            for (y in 0 until h) for (x in 0 until w) {
+                val x0 = max(0, x - radius)
+                val y0 = max(0, y - radius)
+                val cw = min(w, x + radius + 1) - x0
+                val ch = min(h, y + radius + 1) - y0
+                val count = counts.of(x0, y0, cw, ch)
+                if (count > 0) out[(y * w + x) * 4 + k] = sums.of(x0, y0, cw, ch) / count
+            }
+        }
+        return out
     }
 
     // MARK: Push-pull

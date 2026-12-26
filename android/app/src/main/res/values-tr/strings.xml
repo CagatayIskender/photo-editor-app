@@ -97,7 +97,9 @@
     <string name="s_bright_eyes">Parlak gözler</string>
     <string name="s_brighten_faces">Yüzleri aydınlat</string>
     <string name="s_brightness">Parlaklık</string>
+    <string name="s_bring_back">Geri getir</string>
     <string name="s_brush">Fırça</string>
+    <string name="s_brush_over_what_should_go_it_disappears_when_you">Gitmesini istediğin şeyin üstünü boya. Parmağını kaldırınca kaybolur.</string>
     <string name="s_brush_over_what_shouldn_t_be_there">Orada olmaması gerekenin üzerini fırçala</string>
     <string name="s_brush_over_what_you_d_like_removed">Kaldırmak istediğin şeyin üzerini fırçala.</string>
     <string name="s_brush_size">Fırça boyutu</string>
@@ -199,6 +201,7 @@
     <string name="s_enhance_retouch_remove">İyileştir, rötuşla, kaldır</string>
     <string name="s_envelope">Zarf</string>
     <string name="s_erase">Sil</string>
+    <string name="s_eraser_size">Silgi boyutu</string>
     <string name="s_estimated_depth">Tahmini derinlik</string>
     <string name="s_every_look_effect_and_sticker">Her görünüm, efekt ve çıkartma</string>
     <string name="s_everything_catches_the_light">Her şey ışığı yakalar.</string>
@@ -218,6 +221,8 @@
     <string name="s_film_leader">Film Geri Sayımı</string>
     <string name="s_fin">Son</string>
     <string name="s_finding_depth">Derinlik bulunuyor…</string>
+    <string name="s_fine_tune_it_in_adjust">İnce ayarı Ayarla aracında.</string>
+    <string name="s_fine_tune_it_in_crop">İnce ayarı Kırp aracında.</string>
     <string name="s_finished_prints_are_already_in_photos">Biten baskılar Fotoğraflar\'da.</string>
     <string name="s_finishing_this_frame">Bu kare bitiyor…</string>
     <string name="s_finishing_your_collage">Kolajın tamamlanıyor…</string>
@@ -229,6 +234,7 @@
     <string name="s_fit_to_screen">Ekrana sığdır</string>
     <string name="s_five_frames_one_reveal">Beş kare, tek sürpriz.</string>
     <string name="s_fix_red_eye">Kırmızı gözü düzelt</string>
+    <string name="s_fixes">Öneri</string>
     <string name="s_flash">Flaş</string>
     <string name="s_flash_auto">Flaş otomatik</string>
     <string name="s_flash_off">Flaş kapalı</string>
@@ -543,7 +549,7 @@
     <string name="s_stop">Durdur</string>
     <string name="s_stop_recording">Kaydı durdur</string>
     <string name="s_straighten">Düzelt</string>
-    <string name="s_straighten_883786">%s° düzelt</string>
+    <string name="s_straighten_883786">Ufku %s° düzelt</string>
     <string name="s_strength">Güç</string>
     <string name="s_structure">Yapı</string>
     <string name="s_suggested_for_this_photo">Bu fotoğraf için öneriler</string>
@@ -562,6 +568,7 @@
     <string name="s_tap_for_photo_hold_for_video">Fotoğraf için dokun · video için basılı tut</string>
     <string name="s_tap_text_on_the_photo_to_edit_it_drag_pinch_and">Düzenlemek için fotoğraftaki yazıya dokun. Yerleştirmek için sürükle, sıkıştır ve döndür.</string>
     <string name="s_tap_to_enlarge_keep_the_one_you_like">Dokun, büyüsün. Beğendiğini tut.</string>
+    <string name="s_tap_to_make_a_fix_tap_again_to_undo_it_it_all_ha">Dokununca uygulanır, yeniden dokununca geri alınır. Hepsi telefonunda olur.</string>
     <string name="s_tap_to_take_a_photo_touch_and_hold_to_record_a_v">Fotoğraf çekmek için dokun. Video kaydetmek için basılı tut.</string>
     <string name="s_tape_memories">Kaset Anıları</string>
     <string name="s_tape_start">Kaset Başı</string>
@@ -597,6 +604,7 @@
     <string name="s_this_image_couldn_t_be_opened">Bu görsel açılamadı.</string>
     <string name="s_this_part_of_the_atelier_is_still_being_made_for">Atölyenin bu bölümü Android için hâlâ hazırlanıyor. Fotoğraf düzenleme şimdiden hazır.</string>
     <string name="s_this_photo_couldn_t_be_opened">Bu fotoğraf açılamadı.</string>
+    <string name="s_this_photo_needs_little_tap_to_make_a_fix_tap_ag">Bu fotoğrafın pek bir şeye ihtiyacı yok. Dokununca uygulanır, yeniden dokununca geri alınır.</string>
     <string name="s_this_template_is_for_members_so_it_can_t_be_expo">Bu şablon üyelere özel; bu yüzden üyelik olmadan dışa aktarılamaz.</string>
     <string name="s_this_video_couldn_t_be_played">Bu video oynatılamadı.</string>
     <string name="s_this_video_couldn_t_be_previewed">Bu videonun önizlemesi gösterilemedi.</string>

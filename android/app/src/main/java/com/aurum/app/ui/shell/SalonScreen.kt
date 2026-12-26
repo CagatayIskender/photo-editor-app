@@ -172,7 +172,7 @@ private fun CreateGrid(model: AppViewModel) {
         CreateEntry("Collage", "Photos, composed", AurumIcons.photo, model::openCollage),
         CreateEntry("Carousel", "One photo, many panels", AurumIcons.panels, model::openCarousel),
         CreateEntry("3D Motion", "Depth for a still", AurumIcons.layers, model::openDepthMotion),
-        CreateEntry("Auto Studio", "Enhance, retouch, remove", AurumIcons.sparkle, model::openAutoStudio),
+        CreateEntry("Auto Studio", "Enhance, retouch, remove", AurumIcons.sparkle, model::startFixing),
     )
     Column(Modifier.padding(horizontal = Spacing.m), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
         SectionTitle(tr("Create"))

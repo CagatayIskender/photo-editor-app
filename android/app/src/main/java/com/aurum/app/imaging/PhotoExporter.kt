@@ -11,6 +11,7 @@ import android.provider.MediaStore
 import com.aurum.core.EditDocument
 import com.aurum.core.ExportDecision
 import com.aurum.core.PixelSize
+import com.aurum.core.photoTouches
 import com.aurum.core.render.PixelRenderer
 import com.aurum.app.data.PrintStore
 import kotlinx.coroutines.Dispatchers
@@ -64,9 +65,12 @@ class PhotoExporter(
         try {
             val photo = ImageLoader.decode(context, source, limit) ?: throw ExportFailed("decode failed")
             held = photo
-            var image = EditRendering.render(renderer, document, photo)
+            val touches = document.photoTouches
+            val touched = if (touches.isEmpty()) photo else PhotoTouching(context, source).touching(photo, touches).also { photo.recycle() }
+            held = touched
+            var image = EditRendering.render(renderer, document, touched)
             held = image
-            if (image !== photo) photo.recycle()
+            if (image !== touched) touched.recycle()
             decision.maxPixelSize?.let { image = EditRendering.fitting(image, it) }
             held = image
 

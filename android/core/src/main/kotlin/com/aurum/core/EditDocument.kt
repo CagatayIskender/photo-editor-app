@@ -160,6 +160,8 @@ data class EditDocument(
     val source: SourceAsset,
     /** Applied in order, first to last. */
     val operations: List<EditOperation> = emptyList(),
+    /** Changes to the photo itself, made before the operations; see [photoTouches]. Null when there are none. */
+    val touches: List<PhotoTouch>? = null,
     val crop: CropSpec = CropSpec.identity,
     /** Drawn above the photo, first to last. */
     val overlays: List<Overlay> = emptyList(),
@@ -270,7 +272,7 @@ data class EditDocument(
                 is OperationKind.Adjust -> k.adjust.isNeutral
                 is OperationKind.Retouch -> k.retouch.isNeutral
             }
-        } && crop.isIdentity && overlays.isEmpty()
+        } && crop.isIdentity && overlays.isEmpty() && touches.isNullOrEmpty()
 
     // MARK: Serialisation
 
