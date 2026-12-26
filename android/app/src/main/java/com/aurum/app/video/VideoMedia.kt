@@ -143,21 +143,23 @@ object MediaProbe {
 }
 
 /**
- * Makes sure a video draft can read its photos and clips again later. The
+ * Makes sure a draft can read its photos and clips again later. The
  * picker's permission is kept where the system allows it; otherwise the file
  * is copied into the app's storage.
  */
 object MediaKeeper {
-    private const val DIRECTORY = "VideoMedia"
+    const val VIDEO = "VideoMedia"
+    /** Copies for photo edits, apart from the videos' since each kind of draft clears its own. */
+    const val PHOTOS = "PhotoMedia"
 
-    /** The address to remember for [uri]. Call off the main thread. */
-    fun keep(context: Context, uri: Uri): Uri {
+    /** The address to remember for [uri]; a copy goes into [directory]. Call off the main thread. */
+    fun keep(context: Context, uri: Uri, directory: String = VIDEO): Uri {
         if (uri.scheme != ContentResolver.SCHEME_CONTENT) return uri
         val kept = runCatching { context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }.isSuccess
         if (kept) return uri
         val type = context.contentResolver.getType(uri)
         val extension = MimeTypeMap.getSingleton().getExtensionFromMimeType(type) ?: "bin"
-        val file = File(File(context.filesDir, DIRECTORY).apply { mkdirs() }, "${UUID.randomUUID()}.$extension")
+        val file = File(File(context.filesDir, directory).apply { mkdirs() }, "${UUID.randomUUID()}.$extension")
         return try {
             context.contentResolver.openInputStream(uri)?.use { input -> file.outputStream().use { input.copyTo(it) } } ?: return uri
             Uri.fromFile(file)
@@ -172,9 +174,9 @@ object MediaKeeper {
         context.contentResolver.openAssetFileDescriptor(Uri.parse(identifier), "r")?.use { true } ?: false
     }.getOrDefault(false)
 
-    /** Deletes copies no draft needs. Fresh ones are left alone: their edit may not be written yet. */
-    fun removeUnused(context: Context, inUse: Set<String>, now: Long = System.currentTimeMillis()) {
-        File(context.filesDir, DIRECTORY).listFiles().orEmpty()
+    /** Deletes copies in [directory] no draft needs. Fresh ones are left alone: their edit may not be written yet. */
+    fun removeUnused(context: Context, inUse: Set<String>, directory: String = VIDEO, now: Long = System.currentTimeMillis()) {
+        File(context.filesDir, directory).listFiles().orEmpty()
             .filter { Uri.fromFile(it).toString() !in inUse && now - it.lastModified() > 24 * 60 * 60 * 1000L }
             .forEach { it.delete() }
     }

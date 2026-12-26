@@ -464,14 +464,13 @@ public final class AppModel: ObservableObject {
 
     public func closeMonth() { openMonth = nil }
 
-    /// Drafts saved by earlier versions have a picture made for a small tile.
-    /// This renders it again, once, when it is about to be shown large. It
+    /// Makes a draft's picture again, once, when it is about to be shown large
+    /// and the one it has is behind the edit, because the app was closed in the
+    /// middle of it, or was made for a small tile by an earlier version. It
     /// stays as it is when the photo can no longer be read.
     func sharpenDraft(id: UUID) async {
         guard !sharpened.contains(id),
-              let draft = drafts.first(where: { $0.id == id }), let url = draft.thumbnailURL,
-              let old = StoredPictures.read(url, maxPixelSize: Int(StudioViewModel.draftPixelSize)),
-              max(old.width, old.height) <= StudioViewModel.oldDraftPixelSize,
+              let draft = drafts.first(where: { $0.id == id }), draft.isPictureBehind || isSmallPicture(draft.thumbnailURL),
               let document = try? await deps.drafts.load(id: id),
               let source = try? await deps.photos.image(for: document.source.localIdentifier, maxPixelSize: StudioViewModel.draftPixelSize),
               let photo = try? await deps.touching(document).apply(document.photoTouches, to: source),
@@ -481,6 +480,12 @@ public final class AppModel: ObservableObject {
               let jpeg = StudioViewModel.jpegThumbnail(of: picture) else { return }
         try? await deps.drafts.save(document, thumbnailJPEG: jpeg, modifiedAt: draft.modifiedAt)
         sharpened.insert(id)
+        await refreshVault()
+    }
+
+    private func isSmallPicture(_ url: URL?) -> Bool {
+        guard let url, let old = StoredPictures.read(url, maxPixelSize: Int(StudioViewModel.draftPixelSize)) else { return false }
+        return max(old.width, old.height) <= StudioViewModel.oldDraftPixelSize
     }
 
     public func deleteDraft(id: UUID) async {

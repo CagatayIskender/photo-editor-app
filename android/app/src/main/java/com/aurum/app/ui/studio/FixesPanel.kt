@@ -1,6 +1,5 @@
 package com.aurum.app.ui.studio
 
-import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -248,9 +247,7 @@ private fun Backdrops(session: StudioSession, touch: PhotoTouch) {
     fun put(name: String, photo: String? = null) = session.commit(session.document.withTouch(PhotoTouch(PhotoTouch.Kind.background, background = name, photo = photo)))
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri: Uri? ->
         if (uri == null) return@rememberLauncherForActivityResult
-        // Kept readable, so the edit can be opened again later. Not every picker grants it.
-        runCatching { session.appContext.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
-        put(PhotoTouch.PHOTO, uri.toString())
+        session.putBehind(uri)
     }
     Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = Spacing.m), horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
         for (choice in Backdrop.entries) Swatch(tr(choice.titleKey), choice.swatch, null, touch.background == choice.name) { put(choice.name) }

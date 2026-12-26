@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.net.Uri
+import android.os.SystemClock
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -14,7 +15,6 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import com.aurum.app.AppContainer
-import com.aurum.app.data.DraftStore
 import com.aurum.app.imaging.EditRendering
 import com.aurum.app.imaging.ImageLoader
 import com.aurum.app.imaging.OverlayPainter
@@ -22,6 +22,7 @@ import com.aurum.app.imaging.PhotoExporter
 import com.aurum.app.imaging.PhotoTouching
 import com.aurum.app.ondevice.FaceCache
 import com.aurum.app.ondevice.PixelImage
+import com.aurum.app.video.MediaKeeper
 import com.aurum.core.AutoFix
 import com.aurum.core.AutoSuggestion
 import com.aurum.core.AutoSuggestions
@@ -77,6 +78,8 @@ class StudioSession(
     val container: AppContainer,
     val sourceUri: Uri,
     initial: EditDocument,
+    /** False when a draft is opened again. */
+    private val isNew: Boolean,
     private val scope: CoroutineScope,
 ) {
     private val history = EditHistory(initial)
@@ -126,8 +129,8 @@ class StudioSession(
     private var base: Bitmap? = null
     private var touched: Pair<List<PhotoTouch>, Bitmap>? = null
     private val touching = PhotoTouching(context.applicationContext, sourceUri)
-    /** The document as opened; closing without changes saves no draft. */
-    private var baseline: EditDocument = initial
+    /** The document as opened; without changes no draft is saved. */
+    private val baseline: EditDocument = initial
     /** What to render. A live request comes from a finger still moving, so speed matters more than pixels. */
     private data class RenderRequest(val document: EditDocument, val isLive: Boolean)
     private val renderRequests = MutableStateFlow<RenderRequest?>(null)
@@ -268,12 +271,14 @@ class StudioSession(
                 shown = doc.operations.takeIf { full?.second === picture }
                 original = plainPicture.second
                 show(picture, cropped, doc)
+                previewed = doc.takeIf { shown != null }
             }
         }
     }
 
     private fun show(picture: Bitmap, cropped: Bitmap, doc: EditDocument) {
         detail = null
+        previewed = null
         graded = picture.asImageBitmap()
         preview = cropped.asImageBitmap()
         previewRatio = doc.crop.outputSize(doc.source.pixelSize).aspectRatio.toFloat()
@@ -354,6 +359,15 @@ class StudioSession(
         commit(AutoFix.turn(kind, on, document, analysis ?: return))
     }
 
+    /** Puts a photo of the person's own behind whoever is in this one. */
+    fun putBehind(photo: Uri) {
+        scope.launch {
+            // Kept readable, so the edit can be opened after the app was closed.
+            val kept = withContext(Dispatchers.IO) { MediaKeeper.keep(appContext, photo, MediaKeeper.PHOTOS) }
+            commit(document.withTouch(PhotoTouch(PhotoTouch.Kind.background, background = PhotoTouch.PHOTO, photo = kept.toString())))
+        }
+    }
+
     /** Fills what was brushed over from its surroundings. [points] are normalised to the cropped photo, [radius] to its width. */
     fun erase(points: List<NormalizedPoint>, radius: Double) {
         didTouchFail = false
@@ -415,8 +429,10 @@ class StudioSession(
     // ---------------------------------------------------------------- editing
 
     private fun publish(doc: EditDocument) {
+        if (doc != document) changedAt = Instant.now().wholeSeconds
         document = doc
         historyVersion++
+        if (history.isInTransaction) keepAtRest() else keep()
         renderRequests.value = request(doc)
     }
 
@@ -530,26 +546,77 @@ class StudioSession(
             assetID = print.uri.toString(), width = print.width, height = print.height,
         )
         printed = document to record.createdAt
+        keep()
         container.prints.record(record, print.thumbnail)
     }
 
-    /** Saves a draft if anything was changed or saved to the library; called when the Studio closes. */
-    suspend fun close() {
+    // ---------------------------------------------------------------- draft
+
+    /** When the edit last changed. Undo brings back an older document, but is itself a change. */
+    private var changedAt: Instant = initial.modifiedAt
+    /** The Vault holds this edit. */
+    private var hasDraft = !isNew
+    private var restJob: Job? = null
+    private var movedAt = 0L
+    private var isClosed = false
+    /** What [preview] shows in full, null while it is a draft, and the one whose picture the draft has. */
+    private var previewed: EditDocument? = null
+    private var pictured: EditDocument? = null
+
+    /**
+     * Hands the edit to the Vault as it is now, which writes it in the
+     * background. Called for every change, so nothing is lost when the app is
+     * closed or crashes. A photo that was only opened leaves no draft, nor does
+     * one whose changes were all undone. [withPicture] also pictures the draft.
+     */
+    fun keep(withPicture: Boolean = false) {
+        restJob?.cancel()
+        if (loadFailed || isClosed) return
+        val document = document
+        val finished = printed
+        val isAsOpened = document == baseline
+        if (isNew && (document.isPristine || (isAsOpened && finished == null))) {
+            if (hasDraft) container.drafts.discard(document.id)
+            hasDraft = false
+            pictured = null
+            return
+        }
+        val modifiedAt = when {
+            // Unchanged since the last save to the library: that is when it was last modified, not now.
+            finished?.first == document -> finished.second
+            isAsOpened -> baseline.modifiedAt
+            else -> changedAt
+        }
+        container.drafts.save(document.copy(modifiedAt = modifiedAt))
+        hasDraft = true
+        if (!withPicture || pictured == document) return
+        val picture = preview?.asAndroidBitmap() ?: return
+        val isCurrent = previewed == request(document).document
+        container.drafts.setPicture(document.id, picture, isCurrent)
+        if (isCurrent) pictured = document
+    }
+
+    /** Also keeps a change still in progress, such as words being typed, once it pauses. One job waits however often it moves. */
+    private fun keepAtRest() {
+        movedAt = SystemClock.uptimeMillis()
+        if (restJob?.isActive == true) return
+        restJob = scope.launch {
+            while (true) {
+                val left = movedAt + DRAFT_REST_MILLIS - SystemClock.uptimeMillis()
+                if (left <= 0) break
+                delay(left)
+            }
+            keep()
+        }
+    }
+
+    /** Called when the Studio closes. */
+    fun close() {
         renderJob?.cancel()
         lookSheet?.stop()
-        val finished = printed
-        if ((document == baseline && finished == null) || loadFailed) return
-        // Unchanged since the last save to the library: that is when it was last modified, not now.
-        val modifiedAt = finished?.takeIf { it.first == document }?.second ?: Instant.now().wholeSeconds
-        val doc = document.copy(modifiedAt = modifiedAt)
-        if (!doc.isPristine) {
-            val thumb = preview?.let { img ->
-                withContext(Dispatchers.Default) {
-                    EditRendering.fitting(img.asAndroidBitmap().copy(Bitmap.Config.ARGB_8888, false), DraftStore.THUMBNAIL_SIZE)
-                }
-            }
-            container.drafts.save(doc, thumb)
-        }
+        keep(withPicture = true)
+        isClosed = true
+        container.drafts.relist()
     }
 
     companion object {
@@ -557,6 +624,7 @@ class StudioSession(
         /** The long side while a control is moving: about a third of the preview's work. */
         const val DRAFT_SIZE = 720
         private const val DETAIL_REST_MILLIS = 250L
+        private const val DRAFT_REST_MILLIS = 600L
         const val THUMB_SIZE = 112
         private const val PICTURE_SIZE = 900
         private const val FIX_SIZE = 240
