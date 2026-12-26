@@ -119,5 +119,21 @@
   "They are all in the AURUM album.": {
     "en": "They are all in the AURUM album.",
     "tr": "Hepsi AURUM albümünde."
+  },
+  "Manage or cancel in Google Play": {
+    "en": "Manage or cancel in Google Play",
+    "tr": "Google Play'de yönet veya iptal et"
+  },
+  "Open Google Play with the button above and cancel there. Membership stays open until the end of the paid period.": {
+    "en": "Open Google Play with the button above and cancel there. Membership stays open until the end of the paid period.",
+    "tr": "Yukarıdaki düğmeyle Google Play'i aç, oradan iptal et. Üyelik, ödediğin sürenin sonuna kadar açık kalır."
+  },
+  "Sign in to Google Play with the account you bought it with, then tap “Restore purchases”.": {
+    "en": "Sign in to Google Play with the account you bought it with, then tap “Restore purchases”.",
+    "tr": "Google Play'e satın aldığın hesapla gir, sonra “Satın almayı geri yükle”ye dokun."
+  },
+  "Your free trial ends on %@. Membership starts then unless you cancel.": {
+    "en": "Your free trial ends on %@. Membership starts then unless you cancel.",
+    "tr": "Ücretsiz denemen %@ tarihinde bitiyor. İptal etmezsen üyelik o gün başlar."
   }
 }
