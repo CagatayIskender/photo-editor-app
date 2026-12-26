@@ -1,15 +1,13 @@
 package com.aurum.app.ui.shell
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.runtime.collectAsState
-import com.aurum.app.ui.common.Curves
-import com.aurum.app.ui.common.pressClickable
-import com.aurum.app.ui.theme.LocalReduceMotion
-import com.aurum.core.MonthlySheet
-import java.time.ZoneId
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -23,33 +21,30 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.Crossfade
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.graphics.graphicsLayer
-import com.aurum.app.ui.common.aurumRiseIn
-import com.aurum.app.ui.common.aurumRiseOut
-import com.aurum.app.ui.common.motion
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalAccessibilityManager
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -58,10 +53,18 @@ import com.aurum.app.l10n.tr
 import com.aurum.app.ui.AppViewModel
 import com.aurum.app.ui.Tab
 import com.aurum.app.ui.common.AurumIcons
+import com.aurum.app.ui.common.Curves
 import com.aurum.app.ui.common.TextAction
+import com.aurum.app.ui.common.aurumRiseIn
+import com.aurum.app.ui.common.aurumRiseOut
+import com.aurum.app.ui.common.motion
+import com.aurum.app.ui.common.pressClickable
 import com.aurum.app.ui.theme.AurumType
 import com.aurum.app.ui.theme.LocalPalette
+import com.aurum.app.ui.theme.LocalReduceMotion
 import com.aurum.app.ui.theme.Spacing
+import com.aurum.core.MonthlySheet
+import java.time.ZoneId
 import kotlinx.coroutines.delay
 
 /** Salon and Vault around the button that starts a new photo. */
@@ -84,9 +87,13 @@ fun ShellScreen(model: AppViewModel) {
             Modifier.fillMaxWidth().background(p.background).navigationBarsPadding().padding(horizontal = Spacing.xs),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            TabItem(tr("Salon"), AurumIcons.salon, model.tab == Tab.salon, Modifier.weight(1f)) { model.tab = Tab.salon }
-            NewPhotoButton(Modifier.padding(vertical = 6.dp)) { model.startCreating() }
-            TabItem(tr("Vault"), AurumIcons.vault, model.tab == Tab.vault, Modifier.weight(1f)) { model.tab = Tab.vault }
+            // With large text the tabs keep their whole names and the button takes what is left, on two lines if it must.
+            val large = LocalDensity.current.fontScale > 1.3f
+            val side = if (large) Modifier.widthIn(min = 56.dp) else Modifier.weight(1f)
+            val middle = if (large) Modifier.weight(1f).wrapContentWidth() else Modifier
+            TabItem(tr("Salon"), AurumIcons.salon, model.tab == Tab.salon, side) { model.tab = Tab.salon }
+            NewPhotoButton(middle.padding(horizontal = if (large) 4.dp else 0.dp, vertical = 6.dp)) { model.startCreating() }
+            TabItem(tr("Vault"), AurumIcons.vault, model.tab == Tab.vault, side) { model.tab = Tab.vault }
         }
     }
     ShellPage(model.openPrint, onBack = { model.openPrint = null }) { print ->
@@ -190,12 +197,12 @@ private fun NewPhotoButton(modifier: Modifier = Modifier, onClick: () -> Unit) {
             .pressClickable(onClickLabel = hint, scale = 0.96f, onClick = onClick)
             .clip(RoundedCornerShape(24.dp))
             .background(p.accent)
-            .padding(start = 16.dp, end = 20.dp),
+            .padding(start = 16.dp, end = 20.dp, top = 4.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Icon(AurumIcons.plus, contentDescription = null, tint = p.onAccent, modifier = Modifier.size(20.dp))
-        Text(tr("New photo"), style = AurumType.headline, color = p.onAccent, maxLines = 1)
+        Text(tr("New photo"), style = AurumType.headline, color = p.onAccent, maxLines = 2)
     }
 }
 
@@ -214,6 +221,6 @@ private fun TabItem(title: String, icon: androidx.compose.ui.graphics.vector.Ima
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(22.dp).graphicsLayer { scaleX = lift; scaleY = lift })
-        Text(title, style = AurumType.caption, color = color)
+        Text(title, style = AurumType.caption, color = color, maxLines = 1, softWrap = false)
     }
 }

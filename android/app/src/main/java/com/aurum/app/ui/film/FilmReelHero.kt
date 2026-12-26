@@ -53,6 +53,7 @@ import com.aurum.app.ui.common.Curves
 import com.aurum.app.ui.common.GoldButton
 import com.aurum.app.ui.common.IconAction
 import com.aurum.app.ui.common.aurumRisingText
+import com.aurum.app.ui.common.captionShade
 import com.aurum.app.ui.theme.AurumType
 import com.aurum.app.ui.theme.LocalPalette
 import com.aurum.app.ui.theme.LocalReduceMotion
@@ -109,9 +110,9 @@ fun FilmReelHero(looks: List<LookRecipe>, gallery: SampleGallery, modifier: Modi
         }
         Box(
             Modifier.matchParentSize().background(
+                // Dark enough under the frame number and the pause button for a white sky behind them.
                 Brush.verticalGradient(
-                    0f to p.background.copy(alpha = 0.35f), 0.25f to Color.Transparent,
-                    0.4f to Color.Transparent, 0.7f to p.background.copy(alpha = 0.6f), 1f to p.background.copy(alpha = 0.92f),
+                    0f to p.background.copy(alpha = 0.74f), 0.1f to p.background.copy(alpha = 0.62f), 0.3f to Color.Transparent,
                 ),
             ),
         )
@@ -125,8 +126,8 @@ fun FilmReelHero(looks: List<LookRecipe>, gallery: SampleGallery, modifier: Modi
                 Modifier.align(Alignment.TopEnd),
             )
         }
-        Column(Modifier.align(Alignment.BottomStart).padding(Spacing.l), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-            Text(tr("SHOT ON FILM"), style = AurumType.label, color = p.accent)
+        Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().captionShade(p.background).padding(Spacing.l), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+            Text(tr("SHOT ON FILM"), style = AurumType.label, color = p.textPrimary)
             AnimatedContent(
                 look,
                 transitionSpec = { fadeIn(tween(1)) togetherWith fadeOut(tween(150)) },

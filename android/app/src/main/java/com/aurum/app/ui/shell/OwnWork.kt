@@ -9,9 +9,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -27,10 +27,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -43,6 +42,7 @@ import com.aurum.app.ui.VaultSection
 import com.aurum.app.ui.common.Curves
 import com.aurum.app.ui.common.GoldButton
 import com.aurum.app.ui.common.TextAction
+import com.aurum.app.ui.common.captionShade
 import com.aurum.app.ui.common.pressClickable
 import com.aurum.app.ui.theme.AurumType
 import com.aurum.app.ui.theme.LocalPalette
@@ -94,13 +94,15 @@ fun ContinueHero(model: AppViewModel, work: UnfinishedWork, modifier: Modifier =
     // Drafts saved by earlier versions are too small for this size.
     LaunchedEffect(work.id) { if (work.kind == WorkKind.photo) model.container.drafts.sharpen(work.id) }
     Box(
-        modifier.fillMaxWidth().height(360.dp).clip(RoundedCornerShape(18.dp))
+        modifier.fillMaxWidth().heightIn(min = 360.dp).clip(RoundedCornerShape(18.dp))
             .pressClickable(onClickLabel = tr("Continue"), scale = 0.985f) { model.open(work) },
     ) {
-        StoredPicture(work.thumbnail, 720, null, Modifier.fillMaxSize().settling(), version = work.pictureMadeAt)
-        Box(Modifier.matchParentSize().background(Brush.verticalGradient(0.35f to Color.Transparent, 0.72f to p.background.copy(alpha = 0.66f), 1f to p.background.copy(alpha = 0.95f))))
-        Row(Modifier.align(Alignment.BottomStart).padding(20.dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        StoredPicture(work.thumbnail, 720, null, Modifier.matchParentSize().settling(), version = work.pictureMadeAt)
+        WordsAndAction(
+            Modifier.align(Alignment.BottomStart).fillMaxWidth().captionShade(p.background).padding(20.dp), Alignment.Bottom,
+            action = { GoldButton(tr("Continue"), onClick = { model.open(work) }, compact = true) },
+        ) { words ->
+            Column(words, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 val left = when (work.kind) {
                     WorkKind.photo -> tr("The frame you left")
                     WorkKind.video -> tr("The video you left")
@@ -109,7 +111,6 @@ fun ContinueHero(model: AppViewModel, work: UnfinishedWork, modifier: Modifier =
                 Text(left, style = AurumType.body, color = p.textPrimary)
                 Text(title, style = AurumType.display, color = p.textPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() })
             }
-            GoldButton(tr("Continue"), onClick = { model.open(work) }, compact = true)
         }
         work.duration?.let { DurationMark(it, Modifier.align(Alignment.TopStart).padding(Spacing.s)) }
     }
@@ -127,12 +128,30 @@ fun LatestPrint(model: AppViewModel, print: PrintSummary, modifier: Modifier = M
             print.thumbnail, 720, tr("Print, %@", title),
             Modifier.fillMaxWidth().aspectRatio(shape).pressClickable(scale = 0.99f) { model.openPrint = print },
         )
-        Row(Modifier.padding(start = 8.dp, end = 4.dp, top = 14.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
-            Column(Modifier.weight(1f)) {
+        WordsAndAction(
+            Modifier.fillMaxWidth().padding(start = 8.dp, end = 4.dp, top = 14.dp, bottom = 8.dp), Alignment.CenterVertically,
+            action = { if (look != null) GoldButton(tr("Use it again"), onClick = { model.startCreating(look.id) }, compact = true) },
+        ) { words ->
+            Column(words) {
                 Text(tr("Your latest print"), style = AurumType.caption, color = onPaperQuiet)
                 Text(title, style = AurumType.title, color = p.onAccent, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() })
             }
-            if (look != null) GoldButton(tr("Use it again"), onClick = { model.startCreating(look.id) }, compact = true)
+        }
+    }
+}
+
+/** Words with their button beside them, or below them once large text would squeeze them. */
+@Composable
+private fun WordsAndAction(modifier: Modifier, alignment: Alignment.Vertical, action: @Composable () -> Unit, words: @Composable (Modifier) -> Unit) {
+    if (LocalDensity.current.fontScale > 1.3f) {
+        Column(modifier, verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+            words(Modifier)
+            action()
+        }
+    } else {
+        Row(modifier, verticalAlignment = alignment, horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+            words(Modifier.weight(1f))
+            action()
         }
     }
 }
@@ -160,8 +179,8 @@ fun AlsoWaiting(model: AppViewModel, work: List<UnfinishedWork>) = Column(vertic
 @Composable
 private fun ShelfHeader(title: String, onVault: () -> Unit) {
     val p = LocalPalette.current
-    Row(Modifier.fillMaxWidth().padding(start = Spacing.m, end = 6.dp).height(44.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(title, style = AurumType.title, color = p.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).semantics { heading() })
+    Row(Modifier.fillMaxWidth().padding(start = Spacing.m, end = 6.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(title, style = AurumType.title, color = p.textPrimary, modifier = Modifier.weight(1f).semantics { heading() })
         TextAction(tr("Vault"), onClick = onVault)
     }
 }
