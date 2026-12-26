@@ -16,6 +16,7 @@ import com.android.billingclient.api.QueryPurchasesParams
 import com.android.billingclient.api.acknowledgePurchase
 import com.android.billingclient.api.queryProductDetails
 import com.android.billingclient.api.queryPurchasesAsync
+import com.aurum.app.data.Prefs
 import com.aurum.core.BrandConfig
 import com.aurum.core.Entitlement
 import kotlinx.coroutines.CompletableDeferred
@@ -23,6 +24,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import java.time.Duration
+import java.time.Instant
 import java.time.Period
 import java.util.Currency
 
@@ -31,9 +34,12 @@ import java.util.Currency
  * Brand/brand.json (the same ids as the App Store products). Entitlement is
  * derived from the active, acknowledged subscriptions on this account.
  */
-class PlayBillingMembershipStore(context: Context, private val brand: BrandConfig) : MembershipStore {
+class PlayBillingMembershipStore(context: Context, private val brand: BrandConfig, private val prefs: Prefs) : MembershipStore {
     private val _entitlement = MutableStateFlow(Entitlement.free)
     override val entitlement: StateFlow<Entitlement> = _entitlement
+
+    private val _trial = MutableStateFlow<TrialState>(TrialState.Unknown)
+    override val trial: StateFlow<TrialState> = _trial
 
     private var pendingFlow: CompletableDeferred<Pair<BillingResult, List<Purchase>?>>? = null
     private val connectLock = Mutex()
@@ -76,6 +82,7 @@ class PlayBillingMembershipStore(context: Context, private val brand: BrandConfi
     /** Acknowledges new purchases and updates the entitlement. Returns true if membership is active. */
     private suspend fun handle(purchases: List<Purchase>): Boolean {
         var active = false
+        var trial: TrialState = TrialState.None
         for (purchase in purchases) {
             if (purchase.products.none { it in productIds }) continue
             if (purchase.purchaseState != Purchase.PurchaseState.PURCHASED) continue
@@ -85,7 +92,11 @@ class PlayBillingMembershipStore(context: Context, private val brand: BrandConfi
                 )
             }
             active = true
+            val days = purchase.products.maxOf { prefs.trialDays(it) }
+            val endsAt = Instant.ofEpochMilli(purchase.purchaseTime).plus(Duration.ofDays(days.toLong()))
+            if (days > 0 && Instant.now().isBefore(endsAt)) trial = TrialState.Active(endsAt, renews = purchase.isAutoRenewing)
         }
+        _trial.value = trial
         _entitlement.value = if (active) Entitlement.member else Entitlement.free
         return active
     }
@@ -146,6 +157,7 @@ class PlayBillingMembershipStore(context: Context, private val brand: BrandConfi
                     .build(),
             ),
         ).build()
+        val trialDays = plan(product)?.trialDays ?: 0
         val deferred = CompletableDeferred<Pair<BillingResult, List<Purchase>?>>()
         pendingFlow = deferred
         val launch = client.launchBillingFlow(activity, flowParams)
@@ -158,14 +170,16 @@ class PlayBillingMembershipStore(context: Context, private val brand: BrandConfi
         return when (result.responseCode) {
             BillingClient.BillingResponseCode.OK -> {
                 val list = purchases.orEmpty()
+                // Kept before the purchase is handled, and for one that is approved later.
+                prefs.setTrialDays(plan.productId, trialDays)
                 when {
-                    handle(list) -> PurchaseOutcome.Purchased
+                    handle(list) -> PurchaseOutcome.Purchased(startedTrial = trialDays > 0)
                     list.any { it.purchaseState == Purchase.PurchaseState.PENDING } -> PurchaseOutcome.Pending
                     else -> PurchaseOutcome.Failed
                 }
             }
             BillingClient.BillingResponseCode.USER_CANCELED -> PurchaseOutcome.Cancelled
-            BillingClient.BillingResponseCode.ITEM_ALREADY_OWNED -> { refresh(); PurchaseOutcome.Purchased }
+            BillingClient.BillingResponseCode.ITEM_ALREADY_OWNED -> { refresh(); PurchaseOutcome.Purchased(startedTrial = false) }
             else -> PurchaseOutcome.Failed
         }
     }

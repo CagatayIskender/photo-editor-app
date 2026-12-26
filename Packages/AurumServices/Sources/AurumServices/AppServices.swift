@@ -66,7 +66,7 @@ public struct RemoteConfigValues: Codable, Equatable, Sendable {
 
     public static let defaults = RemoteConfigValues(
         paywallHeadline: "The whole atelier, unlocked.",
-        paywallBenefits: ["Every look, effect and sticker", "Full-resolution export, no watermark", "New collections every week"],
+        paywallBenefits: ["Every look, effect and sticker", "Photos without the 2048 px limit or the mark", "One look for a whole roll at once"],
         highlightedPlan: "yearly",
         salonHeroCollection: "seasons"
     )

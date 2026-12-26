@@ -10,6 +10,7 @@ import android.os.Environment
 import android.provider.MediaStore
 import com.aurum.core.EditDocument
 import com.aurum.core.ExportDecision
+import com.aurum.core.PixelSize
 import com.aurum.core.render.PixelRenderer
 import com.aurum.app.data.PrintStore
 import kotlinx.coroutines.Dispatchers
@@ -105,14 +106,21 @@ class PhotoExporter(
             val fraction = min(r.width, r.height).coerceIn(0.05, 1.0)
             limit = min(longest, ceil(maxPixelSize / fraction).toInt())
         }
+        return min(limit, memoryLongEdge(width, height)).coerceAtLeast(256)
+    }
+
+    /** The longest side this device has the memory to finish. */
+    private fun memoryLongEdge(width: Int, height: Int): Int {
         // About 24 bytes per pixel at peak: source bitmap, pixel array, graded bitmap,
         // cropped copy and two float planes for blurs.
         val budget = Runtime.getRuntime().maxMemory() * 0.6
         val maxPixels = budget / 24.0
         val aspect = width.toDouble() / height
-        val maxLongest = if (aspect >= 1) sqrt(maxPixels * aspect) else sqrt(maxPixels / aspect)
-        return min(limit, maxLongest.toInt()).coerceAtLeast(256)
+        return (if (aspect >= 1) sqrt(maxPixels * aspect) else sqrt(maxPixels / aspect)).toInt()
     }
+
+    /** Whether a member's save keeps every pixel, so the export sheet only says so when it is true. */
+    fun keepsFullSize(size: PixelSize): Boolean = max(size.width, size.height) <= memoryLongEdge(size.width, size.height)
 
     private fun fileName(suffix: String = ""): String =
         "AURUM_" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss")) + suffix + ".jpg"

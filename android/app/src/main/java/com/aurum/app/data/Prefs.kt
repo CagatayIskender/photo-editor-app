@@ -52,7 +52,27 @@ class Prefs(context: Context) {
         get() = sp.getBoolean(KEY_DEBUG_MEMBER, false)
         set(value) = sp.edit().putBoolean(KEY_DEBUG_MEMBER, value).apply()
 
+    /** Only used by the debug membership store. */
+    var debugTrialEndsAt: Instant?
+        get() = sp.getLong(KEY_DEBUG_TRIAL, 0).takeIf { it > 0 }?.let(Instant::ofEpochSecond)
+        set(value) = sp.edit().putLong(KEY_DEBUG_TRIAL, value?.epochSecond ?: 0).apply()
+
+    /**
+     * Trial length of the offer last taken for a product. Google Play tells
+     * the app when a membership was bought but not that it began with a trial.
+     */
+    fun trialDays(productId: String): Int = sp.getInt(KEY_TRIAL_DAYS + productId, 0)
+    fun setTrialDays(productId: String, days: Int) = sp.edit().putInt(KEY_TRIAL_DAYS + productId, days).apply()
+
+    /** True once the system has asked about notifications; Android does not ask again after a refusal. */
+    var hasAskedForNotifications: Boolean
+        get() = sp.getBoolean(KEY_ASKED_NOTIFICATIONS, false)
+        set(value) = sp.edit().putBoolean(KEY_ASKED_NOTIFICATIONS, value).apply()
+
     private companion object {
+        const val KEY_DEBUG_TRIAL = "aurum.debug.trialEndsAt"
+        const val KEY_TRIAL_DAYS = "aurum.trialDays."
+        const val KEY_ASKED_NOTIFICATIONS = "aurum.askedNotifications"
         const val KEY_ONBOARDED = "aurum.onboarded"
         const val KEY_VIBES = "aurum.vibes"
         const val KEY_FAVOURITES = "aurum.favouriteLooks"

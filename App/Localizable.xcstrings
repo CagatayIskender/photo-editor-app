@@ -501,16 +501,6 @@
         }
       }
     },
-    "New collections every week" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Her hafta yeni koleksiyonlar"
-          }
-        }
-      }
-    },
     "Yearly" : {
       "localizations" : {
         "tr" : {
@@ -5367,6 +5357,236 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Adsız düzenleme"
+          }
+        }
+      }
+    },
+    "Photos without the 2048 px limit or the mark" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2048 piksel sınırı ve filigran olmadan fotoğraf"
+          }
+        }
+      }
+    },
+    "One look for a whole roll at once" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bütün ruloya tek seferde aynı görünüm"
+          }
+        }
+      }
+    },
+    "All %lld looks, without the 2048 px limit or the mark." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld görünümün tamamı. 2048 piksel sınırı yok, filigran yok."
+          }
+        }
+      }
+    },
+    "Keep %@ on this photo." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ bu fotoğrafta kalsın."
+          }
+        }
+      }
+    },
+    "Keep this photo exactly as you made it." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu fotoğraf tam yaptığın gibi kalsın."
+          }
+        }
+      }
+    },
+    "Everything opens. Nothing is charged." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Her şey açılır. Ücret alınmaz."
+          }
+        }
+      }
+    },
+    "Day %lld" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld. gün"
+          }
+        }
+      }
+    },
+    "We remind you two days before it ends." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bitmeden iki gün önce haber veririz."
+          }
+        }
+      }
+    },
+    "We remind you two days before it ends, if you allow notifications." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bildirimlere izin verirsen bitmeden iki gün önce haber veririz."
+          }
+        }
+      }
+    },
+    "Notifications are off, so we can't remind you. Two days left to decide." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bildirimler kapalı, bu yüzden haber veremeyiz. Karar için iki günün kalır."
+          }
+        }
+      }
+    },
+    "Turn on notifications" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bildirimleri aç"
+          }
+        }
+      }
+    },
+    "Membership starts and is charged right away. Cancel anytime; it stays open until the end of the paid period." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Üyelik hemen başlar ve ücreti hemen alınır. İstediğin zaman iptal edebilirsin; ödediğin sürenin sonuna kadar açık kalır."
+          }
+        }
+      }
+    },
+    "No free trial" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deneme süresi yok"
+          }
+        }
+      }
+    },
+    "Save with %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ile kaydet"
+          }
+        }
+      }
+    },
+    "The closest free look" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En yakın ücretsiz görünüm"
+          }
+        }
+      }
+    },
+    "Closest free look" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En yakın ücretsiz"
+          }
+        }
+      }
+    },
+    "Save with the closest free look" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En yakın ücretsiz görünümle kaydet"
+          }
+        }
+      }
+    },
+    "%@ is a member look" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ bir üye görünümü"
+          }
+        }
+      }
+    },
+    "Saving for free also leaves out: %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ücretsiz kaydederken bunlar da çıkar: %@"
+          }
+        }
+      }
+    },
+    "Your free trial ends on %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ücretsiz denemen %@ tarihinde bitiyor"
+          }
+        }
+      }
+    },
+    "Membership" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Üyelik"
+          }
+        }
+      }
+    },
+    "Today" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bugün"
+          }
+        }
+      }
+    },
+    "For members" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Üyelere özel"
           }
         }
       }
