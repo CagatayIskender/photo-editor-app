@@ -89,8 +89,6 @@ data class RemoteConfigValues(
     ),
     val highlightedPlan: String = "yearly",
     val salonHeroCollection: String = "seasons",
-    val termsUrl: String = "https://aurum.app/terms",
-    val privacyUrl: String = "https://aurum.app/privacy",
 )
 
 val Context.container: AppContainer get() = (applicationContext as AurumApplication).container

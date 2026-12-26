@@ -15,6 +15,8 @@ public struct AppDependencies {
     public var drafts: DraftStore
     /// Video edits in progress.
     public var videoDrafts: VideoDraftStore
+    /// Collages, carousels and 3D moves in progress.
+    public var atelierDrafts: AtelierDraftStore
     public var presets: PresetStore
     /// What was saved to the library, for the Salon and the Vault.
     public var prints: PrintStore
@@ -32,7 +34,7 @@ public struct AppDependencies {
     /// picked ones it can't read in the library.
     public var files: MediaFiles
 
-    public init(catalog: LookCatalog, brand: Brand, engine: RenderEngine, photos: PhotoLibraryService, drafts: DraftStore, presets: PresetStore, purchases: PurchaseService, analytics: Analytics, remoteConfig: RemoteConfig, preferences: Preferences, content: ContentLibrary = ContentLibrary.load(from: .main), drops: DropsStore? = nil, prints: PrintStore = PrintStore(directory: PrintStore.defaultDirectory()), reminder: TrialReminding = TrialReminder(), videoDrafts: VideoDraftStore = VideoDraftStore(directory: VideoDraftStore.defaultDirectory()), files: MediaFiles = MediaFiles()) {
+    public init(catalog: LookCatalog, brand: Brand, engine: RenderEngine, photos: PhotoLibraryService, drafts: DraftStore, presets: PresetStore, purchases: PurchaseService, analytics: Analytics, remoteConfig: RemoteConfig, preferences: Preferences, content: ContentLibrary = ContentLibrary.load(from: .main), drops: DropsStore? = nil, prints: PrintStore = PrintStore(directory: PrintStore.defaultDirectory()), reminder: TrialReminding = TrialReminder(), videoDrafts: VideoDraftStore = VideoDraftStore(directory: VideoDraftStore.defaultDirectory()), files: MediaFiles = MediaFiles(), atelierDrafts: AtelierDraftStore = AtelierDraftStore(directory: AtelierDraftStore.defaultDirectory())) {
         self.catalog = catalog
         self.brand = brand
         self.engine = engine
@@ -49,6 +51,7 @@ public struct AppDependencies {
         self.content = content
         self.drops = drops ?? DropsStore(bundle: .main)
         self.files = files
+        self.atelierDrafts = atelierDrafts
     }
 
     /// Mock services with generated sample photos, for previews and tests.
@@ -70,7 +73,8 @@ public struct AppDependencies {
             prints: PrintStore(directory: directory.appendingPathComponent("Prints")),
             reminder: SilentTrialReminder(),
             videoDrafts: VideoDraftStore(directory: directory.appendingPathComponent("VideoDrafts")),
-            files: MediaFiles(documents: directory)
+            files: MediaFiles(documents: directory),
+            atelierDrafts: AtelierDraftStore(directory: directory.appendingPathComponent("AtelierDrafts"))
         )
     }
 }
@@ -92,9 +96,9 @@ public enum CreateFlow: Identifiable {
     case templates
     case camera
     case mediaPicker
-    case depthMotion
-    case collage
-    case carousel
+    case depthMotion(DepthMotionViewModel)
+    case collage(CollageViewModel)
+    case carousel(CarouselViewModel)
 
     public var id: String {
         switch self {
@@ -102,9 +106,20 @@ public enum CreateFlow: Identifiable {
         case .templates: return "templates"
         case .camera: return "camera"
         case .mediaPicker: return "mediaPicker"
-        case .depthMotion: return "depthMotion"
-        case .collage: return "collage"
-        case .carousel: return "carousel"
+        case .depthMotion(let model): return "depthMotion-\(model.id.uuidString)"
+        case .collage(let model): return "collage-\(model.id.uuidString)"
+        case .carousel(let model): return "carousel-\(model.id.uuidString)"
+        }
+    }
+
+    /// What keeps the collage, carousel or 3D move on screen.
+    @MainActor
+    var atelier: AtelierKeeper? {
+        switch self {
+        case .depthMotion(let model): return model.keeper
+        case .collage(let model): return model.keeper
+        case .carousel(let model): return model.keeper
+        default: return nil
         }
     }
 }
@@ -140,6 +155,7 @@ public final class AppModel: ObservableObject {
     @Published public var flow: CreateFlow?
     @Published public private(set) var drafts: [DraftSummary] = []
     @Published public private(set) var videoDrafts: [VideoDraftSummary] = []
+    @Published public private(set) var atelierDrafts: [AtelierDraftSummary] = []
     @Published public private(set) var presets: [Preset] = []
     /// Pictures saved to the library, newest first.
     @Published public private(set) var prints: [PrintSummary] = []
@@ -206,8 +222,9 @@ public final class AppModel: ObservableObject {
         let names = files.map(\.lastPathComponent)
         guard !names.isEmpty,
               let inPhotos = try? await deps.drafts.mentioned(names),
-              let inVideos = try? await deps.videoDrafts.mentioned(names) else { return }
-        for capture in deps.files.tidy(files, needed: inPhotos.union(inVideos)) {
+              let inVideos = try? await deps.videoDrafts.mentioned(names),
+              let inAtelier = try? await deps.atelierDrafts.mentioned(names) else { return }
+        for capture in deps.files.tidy(files, needed: inPhotos.union(inVideos).union(inAtelier)) {
             let identifier = MediaFiles.identifier(for: capture)
             if let size = MediaFiles.photoSize(at: capture) {
                 let document = EditDocument(source: SourceAsset(localIdentifier: identifier, pixelSize: size))
@@ -312,7 +329,7 @@ public final class AppModel: ObservableObject {
     public func openNewPhoto(_ data: Data, fileExtension: String, lookID: String?, source: String) async -> Bool {
         guard let file = try? await deps.files.keepCapture(data, fileExtension: fileExtension),
               let size = MediaFiles.photoSize(at: file) else { return false }
-        flow = nil
+        closeFlow()
         let document = EditDocument(source: SourceAsset(localIdentifier: MediaFiles.identifier(for: file), pixelSize: size))
         let model = makeStudio(document: document, isNew: true)
         studio = model
@@ -393,7 +410,7 @@ public final class AppModel: ObservableObject {
     public func coverDismissed() {
         if case .video(let model)? = flow { model.close() }
         studio = nil
-        flow = nil
+        closeFlow()
     }
 
     /// Picks photos and clips, then opens them in the video editor.
@@ -453,25 +470,63 @@ public final class AppModel: ObservableObject {
         flow = .video(VideoEditorViewModel(draft: readable, deps: deps, entitlement: { [weak self] in self?.entitlement ?? .free }))
     }
 
+    /// Closes whatever is open. A collage, carousel or 3D move is kept as it is.
     public func closeFlow() {
+        if let keeper = flow?.atelier {
+            keeper.keep(withPicture: true)
+            Task {
+                await keeper.isWritten()
+                await refreshVault()
+                await keeper.isPictured()
+                await refreshVault()
+            }
+        }
         flow = nil
     }
 
     // MARK: 3D Motion, collage and carousel
 
     public func openDepthMotion() {
-        flow = .depthMotion
+        flow = .depthMotion(listing(DepthMotionViewModel(deps: deps, entitlement: membership)))
         deps.analytics.track(.toolOpened(tool: "depthMotion"))
     }
 
     public func openCollage() {
-        flow = .collage
+        flow = .collage(listing(CollageViewModel(deps: deps, entitlement: membership)))
         deps.analytics.track(.toolOpened(tool: "collage"))
     }
 
     public func openCarousel() {
-        flow = .carousel
+        flow = .carousel(listing(CarouselViewModel(deps: deps, entitlement: membership)))
         deps.analytics.track(.toolOpened(tool: "carousel"))
+    }
+
+    private var membership: () -> Entitlement { { [weak self] in self?.entitlement ?? .free } }
+
+    /// A save may end after its screen was closed; the Vault lists it then too.
+    private func listing(_ model: DepthMotionViewModel) -> DepthMotionViewModel { model.onPrinted = refreshSoon; return model }
+    private func listing(_ model: CollageViewModel) -> CollageViewModel { model.onPrinted = refreshSoon; return model }
+    private func listing(_ model: CarouselViewModel) -> CarouselViewModel { model.onPrinted = refreshSoon; return model }
+    private var refreshSoon: () -> Void { { [weak self] in Task { await self?.refreshVault() } } }
+
+    /// Reopens a collage, carousel or 3D move as it was left. A collage goes on
+    /// without the photos that are gone from the library, and the user is told.
+    func openAtelierDraft(id: UUID) async {
+        let draft = try? await deps.atelierDrafts.load(id: id)
+        var missing: Set<String> = []
+        for identifier in draft?.mediaIdentifiers ?? [] where await !deps.photos.contains(identifier) { missing.insert(identifier) }
+        guard let readable = draft?.without(missing) else {
+            notice = String(localized: "This draft could not be opened.")
+            return
+        }
+        switch readable.work {
+        case .collage(let project):
+            flow = .collage(listing(CollageViewModel(project: project, opened: readable, hasLostPhotos: !missing.isEmpty, deps: deps, entitlement: membership)))
+        case .carousel(let cut):
+            flow = .carousel(listing(CarouselViewModel(deps: deps, entitlement: membership, cut: cut, opened: readable)))
+        case .depthMotion(let scene):
+            flow = .depthMotion(listing(DepthMotionViewModel(deps: deps, entitlement: membership, scene: scene, opened: readable)))
+        }
     }
 
     // MARK: Vault
@@ -480,11 +535,13 @@ public final class AppModel: ObservableObject {
     public func refreshVault() async {
         let allDrafts = await deps.drafts.list()
         let allVideos = await deps.videoDrafts.list()
+        let allAtelier = await deps.atelierDrafts.list()
         let allPresets = await deps.presets.all()
         let allPrints = await deps.prints.list()
         let gone = hidden
         drafts = allDrafts.filter { !gone.contains($0.id) }
         videoDrafts = allVideos.filter { !gone.contains($0.id) }
+        atelierDrafts = allAtelier.filter { !gone.contains($0.id) }
         presets = allPresets.filter { !gone.contains($0.id) }
         prints = allPrints.filter { !gone.contains($0.id) }
     }
@@ -494,7 +551,7 @@ public final class AppModel: ObservableObject {
         let videos = videoDrafts.map { draft in
             UnfinishedWork(draft, title: templateName(draft.templateID) ?? draft.lookID.flatMap { catalog.look(id: $0)?.name })
         }
-        return UnfinishedWork.list(drafts: drafts, videos: videos, prints: prints)
+        return UnfinishedWork.list(drafts: drafts, others: videos + atelierDrafts.map { UnfinishedWork($0) }, prints: prints)
     }
 
     private func templateName(_ id: String?) -> String? {
@@ -504,7 +561,7 @@ public final class AppModel: ObservableObject {
 
     /// Takes up something unfinished exactly where it was left.
     public func open(_ work: UnfinishedWork) {
-        Task { if work.isVideo { await openVideoDraft(id: work.id) } else { await openDraft(id: work.id) } }
+        Task { await openEdit(id: work.id) }
     }
 
     /// Opens the Vault on one of its sections.
@@ -517,8 +574,18 @@ public final class AppModel: ObservableObject {
     public func editPrint(_ print: PrintSummary) {
         openPrint = nil
         guard let id = print.record.documentID else { return }
-        let isVideo = print.record.kind == PrintRecord.video
-        Task { if isVideo { await openVideoDraft(id: id) } else { await openDraft(id: id) } }
+        Task { await openEdit(id: id) }
+    }
+
+    /// Opens whatever was saved under `id`; ids never repeat between the kinds of work.
+    private func openEdit(id: UUID) async {
+        if await deps.atelierDrafts.contains(id: id) {
+            await openAtelierDraft(id: id)
+        } else if await deps.videoDrafts.contains(id: id) {
+            await openVideoDraft(id: id)
+        } else {
+            await openDraft(id: id)
+        }
     }
 
     // MARK: Deleting, with a way back
@@ -551,6 +618,7 @@ public final class AppModel: ObservableObject {
         let gone = hidden
         drafts.removeAll { gone.contains($0.id) }
         videoDrafts.removeAll { gone.contains($0.id) }
+        atelierDrafts.removeAll { gone.contains($0.id) }
         presets.removeAll { gone.contains($0.id) }
         prints.removeAll { gone.contains($0.id) }
     }
@@ -593,6 +661,7 @@ public final class AppModel: ObservableObject {
             case .draft:
                 var isThere = draftIDs.contains(removal.id)
                 if !isThere { isThere = await deps.videoDrafts.contains(id: removal.id) }
+                if !isThere { isThere = await deps.atelierDrafts.contains(id: removal.id) }
                 if isThere { there.append(removal) }
             case .preset: if presetIDs.contains(removal.id) { there.append(removal) }
             case .print: if allPrints.contains(where: { $0.id == removal.id }) { there.append(removal) }
@@ -632,6 +701,7 @@ public final class AppModel: ObservableObject {
     /// middle of it, or was made for a small tile by an earlier version. It
     /// stays as it is when the photo can no longer be read.
     func sharpenDraft(id: UUID) async {
+        if let draft = atelierDrafts.first(where: { $0.id == id }) { return await pictureAgain(draft) }
         guard !sharpened.contains(id),
               let draft = drafts.first(where: { $0.id == id }), draft.isPictureBehind || isSmallPicture(draft.thumbnailURL),
               let document = try? await deps.drafts.load(id: id),
@@ -646,14 +716,26 @@ public final class AppModel: ObservableObject {
         await refreshVault()
     }
 
+    private func pictureAgain(_ summary: AtelierDraftSummary) async {
+        guard summary.isPictureBehind, !sharpened.contains(summary.id),
+              let draft = try? await deps.atelierDrafts.load(id: summary.id),
+              let jpeg = await deps.picture(of: draft) else { return }
+        try? await deps.atelierDrafts.setPicture(jpeg, for: draft)
+        sharpened.insert(summary.id)
+        await refreshVault()
+    }
+
     private func isSmallPicture(_ url: URL?) -> Bool {
         guard let url, let old = StoredPictures.read(url, maxPixelSize: Int(StudioViewModel.draftPixelSize)) else { return false }
         return max(old.width, old.height) <= StudioViewModel.oldDraftPixelSize
     }
 
-    /// Deletes a photo or video draft; ids never repeat between the two.
+    /// Deletes a draft of any kind; ids never repeat between them.
     private func deleteEdit(id: UUID) async {
-        if await deps.videoDrafts.contains(id: id) {
+        if await deps.atelierDrafts.contains(id: id) {
+            if let draft = try? await deps.atelierDrafts.load(id: id) { releaseFiles(draft.mediaIdentifiers) }
+            try? await deps.atelierDrafts.delete(id: id)
+        } else if await deps.videoDrafts.contains(id: id) {
             if let draft = try? await deps.videoDrafts.load(id: id) { releaseFiles(draft.mediaIdentifiers) }
             try? await deps.videoDrafts.delete(id: id)
         } else {

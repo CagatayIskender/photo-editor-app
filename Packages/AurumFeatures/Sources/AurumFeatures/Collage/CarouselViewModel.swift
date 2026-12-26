@@ -25,23 +25,44 @@ public final class CarouselViewModel: ObservableObject {
     public static let countRange = carouselPanelRange
 
     @Published public private(set) var photo: PickedMedia?
-    @Published public private(set) var count = 3
-    @Published public var aspect: AspectPreset = .portrait { didSet { refreshPanels() } }
-    @Published public private(set) var panels: [CGImage] = []
+    /// The photo at screen size; the panels are drawn from it.
+    @Published public private(set) var preview: CGImage?
+    @Published public private(set) var count: Int
+    @Published public private(set) var aspect: AspectPreset
+    /// Where the cut lies on the photo's free side: 0 left or top, 1 right or bottom.
+    @Published public private(set) var position: Double
     @Published public private(set) var phase: Phase = .empty
 
     let deps: AppDependencies
     let currentEntitlement: () -> Entitlement
-    private var proxy: CIImage?
-    private var refreshTask: Task<Void, Never>?
+    /// The draft this is kept as.
+    let id: UUID
+    let keeper: AtelierKeeper
+    /// Called when a save to the library is listed among the prints.
+    var onPrinted: () -> Void = {}
 
     static let previewPixelSize: CGFloat = 1600
     /// Longest side of each exported panel for members.
     static let memberPanelSide: CGFloat = 2160
 
-    public init(deps: AppDependencies, entitlement: @escaping () -> Entitlement) {
+    /// `cut` and `opened` take a carousel up again as it was left.
+    public init(deps: AppDependencies, entitlement: @escaping () -> Entitlement, cut: CarouselCut? = nil, opened: AtelierDraft? = nil) {
         self.deps = deps
         self.currentEntitlement = entitlement
+        photo = cut.map { PickedMedia($0.source) }
+        count = cut.map { Self.clampCount($0.count) } ?? 3
+        aspect = cut?.aspect ?? .portrait
+        position = cut?.position ?? 0.5
+        keeper = AtelierKeeper(deps: deps, opened: opened)
+        id = keeper.id
+        keeper.work = { [weak self] in
+            guard let self, let photo = self.photo else { return nil }
+            return .carousel(CarouselCut(source: photo.source, count: self.count, aspect: self.aspect, position: self.position))
+        }
+        if let photo {
+            phase = .loading
+            Task { await load(photo) }
+        }
     }
 
     public var entitlement: Entitlement { currentEntitlement() }
@@ -57,13 +78,42 @@ public final class CarouselViewModel: ObservableObject {
         let clamped = Self.clampCount(value)
         guard clamped != count else { return }
         count = clamped
-        refreshPanels()
+        changed()
     }
 
-    /// Panels as normalised rects of the photo, for the guide lines.
+    public func setAspect(_ value: AspectPreset) {
+        guard value != aspect else { return }
+        aspect = value
+        changed()
+    }
+
+    /// Slides the cut along the photo's free side. `endSliding` keeps it.
+    public func slide(to value: Double) {
+        position = (0.0...1.0).clamp(value)
+        changed(isMoving: true)
+    }
+
+    public func endSliding() { keeper.keep() }
+
+    private func changed(isMoving: Bool = false) {
+        switch phase {
+        case .saved, .failed: if preview != nil { phase = .ready }
+        default: break
+        }
+        if isMoving { keeper.keepAtRest() } else { keeper.keep() }
+    }
+
+    /// Panels as normalised rects of the photo.
     public var panelRects: [NormalizedRect] {
-        guard let photo else { return [] }
-        return Carousel.panels(for: photo.pixelSize.aspectRatio, count: count, panelAspect: panelAspect)
+        guard let preview else { return [] }
+        return Carousel.panels(for: Double(preview.width) / Double(preview.height), count: count, panelAspect: panelAspect, position: position)
+    }
+
+    public var canExport: Bool {
+        switch phase {
+        case .ready, .saved, .failed: return preview != nil
+        default: return false
+        }
     }
 
     // MARK: Photo
@@ -71,35 +121,22 @@ public final class CarouselViewModel: ObservableObject {
     public func setPhoto(_ picked: [PickedMedia]) async {
         guard let first = AtelierSupport.photosOnly(picked).first else { return }
         photo = first
+        position = 0.5
+        keeper.keep()
+        await load(first)
+    }
+
+    private func load(_ item: PickedMedia) async {
         phase = .loading
-        do {
-            proxy = try await deps.photos.image(for: first.id, maxPixelSize: Self.previewPixelSize)
-            phase = .ready
-            refreshPanels()
-        } catch {
-            phase = .failed(String(localized: "This photo couldn't be opened."))
+        preview = nil
+        var image: CGImage?
+        if let photo = try? await deps.photos.image(for: item.id, maxPixelSize: Self.previewPixelSize) {
+            image = await deps.engine.cgImage(photo)
         }
-    }
-
-    /// Supplies an image directly, for tests and previews.
-    func setProxy(_ image: CIImage, photo: PickedMedia) {
-        self.photo = photo
-        proxy = image
-        phase = .ready
-    }
-
-    func refreshPanels() {
-        guard let proxy else { return }
-        refreshTask?.cancel()
-        let count = self.count, aspect = panelAspect, engine = deps.engine
-        refreshTask = Task {
-            var images: [CGImage] = []
-            for panel in CarouselRenderer.panels(proxy, count: count, panelAspect: aspect) {
-                if Task.isCancelled { return }
-                if let cg = await engine.cgImage(panel) { images.append(cg) }
-            }
-            if !Task.isCancelled { panels = images }
-        }
+        // Another photo may have been picked meanwhile.
+        guard photo?.id == item.id else { return }
+        preview = image
+        phase = image == nil ? .failed(String(localized: "This photo couldn't be opened.")) : .ready
     }
 
     // MARK: Export
@@ -112,13 +149,16 @@ public final class CarouselViewModel: ObservableObject {
         let panelSide = isFree ? CGFloat(ExportGate.freeMaxPixelSize) : Self.memberPanelSide
         let total = count
         phase = .exporting(done: 0, total: total)
+        // What is printed is kept first, so the print is never older than the work.
+        keeper.keep()
+        let panelAspect = self.panelAspect, position = self.position
         deps.analytics.track(.exportStarted(format: "jpeg"))
         let started = Date()
         do {
             // Enough pixels for every panel at full panel size, within reason.
             let needed = min(panelSide * CGFloat(max(total, 1)) * 1.1, 12_000)
             let image = try await deps.photos.image(for: photo.id, maxPixelSize: needed)
-            let cuts = CarouselRenderer.panels(image, count: total, panelAspect: panelAspect)
+            let cuts = CarouselRenderer.panels(image, count: total, panelAspect: panelAspect, position: position)
             var firstPanel: Data?
             for (index, panel) in cuts.enumerated() {
                 var scaled = RenderEngine.proxy(of: panel, maxPixelSize: panelSide)
@@ -130,7 +170,8 @@ public final class CarouselViewModel: ObservableObject {
                 phase = .exporting(done: index + 1, total: total)
             }
             // One print for the whole carousel, shown by its first panel.
-            if let firstPanel { await deps.prints.record(kind: PrintRecord.carousel, picture: firstPanel) }
+            if let firstPanel { await deps.prints.record(kind: PrintRecord.carousel, documentID: keeper.id, createdAt: started, picture: firstPanel) }
+            onPrinted()
             phase = .saved(cuts.count)
             deps.analytics.track(.exportCompleted(format: "jpeg", watermark: isFree, seconds: Date().timeIntervalSince(started)))
         } catch {

@@ -50,6 +50,7 @@ public final class PaywallViewModel: ObservableObject {
     }
 
     public func load() async {
+        state = .loading
         await refreshReminderPermission()
         do {
             plans = try await purchases.plans()
@@ -59,6 +60,9 @@ public final class PaywallViewModel: ObservableObject {
             state = .failed(String(localized: "Couldn't reach the App Store. Check your connection and try again."))
         }
     }
+
+    /// The store gave nothing to buy, so the page offers to ask it again.
+    public var hasNothingToSell: Bool { plans.isEmpty && state != .loading }
 
     public var selectedPlan: MembershipPlan? {
         plans.first { $0.id == selectedPlanID }

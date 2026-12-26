@@ -37,7 +37,8 @@ struct AtelierHeader<Trailing: View>: View {
     var body: some View {
         HStack(spacing: Spacing.xs) {
             IconButton(.close, label: String(localized: "Close"), action: onClose)
-            Text(title).aurumText(.title).lineLimit(1).minimumScaleFactor(0.8)
+            Text(title).aurumText(.title).lineLimit(1).minimumScaleFactor(0.6)
+                .accessibilityAddTraits(.isHeader)
             Spacer()
             trailing()
         }

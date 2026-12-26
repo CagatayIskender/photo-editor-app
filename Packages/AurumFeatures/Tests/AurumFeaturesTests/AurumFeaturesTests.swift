@@ -312,6 +312,28 @@ final class ExportViewModelTests: XCTestCase {
     }
 }
 
+/// The store can't be reached the first time it is asked for plans.
+@MainActor
+private final class UnreachableOncePurchases: PurchaseService {
+    private let store = MockPurchaseService()
+    private var wasAsked = false
+    var entitlement: Entitlement { store.entitlement }
+    var trial: TrialState { store.trial }
+    var onEntitlementChange: ((Entitlement) -> Void)?
+
+    func start() async {}
+    func refresh() async {}
+    func restore() async throws { throw URLError(.notConnectedToInternet) }
+    func purchase(planID: String) async throws -> PurchaseOutcome { try await store.purchase(planID: planID) }
+    func plans() async throws -> [MembershipPlan] {
+        guard wasAsked else {
+            wasAsked = true
+            throw URLError(.notConnectedToInternet)
+        }
+        return try await store.plans()
+    }
+}
+
 @MainActor
 final class PaywallViewModelTests: XCTestCase {
     func testHighlightedPlanIsPreselectedAndTermsAreExplicit() async {
@@ -320,6 +342,20 @@ final class PaywallViewModelTests: XCTestCase {
         XCTAssertEqual(model.selectedPlan?.period, .yearly)
         XCTAssertEqual(model.termsLine, "Free for 7 days, then $39.99 per year. Cancel anytime in Settings.")
         XCTAssertEqual(model.buttonTitle, "Start 7-day free trial")
+    }
+
+    func testStoreOutOfReachCanBeAskedAgain() async {
+        let purchases = UnreachableOncePurchases()
+        let model = PaywallViewModel(purchases: purchases, analytics: RecordingAnalytics(), config: .defaults, trigger: "test")
+        XCTAssertFalse(model.hasNothingToSell, "Nothing is known while loading")
+        await model.load()
+        XCTAssertTrue(model.hasNothingToSell)
+        await model.restore()
+        XCTAssertTrue(model.hasNothingToSell, "Restoring does not take the button away")
+        await model.load()
+        XCTAssertFalse(model.hasNothingToSell)
+        XCTAssertEqual(model.state, .ready)
+        XCTAssertEqual(model.selectedPlan?.period, .yearly)
     }
 
     func testPurchaseCompletes() async {

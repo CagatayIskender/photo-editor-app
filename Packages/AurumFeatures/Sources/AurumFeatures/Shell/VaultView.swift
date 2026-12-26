@@ -7,7 +7,7 @@ import AurumServices
 /// presets to reuse or share.
 struct VaultView: View {
     @ObservedObject var app: AppModel
-    @State private var isPaywallPresented = false
+    @State private var isHelpPresented = false
 
     /// Someone who has printed nothing yet starts at the edits they left.
     private var section: VaultSection {
@@ -30,13 +30,13 @@ struct VaultView: View {
                 Text("Vault").aurumText(.title)
                     .aurumEntrance(0, distance: 8)
                 Spacer()
-                if app.entitlement == .free {
-                    Button { isPaywallPresented = true } label: {
-                        HStack(spacing: 4) { CrownBadge(size: 14); Text("Join") }
-                    }
-                    .buttonStyle(GlassButtonStyle())
-                    .accessibilityLabel("Join \(app.deps.brand.membershipName)")
+                Button { isHelpPresented = true } label: {
+                    Text("Membership and help").aurumText(.headline, color: AurumColor.textSecondary)
+                        .multilineTextAlignment(.trailing)
+                        .frame(minHeight: Size.touch)
                 }
+                .buttonStyle(.pressable)
+                .accessibilityIdentifier("vault.help")
             }
             HStack(spacing: Spacing.xs) {
                 ForEach(VaultSection.allCases, id: \.self) { s in
@@ -68,8 +68,8 @@ struct VaultView: View {
             .ignoresSafeArea()
         )
         .task { await app.refreshVault() }
-        .sheet(isPresented: $isPaywallPresented) {
-            PaywallView(app: app, trigger: "vault") { isPaywallPresented = false }
+        .sheet(isPresented: $isHelpPresented) {
+            MembershipHelpView(app: app) { isHelpPresented = false }
         }
     }
 
