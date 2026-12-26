@@ -43,6 +43,19 @@ struct MainTabsView: View {
 
     var body: some View {
         layout
+        .accessibilityHidden(app.openPrint != nil || app.openMonth != nil)
+        .overlay {
+            if let print = app.openPrint {
+                PrintView(app: app, print: print).transition(.opacity)
+            }
+        }
+        .overlay {
+            if let sheet = openSheet {
+                MonthlySheetView(app: app, sheet: sheet).transition(.opacity)
+            }
+        }
+        .animation(Motion.respectingReduceMotion(Motion.velvet), value: app.openPrint)
+        .animation(Motion.respectingReduceMotion(Motion.velvet), value: app.openMonth)
         .onDrop(of: ImageDrop.types, isTargeted: $isDropTargeted) { providers in
             ImageDrop.handle(providers, app: app)
         }
@@ -90,6 +103,10 @@ struct MainTabsView: View {
             }
         }
         .animation(Motion.respectingReduceMotion(Motion.atelier), value: app.notice)
+    }
+
+    private var openSheet: MonthlySheet? {
+        app.openMonth.flatMap { MonthlySheet(prints: app.prints.map(\.record), month: $0, calendar: .current) }
     }
 
     /// The phone's bottom tab bar on compact width; a leading sidebar on iPad.

@@ -5360,6 +5360,16 @@
           }
         }
       }
+    },
+    "Untitled edit" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adsız düzenleme"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

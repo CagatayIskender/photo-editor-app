@@ -99,6 +99,7 @@ public final class Preferences: @unchecked Sendable {
         static let vibes = "aurum.vibes"
         static let favourites = "aurum.favouriteLooks"
         static let presets = "aurum.presets"
+        static let seenMonth = "aurum.monthlySheet.seen"
     }
 
     public var hasCompletedOnboarding: Bool {
@@ -115,6 +116,12 @@ public final class Preferences: @unchecked Sendable {
     public var favouriteLookIDs: Set<String> {
         get { Set(defaults.stringArray(forKey: Key.favourites) ?? []) }
         set { defaults.set(Array(newValue).sorted(), forKey: Key.favourites) }
+    }
+
+    /// The newest month whose print the user has opened.
+    public var seenMonthlySheet: MonthStamp? {
+        get { defaults.data(forKey: Key.seenMonth).flatMap { try? JSONDecoder().decode(MonthStamp.self, from: $0) } }
+        set { defaults.set(newValue.flatMap { try? JSONEncoder().encode($0) }, forKey: Key.seenMonth) }
     }
 
     public func toggleFavourite(_ lookID: String) {
