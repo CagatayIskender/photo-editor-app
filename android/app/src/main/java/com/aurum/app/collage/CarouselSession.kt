@@ -177,7 +177,6 @@ class CarouselSession(
                         image.recycle()
                     }
                 }
-                container.prefs.recordCreation()
                 Phase.Saved(saved)
             } catch (e: CancellationException) {
                 throw e

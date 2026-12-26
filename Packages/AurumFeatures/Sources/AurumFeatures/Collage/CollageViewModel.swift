@@ -203,7 +203,6 @@ public final class CollageViewModel: ObservableObject {
             try await deps.photos.save(data, fileExtension: "jpg")
             await deps.prints.record(kind: PrintRecord.collage, picture: data)
             phase = .saved
-            deps.drops.recordCreation()
             deps.analytics.track(.exportCompleted(format: "jpeg", watermark: watermark, seconds: Date().timeIntervalSince(started)))
         } catch {
             phase = .failed(AtelierSupport.saveFailureMessage(error))

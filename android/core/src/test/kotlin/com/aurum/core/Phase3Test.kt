@@ -165,35 +165,4 @@ class DropsTest {
             DropSchedule(listOf(Drop.of("b", "b", P3.date, P3.date))).validate(); fail()
         } catch (e: DropSchedule.ValidationError.EndsBeforeStart) { assertEquals("b", e.id) }
     }
-
-    @Test fun streakCountsConsecutiveCalendarDays() {
-        val z = TestSupport.zone
-        var streak = Streak()
-        assertEquals(0, streak.current(TestSupport.day(2026, 12, 30), z))
-        streak = streak.record(TestSupport.day(2026, 12, 30, 9), z).record(TestSupport.day(2026, 12, 30, 22), z)
-        assertEquals(1, streak.length)
-        streak = streak.record(TestSupport.day(2026, 12, 31, 23, 59), z).record(TestSupport.day(2027, 1, 1, 0, 1), z)
-        assertEquals(3, streak.current(TestSupport.day(2027, 1, 1), z))
-        assertFalse(streak.isAtRisk(TestSupport.day(2027, 1, 1), z))
-        assertEquals(3, streak.current(TestSupport.day(2027, 1, 2, 23), z))
-        assertTrue(streak.isAtRisk(TestSupport.day(2027, 1, 2), z))
-        assertEquals(0, streak.current(TestSupport.day(2027, 1, 3, 0), z))
-        streak = streak.record(TestSupport.day(2027, 1, 3), z)
-        assertEquals(1, streak.length)
-        assertEquals(3, streak.best)
-        streak = streak.record(TestSupport.day(2026, 6, 1), z)
-        assertEquals(DayStamp(2027, 1, 3), streak.lastDay)
-        P3.roundTrip(Streak.serializer(), streak)
-    }
-
-    @Test fun streakUsesTheCalendarTimeZone() {
-        val lateUTC = LocalDateTime.of(2028, 2, 28, 22, 30).toInstant(ZoneOffset.UTC)
-        assertEquals(DayStamp(2028, 2, 28), DayStamp.of(lateUTC, ZoneOffset.UTC))
-        assertEquals(DayStamp(2028, 2, 29), DayStamp.of(lateUTC, TestSupport.zone))
-        val streak = Streak().record(TestSupport.day(2028, 2, 28), TestSupport.zone).record(lateUTC, TestSupport.zone).record(TestSupport.day(2028, 3, 1), TestSupport.zone)
-        assertEquals(3, streak.length)
-        assertEquals(2, DayStamp(2028, 3, 1).dayNumber - DayStamp(2028, 2, 28).dayNumber)
-        assertEquals(1, DayStamp(2027, 3, 1).dayNumber - DayStamp(2027, 2, 28).dayNumber)
-        assertTrue(DayStamp(2026, 12, 31) < DayStamp(2027, 1, 1))
-    }
 }

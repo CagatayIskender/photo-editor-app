@@ -131,7 +131,6 @@ class DepthMotionModel(
                         if (phase is DepthMotionPhase.Exporting) phase = DepthMotionPhase.Exporting(value)
                     }
                 }
-                container.prefs.recordCreation()
                 phase = DepthMotionPhase.Saved(uri)
             } catch (e: CancellationException) {
                 throw e

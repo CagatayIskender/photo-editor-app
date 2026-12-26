@@ -84,7 +84,6 @@ class ExportSession(val studio: StudioSession, private val scope: CoroutineScope
         scope.launch {
             state = try {
                 val print = exporter.export(edit, studio.sourceUri, allowed)
-                container.prefs.recordCreation()
                 studio.didPrint(print, edit)
                 State.Saved(print, edit)
             } catch (e: CancellationException) {
