@@ -287,11 +287,9 @@ private fun StatusLine(
                     TextAction(tr("Open in Studio"), { onOpenInStudio(s.uri) })
                 }
                 is CollageStatus.Failed -> Text(s.message, style = AurumType.caption, color = p.textSecondary)
-                is CollageStatus.Selected -> Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        tr("Tap another photo to swap, or drag and pinch to frame."),
-                        style = AurumType.caption, color = p.textTertiary, modifier = Modifier.weight(1f),
-                    )
+                is CollageStatus.Selected -> WithActions(
+                    text = { Text(tr("Tap another photo to swap, or drag and pinch to frame."), style = AurumType.caption, color = p.textTertiary) },
+                ) {
                     TextAction(tr("Replace"), { onReplace(s.index) })
                     TextAction(tr("Remove"), { onRemove(s.index) })
                 }
@@ -299,8 +297,7 @@ private fun StatusLine(
                     CrownBadge(14.dp)
                     Text(tr("A member layout. Membership is asked for when you save."), style = AurumType.caption, color = p.textTertiary)
                 }
-                CollageStatus.EmptyCells -> Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(tr("Tap a photo to select it."), style = AurumType.caption, color = p.textTertiary, modifier = Modifier.weight(1f))
+                CollageStatus.EmptyCells -> WithActions(text = { Text(tr("Tap a photo to select it."), style = AurumType.caption, color = p.textTertiary) }) {
                     TextAction(tr("Add photos"), onAdd)
                 }
                 CollageStatus.Hint -> Text(tr("Tap a photo to select it."), style = AurumType.caption, color = p.textTertiary)

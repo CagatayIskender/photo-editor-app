@@ -227,7 +227,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             val missing = withContext(Dispatchers.IO) { draft?.mediaIdentifiers.orEmpty().filterNotTo(mutableSetOf()) { MediaKeeper.isReadable(app, it) } }
             val readable = draft?.without(missing)
             if (readable == null) {
-                notice = app.tr("This draft could not be opened.")
+                offerToRemove(id)
                 return@launch
             }
             screen = when (readable.kind) {

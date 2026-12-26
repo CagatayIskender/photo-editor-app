@@ -57,6 +57,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.aurum.app.depth.DepthMotionRenderer
@@ -64,6 +65,7 @@ import com.aurum.app.l10n.tr
 import com.aurum.app.ui.AppViewModel
 import com.aurum.app.ui.collage.AtelierControls
 import com.aurum.app.ui.collage.AtelierScaffold
+import com.aurum.app.ui.collage.WithActions
 import com.aurum.app.ui.common.AurumIcons
 import com.aurum.app.ui.common.CrownBadge
 import com.aurum.app.ui.common.DrawnCheckmark
@@ -275,7 +277,7 @@ private fun LivePreview(state: DepthMotionModel, renderer: DepthMotionRenderer) 
                 Text(
                     tr("Estimated depth"),
                     style = AurumType.label,
-                    color = p.textSecondary,
+                    color = p.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier
                         .align(Alignment.TopStart)
                         .padding(Spacing.xs)
@@ -311,11 +313,10 @@ private fun DepthControls(
             onChange = state::turnIntensity, onFinished = { state.keep(withPicture = false) },
             modifier = Modifier.aurumEntrance(3),
         )
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = 44.dp).padding(start = Spacing.m, end = 6.dp).aurumEntrance(4),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
+        WithActions(
+            Modifier.heightIn(min = 44.dp).padding(start = Spacing.m, end = 6.dp).aurumEntrance(4),
+            text = { DepthStatus(state, entitlement, watermarkNote, onShare) },
         ) {
-            Box(Modifier.weight(1f)) { DepthStatus(state, entitlement, watermarkNote, onShare) }
             if (state.renderer != null) TextAction(tr("Change photo"), onChangePhoto, enabled = state.phase !is DepthMotionPhase.Exporting)
         }
     }

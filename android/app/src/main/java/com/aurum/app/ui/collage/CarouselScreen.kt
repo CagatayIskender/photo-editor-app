@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -54,6 +53,7 @@ import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
@@ -78,6 +78,7 @@ import com.aurum.app.ui.common.Chip
 import com.aurum.app.ui.common.DrawnCheckmark
 import com.aurum.app.ui.common.GoldButton
 import com.aurum.app.ui.common.GoldProgressRing
+import com.aurum.app.ui.common.LARGE_TYPE
 import com.aurum.app.ui.common.TextAction
 import com.aurum.app.ui.common.aurumEntrance
 import com.aurum.app.ui.common.aurumPopIn
@@ -115,6 +116,7 @@ fun CarouselScreen(model: AppViewModel, session: CarouselSession) {
         if (needsPermission) permission.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE) else session.export(entitlement)
     }
 
+    val largeType = LocalDensity.current.fontScale > LARGE_TYPE
     AtelierScaffold(
         title = tr("Carousel"), session = session, prefs = container.prefs,
         onClose = model::closeFlow,
@@ -139,9 +141,11 @@ fun CarouselScreen(model: AppViewModel, session: CarouselSession) {
                 CutFrame(photo, session, Modifier.padding(horizontal = Spacing.m))
                 PanelStrip(photo, session.panelRects, Modifier.weight(1f))
             }
-            Status(session, entitlement, Modifier.padding(horizontal = Spacing.m))
+            if (!largeType) Status(session, entitlement, Modifier.padding(horizontal = Spacing.m))
         }
         AtelierControls {
+            // Large type leaves the room above to the panels.
+            if (largeType) Status(session, entitlement, Modifier.padding(horizontal = Spacing.m))
             Row(Modifier.padding(horizontal = Spacing.m), verticalAlignment = Alignment.CenterVertically) {
                 Text(tr("Panels"), style = AurumType.label, color = LocalPalette.current.textTertiary, modifier = Modifier.weight(1f))
                 Stepper(
@@ -154,11 +158,16 @@ fun CarouselScreen(model: AppViewModel, session: CarouselSession) {
                     },
                 )
             }
-            Row(Modifier.padding(start = Spacing.m, end = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-                CarouselSession.aspects.forEach { aspect ->
-                    Chip(aspect.label, selected = session.aspect == aspect, onClick = { session.updateAspect(aspect) })
-                }
-                Spacer(Modifier.weight(1f))
+            WithActions(
+                Modifier.padding(start = Spacing.m, end = 6.dp),
+                text = {
+                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                        CarouselSession.aspects.forEach { aspect ->
+                            Chip(aspect.label, selected = session.aspect == aspect, onClick = { session.updateAspect(aspect) })
+                        }
+                    }
+                },
+            ) {
                 TextAction(tr("Change photo"), { pick() }, enabled = session.phase !is CarouselSession.Phase.Exporting)
             }
         }
@@ -274,7 +283,7 @@ private fun PanelStrip(photo: ImageBitmap, rects: List<Rect>, modifier: Modifier
                     }
                     Text(
                         "${index + 1}/${rects.size}",
-                        style = AurumType.label, color = p.textPrimary,
+                        style = AurumType.label, color = p.textPrimary, maxLines = 1, softWrap = false,
                         modifier = Modifier
                             .align(Alignment.BottomStart)
                             .padding(8.dp)
