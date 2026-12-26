@@ -2,8 +2,7 @@ import SwiftUI
 import AurumCore
 import AurumDesign
 
-/// Aspect presets, straighten, rotate and flip. The preview updates live,
-/// so the photo itself shows the result.
+/// Aspect presets, straighten, rotate and flip, beside the frame on `CropStage`.
 struct CropSheet: View {
     @ObservedObject var model: StudioViewModel
 
@@ -11,7 +10,7 @@ struct CropSheet: View {
         VStack(spacing: Spacing.s) {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: Spacing.xs) {
-                    ForEach(AspectPreset.allCases.filter { $0 != .free }, id: \.self) { aspect in
+                    ForEach(AspectPreset.allCases, id: \.self) { aspect in
                         Chip(Localized.dynamic(aspect.label), isSelected: model.document.crop.aspect == aspect) {
                             model.setAspect(aspect)
                             Haptics.detent()
@@ -26,7 +25,10 @@ struct CropSheet: View {
                 in: -45...45,
                 detentStep: 5,
                 label: String(localized: "Straighten"),
-                onEditingChanged: model.sliderEditing
+                onEditingChanged: { editing in
+                    model.isStraightening = editing
+                    model.sliderEditing(editing)
+                }
             )
             .padding(.horizontal, Spacing.m)
 

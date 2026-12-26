@@ -126,6 +126,23 @@ final class StudioViewModelTests: XCTestCase {
         XCTAssertEqual(model.document.crop.aspect, .square)
     }
 
+    func testDraggingTheCropFrameIsOneUndoStep() async throws {
+        let (model, _) = try makeModel()
+        await model.loaded(proxy: Self.card(), startingLook: nil, preset: nil)
+        model.setAspect(.free)
+        let before = model.document.crop
+        model.beginInteraction()
+        for i in 1...5 {
+            let d = Double(i) * 0.04
+            model.setCropFrame(CropFrame.resized(.full, handle: .topLeft, dx: d, dy: d, lock: nil, shownRatio: 1))
+        }
+        model.endInteraction()
+        XCTAssertEqual(model.document.crop.rect.x, 0.2, accuracy: 1e-9)
+        XCTAssertEqual(model.document.crop.rect.width, 0.8, accuracy: 1e-9)
+        model.undo()
+        XCTAssertEqual(model.document.crop, before)
+    }
+
     func testUntouchedNewPhotoIsNotSavedAsDraft() async throws {
         let (model, deps) = try makeModel()
         await model.loaded(proxy: Self.card(), startingLook: nil, preset: nil)

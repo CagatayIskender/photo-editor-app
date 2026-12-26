@@ -6,8 +6,10 @@ import AurumRender
 /// The editor. The photo fills the space above a tool sheet and the tool rail.
 ///
 /// Gestures on the photo:
+/// - pinch zooms, and a double tap goes to the actual size and back;
 /// - press and hold shows the original;
-/// - swipe left or right moves to the next or previous look;
+/// - swipe left or right on the whole photo moves to the next or previous
+///   look; zoomed in, a finger moves the photo;
 /// - tap an overlay to select it, then drag, pinch and rotate it.
 ///
 /// On regular width (iPad) the tool rail runs down the leading edge, the
@@ -218,43 +220,25 @@ struct StudioView: View {
 
 // MARK: - Canvas
 
+/// The photo: framed by `CropStage` while the crop tool is out, otherwise
+/// zoomable, with its overlays and the look change played over it.
 struct StudioCanvas: View {
     @ObservedObject var model: StudioViewModel
     @ObservedObject var scheduler: PreviewScheduler
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.displayScale) private var displayScale
     @StateObject private var change = LookChange()
+    @StateObject private var zoom = PhotoZoom()
+    @State private var isHintShown = false
 
     var body: some View {
         GeometryReader { geo in
-            let container = geo.frame(in: .local).insetBy(dx: Spacing.m, dy: Spacing.s)
+            let container = CGRect(origin: .zero, size: geo.size).insetBy(dx: Spacing.xs, dy: 0)
             ZStack {
-                if let image = scheduler.image {
-                    let frame = Self.fittedRect(imageSize: CGSize(width: image.width, height: image.height), in: container)
-                    Image(decorative: image, scale: 1)
-                        .resizable()
-                        .frame(width: frame.width, height: frame.height)
-                        .position(x: frame.midX, y: frame.midY)
-                        .transition(.opacity)
-                        .accessibilityLabel(imageLabel)
-                        .accessibilityHint("Swipe left or right with three fingers to change the look")
-                        .accessibilityAddTraits(.isImage)
-                        .accessibilityScrollAction { edge in
-                            model.cycleLook(by: edge == .trailing ? -1 : 1)
-                        }
-                    if let outgoing = change.outgoing {
-                        LookSweep(outgoing: outgoing, progress: change.progress, towardsLeading: change.isForward)
-                            .frame(width: frame.width, height: frame.height)
-                            .position(x: frame.midX, y: frame.midY)
-                    }
-                    if let look = change.announced, !model.isComparing {
-                        LookTitleCard(look: look, isFilm: look.collection == model.catalog.filmCollectionID)
-                            .frame(width: frame.width, height: frame.height, alignment: .bottomLeading)
-                            .position(x: frame.midX, y: frame.midY)
-                            .id(look.id)
-                            .transition(.opacity)
-                    }
-                    OverlayLayer(model: model, frame: frame)
-                        .opacity(model.isComparing ? 0 : 1)
+                if model.activeTool == .crop, let stage = scheduler.stage {
+                    CropStage(model: model, image: stage).transition(.opacity)
+                } else if let image = scheduler.image {
+                    photo(image, in: container, canvas: geo.size).transition(.opacity)
                 } else if model.loadFailed {
                     Text("This photo couldn't be opened.").aurumText(.body, color: AurumColor.textTertiary)
                 } else {
@@ -266,24 +250,121 @@ struct StudioCanvas: View {
                         .background(Capsule().fill(.black.opacity(0.5)))
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                         .padding(.top, Spacing.s)
+                        .allowsHitTesting(false)
                         .transition(.aurumPop)
                 }
             }
+            .frame(width: geo.size.width, height: geo.size.height)
             .animation(Motion.respectingReduceMotion(Motion.velvet), value: scheduler.image != nil)
+            .animation(Motion.respectingReduceMotion(Motion.velvet), value: model.activeTool == .crop && scheduler.stage != nil)
             .animation(Motion.respectingReduceMotion(Motion.atelier), value: model.isComparing)
             .onChange(of: model.activeLook?.lookID) { _ in
                 change.lookChanged(to: model.activeLookRecipe, catalog: model.catalog, showing: scheduler.image, animated: !reduceMotion && Motion.loopsEnabled)
             }
             .onChange(of: scheduler.image.map(ObjectIdentifier.init)) { _ in change.rendered() }
-            .contentShape(Rectangle())
-            .onTapGesture { model.selectedOverlayID = nil }
-            .onLongPressGesture(minimumDuration: 0.2, maximumDistance: 12, pressing: { pressing in
-                model.isComparing = pressing
-                if pressing { Haptics.detent() }
-            }, perform: {})
-            .simultaneousGesture(swipe)
+            .onChange(of: zoom.isZoomed) { model.setZoomed($0) }
+            .onChange(of: model.activeTool) { if $0 == .crop { zoom.fit() } }
+            .task { await showHintOnce() }
         }
         .clipped()
+    }
+
+    private func photo(_ image: CGImage, in container: CGRect, canvas: CGSize) -> some View {
+        let fitted = Self.fittedRect(imageSize: CGSize(width: image.width, height: image.height), in: container)
+        let pixels = model.document.crop.outputSize(for: model.document.source.pixelSize)
+        zoom.layout(viewport: canvas, photo: fitted.size, actual: fitted.width > 0 ? CGFloat(pixels.width) / (fitted.width * displayScale) : 1)
+        let frame = zoom.frame
+        // The look's name stays on the part of the photo in view.
+        let inView = frame.intersection(CGRect(origin: .zero, size: canvas))
+        return ZStack {
+            Image(decorative: model.isComparing ? image : model.detail ?? image, scale: 1)
+                .resizable()
+                .frame(width: frame.width, height: frame.height)
+                .position(x: frame.midX, y: frame.midY)
+            if let outgoing = change.outgoing {
+                LookSweep(outgoing: outgoing, progress: change.progress, towardsLeading: change.isForward)
+                    .frame(width: frame.width, height: frame.height)
+                    .position(x: frame.midX, y: frame.midY)
+            }
+            if let look = change.announced, !model.isComparing, !inView.isNull {
+                LookTitleCard(look: look, isFilm: look.collection == model.catalog.filmCollectionID)
+                    .frame(width: inView.width, height: inView.height, alignment: .bottomLeading)
+                    .position(x: inView.midX, y: inView.midY)
+                    .id(look.id)
+                    .transition(.opacity)
+            }
+            PhotoTouch(
+                zoom: zoom,
+                onTap: { model.selectedOverlayID = nil },
+                onSwipe: { offset in
+                    guard model.selectedOverlayID == nil else { return }
+                    model.cycleLook(by: offset)
+                    Haptics.apply()
+                },
+                onCompare: { pressing in
+                    model.isComparing = pressing
+                    if pressing { Haptics.detent() }
+                }
+            )
+            .accessibilityElement()
+            .accessibilityLabel(imageLabel)
+            .accessibilityHint("Swipe left or right with three fingers to change the look")
+            .accessibilityAddTraits(.isImage)
+            .accessibilityScrollAction { edge in model.cycleLook(by: edge == .trailing ? -1 : 1) }
+            .accessibilityAction(named: zoom.isZoomed ? Text("Fit to screen") : Text("Actual size")) { zoom.toggle() }
+            OverlayLayer(model: model, frame: frame)
+                .opacity(model.isComparing ? 0 : 1)
+            closeUpControls(image)
+        }
+    }
+
+    /// Where the view is on the photo, and how close. Tapping the scale fits the photo again.
+    @ViewBuilder
+    private func closeUpControls(_ image: CGImage) -> some View {
+        Group {
+            if zoom.isZoomed {
+                ZStack {
+                    ZoomMap(image: image, zoom: zoom)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+                    Button { zoom.fit() } label: {
+                        Text(verbatim: zoom.scale.formatted(.number.precision(.fractionLength(1))) + "×")
+                            .aurumText(.headline)
+                            .monospacedDigit()
+                            .padding(.horizontal, Spacing.s).padding(.vertical, Spacing.xs)
+                            .background(Capsule().fill(AurumColor.background.opacity(0.72)))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityHint("Fit to screen")
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                }
+                .padding(Spacing.s)
+                .transition(.opacity)
+            } else if isHintShown {
+                Text("Double-tap for actual size, pinch to zoom")
+                    .aurumText(.caption, color: AurumColor.textPrimary)
+                    .padding(.horizontal, Spacing.s).padding(.vertical, Spacing.xs)
+                    .background(Capsule().fill(AurumColor.background.opacity(0.72)))
+                    .padding(Spacing.s)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                    .allowsHitTesting(false)
+                    .transition(.opacity)
+            }
+        }
+        .animation(Motion.respectingReduceMotion(Motion.velvet), value: zoom.isZoomed)
+        .animation(Motion.respectingReduceMotion(Motion.velvet), value: isHintShown)
+    }
+
+    /// Says once, on the first photo ever edited, that the photo can be looked at closely.
+    private func showHintOnce() async {
+        let preferences = model.deps.preferences
+        guard !preferences.hasSeenZoomHint else { return }
+        // After the look's name has come and gone.
+        try? await Task.sleep(nanoseconds: 2_400_000_000)
+        guard !Task.isCancelled else { return }
+        preferences.hasSeenZoomHint = true
+        isHintShown = true
+        try? await Task.sleep(nanoseconds: 4_200_000_000)
+        isHintShown = false
     }
 
     private func loadingPlaceholder(in container: CGRect) -> some View {
@@ -293,16 +374,6 @@ struct StudioCanvas: View {
             GoldProgressRing(progress: nil, size: 36)
         }
         .transition(.opacity)
-    }
-
-    private var swipe: some Gesture {
-        DragGesture(minimumDistance: 40)
-            .onEnded { value in
-                guard model.selectedOverlayID == nil,
-                      abs(value.translation.width) > abs(value.translation.height) * 2 else { return }
-                model.cycleLook(by: value.translation.width < 0 ? 1 : -1)
-                Haptics.apply()
-            }
     }
 
     private var imageLabel: String {

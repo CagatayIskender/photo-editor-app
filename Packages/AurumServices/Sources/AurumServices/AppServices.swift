@@ -99,6 +99,7 @@ public final class Preferences: @unchecked Sendable {
         static let vibes = "aurum.vibes"
         static let favourites = "aurum.favouriteLooks"
         static let presets = "aurum.presets"
+        static let zoomHint = "aurum.zoomHint.seen"
     }
 
     public var hasCompletedOnboarding: Bool {
@@ -110,6 +111,12 @@ public final class Preferences: @unchecked Sendable {
     public var vibes: [String] {
         get { defaults.stringArray(forKey: Key.vibes) ?? [] }
         set { defaults.set(newValue, forKey: Key.vibes) }
+    }
+
+    /// The one-time note on the canvas that a double tap shows the photo at its actual size.
+    public var hasSeenZoomHint: Bool {
+        get { defaults.bool(forKey: Key.zoomHint) }
+        set { defaults.set(newValue, forKey: Key.zoomHint) }
     }
 
     public var favouriteLookIDs: Set<String> {

@@ -50,6 +50,7 @@
     <string name="s_aurum_needs_permission_to_add_photos_you_can_all">AURUM\'un fotoğraf ekleyebilmesi için izne ihtiyacı var. Ayarlar\'dan izin verebilirsin.</string>
     <string name="s_aurum_needs_permission_to_add_videos_you_can_all">AURUM\'un video ekleyebilmesi için izin gerekiyor. Bunu Ayarlar\'dan verebilirsin.</string>
     <string name="s_above">Yukarıdan</string>
+    <string name="s_actual_size">Gerçek boyut</string>
     <string name="s_add_a_photo">Bir fotoğraf ekle</string>
     <string name="s_add_photos">Fotoğraf ekle</string>
     <string name="s_add_text">Yazı ekle</string>
@@ -141,6 +142,7 @@
     <string name="s_create_something_today_to_keep_your_streak">Serini sürdürmek için bugün bir şey oluştur.</string>
     <string name="s_crescent">Hilal</string>
     <string name="s_crop">Kırp</string>
+    <string name="s_crop_frame">Kırpma çerçevesi</string>
     <string name="s_curated_looks_made_for_faces">Yüzler için seçilmiş görünümler</string>
     <string name="s_cut">Kesme</string>
     <string name="s_cut_to_the_beat">Ritme göre kurgu</string>
@@ -157,6 +159,7 @@
     <string name="s_dissolve">Çözülme</string>
     <string name="s_dolly">Kaydırma</string>
     <string name="s_done">Bitti</string>
+    <string name="s_double_tap_for_actual_size_pinch_to_zoom">Çift dokun: gerçek boyut. İki parmak: yakınlaştır</string>
     <string name="s_draft">Taslak, %s</string>
     <string name="s_drafts">Taslaklar</string>
     <string name="s_drop">Düş</string>
@@ -194,6 +197,7 @@
     <string name="s_finishing_your_photo">Fotoğrafın tamamlanıyor…</string>
     <string name="s_finishing_your_video">Videon tamamlanıyor…</string>
     <string name="s_first_light">İlk Işık</string>
+    <string name="s_fit_to_screen">Ekrana sığdır</string>
     <string name="s_fix_red_eye">Kırmızı gözü düzelt</string>
     <string name="s_flash">Flaş</string>
     <string name="s_flash_auto">Flaş otomatik</string>
@@ -267,6 +271,8 @@
     <string name="s_looking_at_your_photo">Fotoğrafına bakılıyor…</string>
     <string name="s_looks">Görünümler</string>
     <string name="s_make_every_photo_look_considered">Her fotoğraf\nözenle hazırlanmış görünsün.</string>
+    <string name="s_make_the_frame_larger">Çerçeveyi büyüt</string>
+    <string name="s_make_the_frame_smaller">Çerçeveyi küçült</string>
     <string name="s_marquee">Afiş</string>
     <string name="s_matte_film">Mat Film</string>
     <string name="s_member">Üye</string>
@@ -281,6 +287,10 @@
     <string name="s_mosaic">Mozaik</string>
     <string name="s_move_earlier">Öne al</string>
     <string name="s_move_later">Sona al</string>
+    <string name="s_move_the_frame_down">Çerçeveyi aşağı taşı</string>
+    <string name="s_move_the_frame_left">Çerçeveyi sola taşı</string>
+    <string name="s_move_the_frame_right">Çerçeveyi sağa taşı</string>
+    <string name="s_move_the_frame_up">Çerçeveyi yukarı taşı</string>
     <string name="s_music">Müzik</string>
     <string name="s_music_volume">Müzik ses düzeyi</string>
     <string name="s_my_preset">Ön ayarım</string>

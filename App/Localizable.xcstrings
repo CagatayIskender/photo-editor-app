@@ -1531,6 +1531,106 @@
         }
       }
     },
+    "Actual size" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gerçek boyut"
+          }
+        }
+      }
+    },
+    "Fit to screen" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ekrana sığdır"
+          }
+        }
+      }
+    },
+    "Double-tap for actual size, pinch to zoom" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Çift dokun: gerçek boyut. İki parmak: yakınlaştır"
+          }
+        }
+      }
+    },
+    "Crop frame" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kırpma çerçevesi"
+          }
+        }
+      }
+    },
+    "Make the frame larger" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Çerçeveyi büyüt"
+          }
+        }
+      }
+    },
+    "Make the frame smaller" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Çerçeveyi küçült"
+          }
+        }
+      }
+    },
+    "Move the frame left" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Çerçeveyi sola taşı"
+          }
+        }
+      }
+    },
+    "Move the frame right" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Çerçeveyi sağa taşı"
+          }
+        }
+      }
+    },
+    "Move the frame up" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Çerçeveyi yukarı taşı"
+          }
+        }
+      }
+    },
+    "Move the frame down" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Çerçeveyi aşağı taşı"
+          }
+        }
+      }
+    },
     "Rotate 90 degrees" : {
       "localizations" : {
         "tr" : {

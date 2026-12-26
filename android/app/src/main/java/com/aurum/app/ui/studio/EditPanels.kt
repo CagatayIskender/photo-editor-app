@@ -65,6 +65,9 @@ import com.aurum.core.StickerOverlay
 import com.aurum.core.TextOverlay
 import com.aurum.core.TextStyle as OverlayTextStyle
 import com.aurum.core.Tier
+import com.aurum.core.mirrored
+import com.aurum.core.turned
+import com.aurum.core.withAspect
 
 // ---------------------------------------------------------------- Adjust
 
@@ -115,17 +118,13 @@ fun AdjustPanel(session: StudioSession) {
 fun CropPanel(session: StudioSession) {
     val p = LocalPalette.current
     val crop = session.document.crop
+    val source = session.document.source.pixelSize
     fun commit(c: CropSpec) = session.commit(session.document.copy(crop = c))
     Column(Modifier.fillMaxWidth().padding(vertical = Spacing.s), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
         Text(tr("Aspect"), style = AurumType.caption, color = p.textSecondary, modifier = Modifier.padding(horizontal = Spacing.m))
         LazyRow(contentPadding = PaddingValues(horizontal = Spacing.m), horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
             items(AspectPreset.entries.toList(), key = { it.name }) { aspect ->
-                Chip(trDynamic(aspect.label), crop.aspect == aspect, {
-                    val centred = CropSpec.centred(aspect, session.document.source.pixelSize)
-                    // Free keeps the current frame; drag handles are not on Android yet.
-                    val rect = if (aspect == AspectPreset.free) crop.rect else centred.rect
-                    commit(crop.copy(aspect = aspect, rect = rect))
-                })
+                Chip(trDynamic(aspect.label), crop.aspect == aspect, { commit(crop.withAspect(aspect, source)) })
             }
         }
         Column(Modifier.padding(horizontal = Spacing.m)) {
@@ -133,16 +132,14 @@ fun CropPanel(session: StudioSession) {
                 tr("Straighten"),
                 crop.straightenDegrees.toFloat(),
                 -45f..45f,
-                onChange = { session.update(session.document.copy(crop = CropSpec.of(crop.rect, crop.aspect, crop.quarterTurns, it.toDouble(), crop.flipHorizontal, crop.flipVertical))) },
-                onFinished = session::end,
+                onChange = { session.update(session.document.copy(crop = CropSpec.of(crop.rect, crop.aspect, crop.quarterTurns, it.toDouble(), crop.flipHorizontal, crop.flipVertical))); session.isStraightening = true },
+                onFinished = { session.isStraightening = false; session.end() },
                 format = { "%.1f°".format(it) },
             )
         }
         Row(Modifier.padding(horizontal = Spacing.xs), verticalAlignment = Alignment.CenterVertically) {
-            IconAction(AurumIcons.rotate, tr("Rotate 90 degrees"), {
-                commit(CropSpec.of(crop.rect, crop.aspect, crop.quarterTurns + 1, crop.straightenDegrees, crop.flipHorizontal, crop.flipVertical))
-            })
-            IconAction(AurumIcons.flip, tr("Flip horizontally"), { commit(crop.copy(flipHorizontal = !crop.flipHorizontal)) })
+            IconAction(AurumIcons.rotate, tr("Rotate 90 degrees"), { commit(crop.turned(source)) })
+            IconAction(AurumIcons.flip, tr("Flip horizontally"), { commit(crop.mirrored()) })
             TextAction(tr("Reset"), { commit(CropSpec.identity) }, enabled = !crop.isIdentity, color = p.textSecondary)
         }
     }
