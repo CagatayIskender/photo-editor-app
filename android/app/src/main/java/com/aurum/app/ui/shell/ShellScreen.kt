@@ -79,16 +79,17 @@ fun ShellScreen(model: AppViewModel) {
             Modifier.fillMaxWidth().background(p.background).navigationBarsPadding().padding(horizontal = Spacing.xs),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            TabItem(tr("Salon"), AurumIcons.sparkle, model.tab == Tab.salon, Modifier.weight(1f)) { model.tab = Tab.salon }
+            TabItem(tr("Salon"), AurumIcons.salon, model.tab == Tab.salon, Modifier.weight(1f)) { model.tab = Tab.salon }
             NewPhotoButton(Modifier.padding(vertical = 6.dp)) { model.startCreating() }
-            TabItem(tr("Vault"), AurumIcons.layers, model.tab == Tab.vault, Modifier.weight(1f)) { model.tab = Tab.vault }
+            TabItem(tr("Vault"), AurumIcons.vault, model.tab == Tab.vault, Modifier.weight(1f)) { model.tab = Tab.vault }
         }
     }
     ShellPage(model.openPrint, onBack = { model.openPrint = null }) { print ->
         val drafts by model.container.drafts.drafts.collectAsState()
         val videoDrafts by model.container.videoDrafts.drafts.collectAsState()
+        val atelierDrafts by model.container.atelierDrafts.drafts.collectAsState()
         val edit = print.record.documentID
-        PrintScreen(model, print, canEdit = drafts.any { it.id == edit } || videoDrafts.any { it.id == edit })
+        PrintScreen(model, print, canEdit = drafts.any { it.id == edit } || videoDrafts.any { it.id == edit } || atelierDrafts.any { it.id == edit })
     }
     ShellPage(model.openMonth, onBack = model::closeMonth) { month ->
         val prints by model.container.prints.prints.collectAsState()

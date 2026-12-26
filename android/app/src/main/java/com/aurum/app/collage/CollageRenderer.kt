@@ -1,5 +1,6 @@
 package com.aurum.app.collage
 
+import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
@@ -9,11 +10,14 @@ import android.graphics.PorterDuff
 import android.graphics.PorterDuffXfermode
 import android.graphics.Rect
 import android.graphics.RectF
+import android.net.Uri
+import com.aurum.app.imaging.ImageLoader
 import com.aurum.core.Carousel
 import com.aurum.core.CollageCellGeometry
 import com.aurum.core.CollageLayout
 import com.aurum.core.CollageProject
 import com.aurum.core.NormalizedRect
+import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -49,6 +53,22 @@ object CollageRenderer {
         Math.round(((r.x + r.width) * width).toFloat()),
         Math.round(((r.y + r.height) * height).toFloat()),
     )
+
+    /** The collage at [width] x [height], reading its photos one at a time. A photo that can't be read leaves the background showing. */
+    fun render(context: Context, project: CollageProject, width: Int, height: Int): Bitmap {
+        val frames = project.frames
+        return render(project, width, height) { index ->
+            project.cells.getOrNull(index)?.let { cell ->
+                // Decode only as many pixels as this cell can show at its zoom.
+                val rect = pixelRect(frames[index], width, height)
+                val iw = cell.source.pixelSize.width.toDouble()
+                val ih = cell.source.pixelSize.height.toDouble()
+                val s = CollageCellGeometry.scale(rect.width().toDouble(), rect.height().toDouble(), iw, ih, cell.zoom)
+                val needed = max(64, ceil(max(iw, ih) * s).toInt())
+                ImageLoader.decode(context, Uri.parse(cell.source.localIdentifier), needed)
+            }
+        }
+    }
 
     /**
      * The collage at [width] x [height]. [imageFor] returns the decoded photo
@@ -110,9 +130,9 @@ object CarouselRenderer {
      * [panelAspect] (width / height), left to right. Neighbouring rects share
      * edges exactly, so the panels line up seamlessly when swiped.
      */
-    fun panelRects(imageWidth: Int, imageHeight: Int, count: Int, panelAspect: Double): List<Rect> {
+    fun panelRects(imageWidth: Int, imageHeight: Int, count: Int, panelAspect: Double, position: Double = 0.5): List<Rect> {
         if (imageWidth <= 0 || imageHeight <= 0) return emptyList()
-        val rects = Carousel.panels(imageWidth.toDouble() / imageHeight, count, panelAspect)
+        val rects = Carousel.panels(imageWidth.toDouble() / imageHeight, count, panelAspect, position)
         return rects.map { r ->
             Rect(
                 Math.round((r.x * imageWidth).toFloat()).coerceIn(0, imageWidth),

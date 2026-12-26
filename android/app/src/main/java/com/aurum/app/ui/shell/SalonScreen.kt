@@ -88,8 +88,9 @@ fun SalonScreen(model: AppViewModel) {
     val c = model.container
     val drafts by c.drafts.drafts.collectAsState()
     val videoDrafts by c.videoDrafts.drafts.collectAsState()
+    val atelierDrafts by c.atelierDrafts.drafts.collectAsState()
     val prints by c.prints.prints.collectAsState()
-    val unfinished = remember(drafts, videoDrafts, prints) { unfinishedWork(drafts, videoDrafts, prints) }
+    val unfinished = remember(drafts, videoDrafts, atelierDrafts, prints) { unfinishedWork(drafts, videoDrafts, atelierDrafts, prints) }
     val film = remember { c.catalog.filmLooks }
     val today = LocalDate.now(model.clock)
     val zone = remember { ZoneId.systemDefault() }
@@ -166,12 +167,12 @@ private fun SalonHeader(model: AppViewModel, prints: List<PrintSummary>, today: 
 @Composable
 private fun CreateGrid(model: AppViewModel) {
     val entries = listOf(
-        CreateEntry("Video", "Clips and photos", AurumIcons.layers, model::startVideo),
-        CreateEntry("Templates", "Cut to the beat", AurumIcons.sparkle, model::openTemplates),
+        CreateEntry("Video", "Clips and photos", AurumIcons.video, model::startVideo),
+        CreateEntry("Templates", "Cut to the beat", AurumIcons.clapper, model::openTemplates),
         CreateEntry("Camera", "Shoot in a look", AurumIcons.camera, model::openCamera),
-        CreateEntry("Collage", "Photos, composed", AurumIcons.photo, model::openCollage),
+        CreateEntry("Collage", "Photos, composed", AurumIcons.collage, model::openCollage),
         CreateEntry("Carousel", "One photo, many panels", AurumIcons.panels, model::openCarousel),
-        CreateEntry("3D Motion", "Depth for a still", AurumIcons.layers, model::openDepthMotion),
+        CreateEntry("3D Motion", "Depth for a still", AurumIcons.cube, model::openDepthMotion),
     )
     Column(Modifier.padding(horizontal = Spacing.m), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
         SectionTitle(tr("Create"))

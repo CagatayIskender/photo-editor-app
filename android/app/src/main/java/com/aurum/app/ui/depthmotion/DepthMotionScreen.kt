@@ -12,21 +12,22 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -37,14 +38,11 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
@@ -55,25 +53,23 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.aurum.app.depth.DepthMotionRenderer
 import com.aurum.app.l10n.tr
 import com.aurum.app.ui.AppViewModel
-import com.aurum.app.ui.common.AmbientGlow
+import com.aurum.app.ui.collage.AtelierControls
+import com.aurum.app.ui.collage.AtelierScaffold
 import com.aurum.app.ui.common.AurumIcons
 import com.aurum.app.ui.common.CrownBadge
 import com.aurum.app.ui.common.DrawnCheckmark
+import com.aurum.app.ui.common.FilmDial
 import com.aurum.app.ui.common.GoldButton
 import com.aurum.app.ui.common.GoldProgressRing
-import com.aurum.app.ui.common.IconAction
-import com.aurum.app.ui.common.LabeledSlider
 import com.aurum.app.ui.common.TextAction
 import com.aurum.app.ui.common.aurumEntrance
 import com.aurum.app.ui.common.aurumPopIn
@@ -93,23 +89,16 @@ import com.aurum.app.ui.theme.Spacing
 import com.aurum.core.DepthMotionPreset
 import com.aurum.core.Entitlement
 import com.aurum.core.Tier
-import androidx.compose.foundation.LocalIndication
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.aspectRatio
 
 /**
  * 3D Motion: a still photo given depth and a slow camera move, previewed
  * live and exported as a looping video. Ported from the iOS `DepthMotionView`.
  */
 @Composable
-fun DepthMotionScreen(model: AppViewModel) {
-    val p = LocalPalette.current
+fun DepthMotionScreen(model: AppViewModel, state: DepthMotionModel) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
     val haptics = LocalHapticFeedback.current
     val container = model.container
-    val state = remember { DepthMotionModel(context.applicationContext, container, scope) }
     val entitlement by container.membership.entitlement.collectAsState()
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
@@ -121,7 +110,7 @@ fun DepthMotionScreen(model: AppViewModel) {
     // Opens the picker on arrival, as iOS does, once the launcher is registered.
     LaunchedEffect(Unit) {
         withFrameNanos { }
-        if (state.photo == null) pick()
+        if (state.source == null) pick()
     }
 
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -136,15 +125,25 @@ fun DepthMotionScreen(model: AppViewModel) {
 
     BackHandler(enabled = state.isPaywallPresented) { state.isPaywallPresented = false }
 
-    Box(Modifier.fillMaxSize().background(p.background)) {
-        AmbientGlow(intensity = 0.5f)
-        Column(Modifier.fillMaxSize().statusBarsPadding()) {
-            DepthHeader(title = tr("3D Motion"), onClose = { model.closeFlow() }, modifier = Modifier.aurumEntrance(0))
+    Box(Modifier.fillMaxSize()) {
+        AtelierScaffold(
+            title = tr("3D Motion"), session = state, prefs = container.prefs,
+            onClose = model::closeFlow,
+            action = {
+                GoldButton(
+                    tr("Save"),
+                    onClick = ::save,
+                    compact = true,
+                    enabled = state.isReady,
+                    busy = state.phase is DepthMotionPhase.Exporting,
+                )
+            },
+        ) {
             Box(
                 Modifier
                     .weight(1f)
                     .fillMaxWidth()
-                    .padding(horizontal = Spacing.m, vertical = Spacing.xs)
+                    .padding(horizontal = Spacing.m, vertical = Spacing.s)
                     .aurumEntrance(1),
                 contentAlignment = Alignment.Center,
             ) {
@@ -155,11 +154,10 @@ fun DepthMotionScreen(model: AppViewModel) {
                 entitlement = entitlement,
                 watermarkNote = entitlement == Entitlement.free,
                 onPreset = {
-                    state.preset = it
+                    state.choosePreset(it)
                     haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 },
                 onChangePhoto = ::pick,
-                onSave = ::save,
                 onShare = { uri ->
                     val title = context.tr("Share")
                     val send = Intent(Intent.ACTION_SEND).apply {
@@ -179,22 +177,6 @@ fun DepthMotionScreen(model: AppViewModel) {
                 onMember = { state.isPaywallPresented = false },
             )
         }
-    }
-}
-
-@Composable
-private fun DepthHeader(title: String, onClose: () -> Unit, modifier: Modifier = Modifier) {
-    val p = LocalPalette.current
-    Row(
-        modifier.fillMaxWidth().heightIn(min = 52.dp).padding(horizontal = Spacing.s),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
-    ) {
-        IconAction(AurumIcons.close, tr("Close"), onClose)
-        Text(
-            title, style = AurumType.title, color = p.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f).semantics { heading() },
-        )
     }
 }
 
@@ -313,59 +295,30 @@ private fun DepthControls(
     watermarkNote: Boolean,
     onPreset: (DepthMotionPreset) -> Unit,
     onChangePhoto: () -> Unit,
-    onSave: () -> Unit,
     onShare: (android.net.Uri) -> Unit,
 ) {
-    val p = LocalPalette.current
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .background(p.surface)
-            .drawHairline(p.accent.copy(alpha = 0.35f))
-            .navigationBarsPadding()
-            .padding(Spacing.m),
-        verticalArrangement = Arrangement.spacedBy(Spacing.s),
-    ) {
+    AtelierControls {
         Row(
-            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).aurumEntrance(2),
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = Spacing.m).aurumEntrance(2),
             horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
         ) {
             DepthMotionPreset.entries.forEach { preset ->
                 MoveChip(presetTitle(preset), selected = state.preset == preset, member = preset.tier == Tier.member) { onPreset(preset) }
             }
         }
-        LabeledSlider(
-            label = tr("Depth"),
-            value = state.intensity.toFloat(),
-            range = 0f..1f,
-            onChange = { state.intensity = it.toDouble() },
-            onFinished = {},
+        FilmDial(
+            tr("Depth"), state.intensity, 0.0..1.0,
+            onChange = state::turnIntensity, onFinished = { state.keep(withPicture = false) },
             modifier = Modifier.aurumEntrance(3),
         )
-        Box(Modifier.fillMaxWidth().heightIn(min = 26.dp).aurumEntrance(4)) {
-            DepthStatus(state, entitlement, watermarkNote, onShare)
-        }
         Row(
-            Modifier.fillMaxWidth().aurumEntrance(5),
-            verticalAlignment = Alignment.CenterVertically,
+            Modifier.fillMaxWidth().heightIn(min = 44.dp).padding(start = Spacing.m, end = 6.dp).aurumEntrance(4),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
         ) {
-            TextAction(tr("Change photo"), onChangePhoto, enabled = state.phase !is DepthMotionPhase.Exporting)
-            Spacer(Modifier.weight(1f))
-            GoldButton(
-                tr("Save video"),
-                onClick = onSave,
-                compact = true,
-                enabled = state.photo != null && state.isReady,
-                busy = state.phase is DepthMotionPhase.Exporting,
-                sheen = state.isReady,
-            )
+            Box(Modifier.weight(1f)) { DepthStatus(state, entitlement, watermarkNote, onShare) }
+            if (state.renderer != null) TextAction(tr("Change photo"), onChangePhoto, enabled = state.phase !is DepthMotionPhase.Exporting)
         }
     }
-}
-
-/** A thin gold line along the top edge. */
-private fun Modifier.drawHairline(color: Color): Modifier = drawBehind {
-    drawRect(color, size = Size(size.width, 0.5.dp.toPx()))
 }
 
 /** The line under the controls: export progress, the saved check, a failure, or the membership note. */

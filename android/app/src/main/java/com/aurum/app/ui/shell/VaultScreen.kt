@@ -66,8 +66,9 @@ fun VaultScreen(model: AppViewModel) {
     val c = model.container
     val drafts by c.drafts.drafts.collectAsState()
     val videoDrafts by c.videoDrafts.drafts.collectAsState()
+    val atelierDrafts by c.atelierDrafts.drafts.collectAsState()
     val prints by c.prints.prints.collectAsState()
-    val unfinished = remember(drafts, videoDrafts, prints) { unfinishedWork(drafts, videoDrafts, prints) }
+    val unfinished = remember(drafts, videoDrafts, atelierDrafts, prints) { unfinishedWork(drafts, videoDrafts, atelierDrafts, prints) }
     // Someone who has printed nothing yet starts at the edits they left.
     val section = model.vaultSection ?: if (prints.isEmpty() && unfinished.isNotEmpty()) VaultSection.drafts else VaultSection.prints
 

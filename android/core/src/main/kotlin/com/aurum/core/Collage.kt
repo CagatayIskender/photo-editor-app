@@ -81,9 +81,9 @@ data class CollageProject(
     val layout: CollageLayout,
     /** One entry per layout cell; null is empty. */
     val cells: List<Cell?> = emptyList(),
-    val spacing: Double = 0.01,
+    val spacing: Double = DEFAULT_SPACING,
     val cornerRadius: Double = 0.0,
-    val backgroundHex: String = "#000000",
+    val backgroundHex: String = DEFAULT_BACKGROUND,
 ) {
     @Serializable
     data class Cell(val source: SourceAsset, val zoom: Double = 1.0, val center: NormalizedPoint = NormalizedPoint.center) {
@@ -121,9 +121,11 @@ data class CollageProject(
     companion object {
         val SPACING_RANGE = 0.0..0.05
         val CORNER_RADIUS_RANGE = 0.0..0.1
+        const val DEFAULT_SPACING = 0.01
+        const val DEFAULT_BACKGROUND = "#000000"
 
-        fun of(layout: CollageLayout, cells: List<Cell?> = emptyList(), spacing: Double = 0.01, cornerRadius: Double = 0.0, backgroundHex: String = "#000000", id: UUID = UUID.randomUUID()) =
-            CollageProject(id, layout, fit(cells, layout.photoCount), SPACING_RANGE.clamp(spacing), CORNER_RADIUS_RANGE.clamp(cornerRadius), normalizedHex(backgroundHex) ?: "#000000")
+        fun of(layout: CollageLayout, cells: List<Cell?> = emptyList(), spacing: Double = DEFAULT_SPACING, cornerRadius: Double = 0.0, backgroundHex: String = DEFAULT_BACKGROUND, id: UUID = UUID.randomUUID()) =
+            CollageProject(id, layout, fit(cells, layout.photoCount), SPACING_RANGE.clamp(spacing), CORNER_RADIUS_RANGE.clamp(cornerRadius), normalizedHex(backgroundHex) ?: DEFAULT_BACKGROUND)
 
         private fun fit(cells: List<Cell?>, count: Int): List<Cell?> {
             val out = cells.take(count).toMutableList()
@@ -147,9 +149,14 @@ data class CollageProject(
 object Carousel {
     const val MAX_PANELS = 20
 
-    fun panels(imageAspect: Double, count: Int, panelAspect: Double): List<NormalizedRect> {
+    /**
+     * [count] panels cut from the largest strip that fits the photo. The strip leaves
+     * room on one side of it; [position] says where it lies there, 0 to 1.
+     */
+    fun panels(imageAspect: Double, count: Int, panelAspect: Double, position: Double = 0.5): List<NormalizedRect> {
         if (imageAspect <= 0 || panelAspect <= 0 || !imageAspect.isFinite() || !panelAspect.isFinite() || count < 1) return emptyList()
         val n = min(count, MAX_PANELS)
+        val at = (0.0..1.0).clamp(position)
         val stripAspect = n * panelAspect
         var x0 = 0.0
         var y0 = 0.0
@@ -157,13 +164,13 @@ object Carousel {
         var height = 1.0
         if (stripAspect <= imageAspect) {
             width = stripAspect / imageAspect
-            x0 = (1 - width) / 2
+            x0 = (1 - width) * at
         } else {
             height = imageAspect / stripAspect
-            y0 = (1 - height) / 2
+            y0 = (1 - height) * at
         }
         val edges = DoubleArray(n + 1) { x0 + width * it / n }
-        if (x0 == 0.0) edges[n] = 1.0
+        if (width == 1.0) edges[n] = 1.0
         return (0 until n).map { i -> NormalizedRect(edges[i], y0, edges[i + 1] - edges[i], height) }
     }
 }
