@@ -157,30 +157,28 @@ struct MonthlySheetView: View {
 
     var body: some View {
         ScrollView(showsIndicators: false) {
-            VStack(spacing: 28) {
-                MonthlySheetPicture(app: app, sheet: sheet, maxPixelSize: 720, animated: true) { pictures in
-                    file = write(pictures)
-                    failed = file == nil
-                }
-                    .shadow(color: .black.opacity(0.45), radius: 24, y: 14)
-                    .rotationEffect(.degrees(arrived || reduceMotion ? 0 : -2.5))
-                    .offset(y: arrived || reduceMotion ? 0 : 120)
-                    .opacity(arrived ? 1 : 0)
-                if let file {
-                    ShareLink(item: file) { Text("Share the print") }
-                        .buttonStyle(GoldButtonStyle())
-                        .accessibilityIdentifier("month.share")
-                } else if failed {
-                    Text("The export didn't finish. Please try again.").aurumText(.body, color: AurumColor.textSecondary)
-                } else {
-                    GoldProgressRing(progress: nil).frame(height: Size.primaryButtonHeight)
-                }
+            MonthlySheetPicture(app: app, sheet: sheet, maxPixelSize: 720, animated: true) { pictures in
+                file = write(pictures)
+                failed = file == nil
             }
+            .shadow(color: .black.opacity(0.45), radius: 24, y: 14)
+            .rotationEffect(.degrees(arrived || reduceMotion ? 0 : -2.5))
+            .offset(y: arrived || reduceMotion ? 0 : 120)
+            .opacity(arrived ? 1 : 0)
             .frame(maxWidth: 460)
             .frame(maxWidth: .infinity)
             .padding(.horizontal, 20)
             .padding(.top, 72)
-            .padding(.bottom, Spacing.l)
+            .padding(.bottom, 28)
+        }
+        // A sheet taller than the screen scrolls; the button stays in reach.
+        .safeAreaInset(edge: .bottom) {
+            share
+                .frame(maxWidth: 460)
+                .frame(maxWidth: .infinity)
+                .padding(.horizontal, 20)
+                .padding(.vertical, Spacing.s)
+                .background(AurumColor.tableTop.ignoresSafeArea())
         }
         .background(AurumColor.tableTop.ignoresSafeArea())
         .overlay(alignment: .topLeading) {
@@ -188,6 +186,19 @@ struct MonthlySheetView: View {
         }
         .onAppear { withAnimation(reduceMotion ? .easeOut(duration: 0.2) : Motion.coast) { arrived = true } }
         .accessibilityAddTraits(.isModal)
+    }
+
+    @ViewBuilder
+    private var share: some View {
+        if let file {
+            ShareLink(item: file) { Text("Share the print") }
+                .buttonStyle(GoldButtonStyle())
+                .accessibilityIdentifier("month.share")
+        } else if failed {
+            Text("The export didn't finish. Please try again.").aurumText(.body, color: AurumColor.textSecondary)
+        } else {
+            GoldProgressRing(progress: nil).frame(height: Size.primaryButtonHeight)
+        }
     }
 
     /// Draws the sheet at 1412 pixels wide into the caches folder.
