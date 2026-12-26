@@ -2,7 +2,6 @@ package com.aurum.app.ui.studio
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -37,37 +35,32 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.Font
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.aurum.app.imaging.OverlayPainter
 import com.aurum.app.l10n.tr
 import com.aurum.app.l10n.trDynamic
 import com.aurum.app.ui.common.AurumIcons
 import com.aurum.app.ui.common.Chip
+import com.aurum.app.ui.common.ColourChoices
 import com.aurum.app.ui.common.CrownBadge
 import com.aurum.app.ui.common.FilmDial
+import com.aurum.app.ui.common.FontChoices
 import com.aurum.app.ui.common.IconAction
 import com.aurum.app.ui.common.OutlineButton
+import com.aurum.app.ui.common.StyleChoices
 import com.aurum.app.ui.common.TextAction
 import com.aurum.app.ui.theme.AurumType
 import com.aurum.app.ui.theme.LocalPalette
 import com.aurum.app.ui.theme.Spacing
-import com.aurum.app.ui.theme.hex
 import com.aurum.core.AdjustmentControl
 import com.aurum.core.AdjustmentSet
 import com.aurum.core.AspectPreset
 import com.aurum.core.CropSpec
 import com.aurum.core.Overlay
 import com.aurum.core.OverlayContent
-import com.aurum.core.OverlayFont
 import com.aurum.core.StickerDefinition
 import com.aurum.core.StickerOverlay
 import com.aurum.core.TextOverlay
-import com.aurum.core.TextStyle as OverlayTextStyle
 import com.aurum.core.Tier
 import com.aurum.core.mirrored
 import com.aurum.core.turned
@@ -145,17 +138,6 @@ fun CropPanel(session: StudioSession) {
 
 // ---------------------------------------------------------------- Text
 
-private val TEXT_COLOURS = listOf("#F4EFE6", "#C9A86A", "#0B0B0C", "#B9A28A", "#8C2F39", "#3D5A6C")
-
-private val TEXT_STYLES = listOf(
-    OverlayTextStyle.plain to "Plain",
-    OverlayTextStyle.shadow to "Shadow",
-    OverlayTextStyle.outline to "Outline",
-    OverlayTextStyle.glow to "Glow",
-    OverlayTextStyle.gradient to "Gilded",
-    OverlayTextStyle.box to "Label",
-)
-
 @Composable
 fun TextPanel(session: StudioSession) {
     val p = LocalPalette.current
@@ -205,43 +187,11 @@ private fun TextEditor(session: StudioSession, overlay: Overlay, text: TextOverl
                 session.selectedOverlayID = null
             })
         }
-        LazyRow(contentPadding = PaddingValues(horizontal = Spacing.m), horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-            items(OverlayFont.all, key = { it.id }) { font ->
-                val family = OverlayPainter.FONT_RESOURCES[font.resourceName]?.let {
-                    FontFamily(Font(it, style = if (font.isItalic) FontStyle.Italic else FontStyle.Normal))
-                }
-                val fontLabel = tr("Font %@", font.displayName)
-                Chip(
-                    font.displayName,
-                    text.fontID == font.id,
-                    { session.end(); change(text.copy(fontID = font.id)) },
-                    Modifier.semantics { contentDescription = fontLabel },
-                    fontFamilyStyle = TextStyle(fontFamily = family ?: FontFamily.Serif, fontSize = 15.sp),
-                )
-            }
-        }
-        // Each dot answers to 48 dp around it, so the row starts that much further out.
-        LazyRow(contentPadding = PaddingValues(horizontal = Spacing.m - 8.dp)) {
-            items(TEXT_COLOURS, key = { it }) { hexValue ->
-                val isSelected = text.colorHex.equals(hexValue, ignoreCase = true)
-                val colourLabel = tr("Colour %@", hexValue)
-                Box(
-                    Modifier
-                        .size(48.dp)
-                        .clip(CircleShape)
-                        .clickable(role = Role.RadioButton) { session.end(); change(text.copy(colorHex = hexValue)) }
-                        .semantics { contentDescription = colourLabel; selected = isSelected }
-                        .padding(8.dp)
-                        .background(hex(hexValue), CircleShape)
-                        .border(if (isSelected) 2.dp else 1.dp, if (isSelected) p.accent else p.hairline, CircleShape),
-                )
-            }
-        }
-        LazyRow(contentPadding = PaddingValues(horizontal = Spacing.m), horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-            items(TEXT_STYLES, key = { it.first.name }) { (style, key) ->
-                Chip(tr(key), text.style == style, { session.end(); change(text.copy(style = style)) })
-            }
-        }
+        // Choosing how the text looks is a step of its own, apart from the typing before it.
+        fun dress(t: TextOverlay) { session.end(); change(t) }
+        FontChoices(text, ::dress)
+        ColourChoices(text, ::dress)
+        StyleChoices(text, ::dress)
     }
 }
 
