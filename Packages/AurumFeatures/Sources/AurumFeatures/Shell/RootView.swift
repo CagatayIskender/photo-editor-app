@@ -2,6 +2,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 import AurumCore
 import AurumDesign
+import AurumServices
 
 /// The app's root: onboarding on first launch, then the Salon and Vault tabs
 /// around a centre "+" that opens the photo picker. The picker and the Studio
