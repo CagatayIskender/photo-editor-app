@@ -76,12 +76,12 @@ struct CollageView: View {
         .sheet(item: $picker) { request in
             switch request {
             case .fill:
-                MediaPickerView(app: app, required: max(1, model.emptyCellCount), title: String(localized: "Choose photos")) { picked in
+                MediaPickerView(app: app, required: max(1, model.emptyCellCount), accepts: .photos, title: String(localized: "Choose photos")) { picked in
                     picker = nil
                     model.add(picked)
                 } onCancel: { picker = nil }
             case .replace(let index):
-                MediaPickerView(app: app, required: 1, title: String(localized: "Choose a photo")) { picked in
+                MediaPickerView(app: app, required: 1, accepts: .photos, title: String(localized: "Choose a photo")) { picked in
                     picker = nil
                     model.replace(cell: index, with: picked)
                 } onCancel: { picker = nil }

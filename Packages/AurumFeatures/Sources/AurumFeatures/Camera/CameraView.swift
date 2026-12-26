@@ -1,5 +1,3 @@
-import AVFoundation
-import CoreImage
 import SwiftUI
 import AurumCore
 import AurumDesign
@@ -7,9 +5,9 @@ import AurumRender
 import AurumServices
 
 /// The AURUM camera: a live preview wearing the chosen look, a strip of
-/// looks to swap while framing, and one shutter: tap for a photo, hold to
-/// record. A photo opens in the Studio still wearing its look (so it can be
-/// changed); a video opens in the video editor.
+/// looks to swap while framing, and one shutter for a photo or a video. A
+/// pinch magnifies and a tap focuses. A photo opens in the Studio still
+/// wearing its look (so it can be changed); a video opens in the video editor.
 struct CameraView: View {
     @ObservedObject var app: AppModel
     @StateObject private var camera: CameraController
@@ -18,12 +16,16 @@ struct CameraView: View {
     @State private var timerSeconds = 0
     @State private var countdown: Int?
     @State private var isBusy = false
-    @State private var isPressing = false
-    @State private var holdTask: Task<Void, Never>?
-    @State private var startedRecordingFromHold = false
+    /// The movie being recorded.
+    @State private var recording: URL?
+    /// The magnification when the fingers came down.
+    @State private var pinchStart: Double?
+    /// Where the preview was tapped to focus, in its own points.
+    @State private var focusSpot: FocusSpot?
     @State private var message: String?
     @State private var flashOpacity: Double = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
 
     init(app: AppModel) {
         self.app = app
@@ -51,9 +53,10 @@ struct CameraView: View {
         .preferredColorScheme(.dark)
         .statusBarHidden(true)
         .task { await camera.start() }
-        .onDisappear {
-            holdTask?.cancel()
-            camera.stop()
+        .onDisappear { camera.stop() }
+        .onChange(of: scenePhase) { phase in
+            // The camera stops when the app leaves the screen, so the video ends there.
+            if phase == .background, isRecording { Task { await finishRecording() } }
         }
     }
 
@@ -80,14 +83,8 @@ struct CameraView: View {
                 .accessibilityElement(children: .combine)
                 .accessibilityLabel(String(localized: "Recording, \(VideoEditorView.timecode(camera.recordingSeconds))"))
             } else {
-                Button { cycleTimer() } label: {
-                    Text(timerSeconds == 0 ? String(localized: "Timer off") : String(localized: "\(timerSeconds) s"))
-                        .aurumText(.label, color: timerSeconds == 0 ? AurumColor.textSecondary : AurumColor.accent)
-                        .frame(minWidth: Size.touch, minHeight: Size.touch)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Self-timer")
-                .accessibilityValue(timerSeconds == 0 ? String(localized: "Off") : String(localized: "\(timerSeconds) seconds"))
+                if camera.hasFlash { flashButton }
+                if camera.mode == .photo { timerButton }
                 Button { showsGrid.toggle(); Haptics.detent() } label: {
                     Text("Grid")
                         .aurumText(.label, color: showsGrid ? AurumColor.accent : AurumColor.textSecondary)
@@ -98,12 +95,60 @@ struct CameraView: View {
             }
             Spacer()
             IconButton(.flip, label: String(localized: "Switch camera"), isEnabled: !isRecording && !isBusy) {
-                camera.flip()
                 Haptics.detent()
+                switchCamera { await camera.flip() }
             }
         }
         .padding(.horizontal, Spacing.s)
         .frame(height: 52)
+    }
+
+    /// Off, automatic, on. For video it is a steady light.
+    private var flashButton: some View {
+        Button { camera.cycleFlash(); Haptics.detent() } label: {
+            HStack(spacing: 1) {
+                IconView(camera.flash == .off ? .flashOff : .flash, size: 22)
+                if camera.flash == .auto { Text(verbatim: "A").font(AurumTextStyle.label.font) }
+            }
+            .foregroundColor(camera.flash == .off ? AurumColor.textSecondary : AurumColor.accent)
+            .frame(minWidth: Size.touch, minHeight: Size.touch)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Flash")
+        .accessibilityValue(flashValue)
+        .accessibilityIdentifier("camera.flash")
+    }
+
+    private var flashValue: String {
+        switch camera.flash {
+        case .off: return String(localized: "Off")
+        case .auto: return String(localized: "Automatic")
+        case .on: return String(localized: "On")
+        }
+    }
+
+    private var timerButton: some View {
+        Button { cycleTimer() } label: {
+            Text(timerSeconds == 0 ? String(localized: "Timer off") : String(localized: "\(timerSeconds) s"))
+                .aurumText(.label, color: timerSeconds == 0 ? AurumColor.textSecondary : AurumColor.accent)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .frame(minWidth: Size.touch, minHeight: Size.touch)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Self-timer")
+        .accessibilityValue(timerSeconds == 0 ? String(localized: "Off") : String(localized: "\(timerSeconds) seconds"))
+    }
+
+    /// Changes the lens, the side or the mode. The shutter waits until the camera is ready again.
+    private func switchCamera(_ change: @escaping () async -> Void) {
+        guard !isBusy, !isRecording else { return }
+        isBusy = true
+        Task {
+            await change()
+            isBusy = false
+        }
     }
 
     // MARK: Preview
@@ -115,9 +160,11 @@ struct CameraView: View {
                     .resizable()
                     .scaledToFit()
                     .clipShape(RoundedRectangle(cornerRadius: Radius.chip))
-                    .overlay { if showsGrid { CameraGrid().allowsHitTesting(false) } }
                     .accessibilityLabel(previewLabel)
                     .accessibilityAddTraits(.isImage)
+                    .overlay { if showsGrid { CameraGrid().allowsHitTesting(false) } }
+                    .overlay { focusArea }
+                    .overlay(alignment: .bottom) { lensBar }
             } else {
                 GoldProgressRing(progress: nil, size: 36)
             }
@@ -140,6 +187,69 @@ struct CameraView: View {
         }
         .padding(.horizontal, Spacing.xs)
         .animation(Motion.respectingReduceMotion(Motion.velvet), value: countdown)
+    }
+
+    /// Takes the taps and pinches on the picture itself, not on the bars beside it.
+    private var focusArea: some View {
+        GeometryReader { geo in
+            ZStack {
+                Color.clear.contentShape(Rectangle())
+                    .gesture(SpatialTapGesture().onEnded { tap in
+                        focusSpot = FocusSpot(point: tap.location)
+                        camera.focus(at: CGPoint(x: tap.location.x / geo.size.width, y: tap.location.y / geo.size.height))
+                        Haptics.detent()
+                    })
+                    .simultaneousGesture(
+                        MagnificationGesture()
+                            .onChanged { scale in
+                                let start = pinchStart ?? camera.zoom
+                                pinchStart = start
+                                camera.setZoom(start * scale)
+                            }
+                            .onEnded { _ in pinchStart = nil }
+                    )
+                if let focusSpot { FocusRing().id(focusSpot.id).position(focusSpot.point) }
+            }
+        }
+        .accessibilityElement()
+        .accessibilityLabel("Zoom")
+        .accessibilityValue(Self.magnification(camera.zoom))
+        .accessibilityAdjustableAction { direction in
+            camera.setZoom(direction == .increment ? camera.zoom * 1.25 : camera.zoom / 1.25)
+        }
+    }
+
+    /// One button for each lens. The one in use shows how far the picture is magnified.
+    private var lensBar: some View {
+        HStack(spacing: 0) {
+            ForEach(camera.lenses, id: \.self) { lens in
+                let isCurrent = lens == camera.lens
+                Button {
+                    Haptics.detent()
+                    if isCurrent { camera.setZoom(lens) } else { switchCamera { await camera.setLens(lens) } }
+                } label: {
+                    Text(verbatim: Self.magnification(isCurrent ? camera.zoom : lens))
+                        .aurumText(.label, color: isCurrent ? AurumColor.accent : AurumColor.textPrimary)
+                        .monospacedDigit()
+                        .padding(.horizontal, Spacing.xs)
+                        .frame(minWidth: 36, minHeight: 32)
+                        .background(Capsule().fill(.black.opacity(isCurrent ? 0.6 : 0.4)))
+                        .frame(minWidth: Size.touch, minHeight: Size.touch)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                // A movie keeps the lens it was started with.
+                .disabled(isRecording && !isCurrent)
+                .opacity(isRecording && !isCurrent ? 0 : 1)
+                .accessibilityAddTraits(isCurrent ? .isSelected : [])
+            }
+        }
+        .padding(.bottom, Spacing.xxs)
+    }
+
+    /// For example "1×", or "0,5×" in Turkish.
+    static func magnification(_ zoom: Double) -> String {
+        zoom.formatted(.number.precision(.fractionLength(0...1))) + "×"
     }
 
     private var previewLabel: String {
@@ -194,81 +304,67 @@ struct CameraView: View {
     // MARK: Shutter
 
     private var controls: some View {
-        HStack {
-            Spacer()
+        VStack(spacing: 0) {
             shutter
-            Spacer()
+            HStack(spacing: Spacing.l) {
+                modeButton(.photo, String(localized: "Photo"))
+                modeButton(.video, String(localized: "Video"))
+            }
+            .opacity(isRecording ? 0 : 1)
+            .disabled(isRecording || isBusy || countdown != nil)
         }
-        .overlay(alignment: .center) {
-            Text(isRecording ? String(localized: "Release to stop") : String(localized: "Tap for photo · hold for video"))
-                .aurumText(.label, color: AurumColor.textTertiary)
-                .offset(y: 54)
-                .accessibilityHidden(true)
+        .padding(.bottom, Spacing.xs)
+    }
+
+    private func modeButton(_ mode: CameraController.Mode, _ title: String) -> some View {
+        Button {
+            Haptics.detent()
+            switchCamera {
+                await camera.setMode(mode)
+                if camera.mode == .video, !camera.hasSound {
+                    message = String(localized: "The microphone is off, so the video will be silent. You can allow it in Settings.")
+                }
+            }
+        } label: {
+            Text(title)
+                .aurumText(.label, color: camera.mode == mode ? AurumColor.accent : AurumColor.textSecondary)
+                .frame(minWidth: 64, minHeight: Size.touch)
+                .contentShape(Rectangle())
         }
-        .frame(height: 124)
-        .padding(.bottom, Spacing.s)
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(camera.mode == mode ? .isSelected : [])
+        .accessibilityIdentifier(mode == .photo ? "camera.mode.photo" : "camera.mode.video")
     }
 
     private var shutter: some View {
-        ZStack {
-            Circle()
-                .stroke(AurumColor.textPrimary.opacity(0.9), lineWidth: 3)
-                .frame(width: 78, height: 78)
-            RoundedRectangle(cornerRadius: isRecording ? 8 : 31)
-                .fill(isRecording ? Color.red : AurumColor.textPrimary)
-                .frame(width: isRecording ? 30 : 62, height: isRecording ? 30 : 62)
-                .scaleEffect(isPressing && !isRecording ? 0.92 : 1)
-            if isBusy {
-                ProgressView().tint(AurumColor.onAccent)
+        Button {
+            Task { await shutterTapped() }
+        } label: {
+            ZStack {
+                Circle()
+                    .stroke(AurumColor.textPrimary.opacity(0.9), lineWidth: 3)
+                    .frame(width: 78, height: 78)
+                RoundedRectangle(cornerRadius: isRecording ? 8 : 31)
+                    .fill(camera.mode == .video ? Color.red : AurumColor.textPrimary)
+                    .frame(width: isRecording ? 30 : 62, height: isRecording ? 30 : 62)
+                if isBusy {
+                    ProgressView().tint(AurumColor.onAccent)
+                }
             }
+            .frame(width: 88, height: 88)
+            .contentShape(Circle())
         }
-        .scaleEffect(isPressing && !isRecording && !reduceMotion ? 0.95 : 1)
+        .buttonStyle(.pressable)
         .animation(Motion.respectingReduceMotion(Motion.atelier), value: isRecording)
-        .animation(Motion.respectingReduceMotion(Motion.velvet), value: isPressing)
-        .frame(width: 88, height: 88)
-        .contentShape(Circle())
-        .gesture(
-            DragGesture(minimumDistance: 0)
-                .onChanged { _ in pressBegan() }
-                .onEnded { _ in pressEnded() }
-        )
+        .animation(Motion.respectingReduceMotion(Motion.velvet), value: camera.mode)
         .allowsHitTesting(!isBusy && countdown == nil && camera.state != .idle)
-        .accessibilityElement()
-        .accessibilityLabel(isRecording ? String(localized: "Stop recording") : String(localized: "Shutter"))
-        .accessibilityHint("Tap to take a photo. Touch and hold to record a video.")
-        .accessibilityAddTraits(.isButton)
-        .accessibilityAction { Task { await shutterTapped() } }
-        .accessibilityAction(named: isRecording ? String(localized: "Stop recording") : String(localized: "Record video")) {
-            Task {
-                if isRecording { await finishRecording() } else { startRecording() }
-            }
-        }
+        .accessibilityLabel(shutterLabel)
         .accessibilityIdentifier("camera.shutter")
     }
 
-    private func pressBegan() {
-        guard !isPressing else { return }
-        isPressing = true
-        startedRecordingFromHold = false
-        holdTask?.cancel()
-        holdTask = Task { @MainActor in
-            try? await Task.sleep(nanoseconds: 350_000_000)
-            guard !Task.isCancelled, isPressing, !isRecording else { return }
-            startedRecordingFromHold = true
-            startRecording()
-        }
-    }
-
-    private func pressEnded() {
-        isPressing = false
-        holdTask?.cancel()
-        holdTask = nil
-        if startedRecordingFromHold || isRecording {
-            startedRecordingFromHold = false
-            Task { await finishRecording() }
-        } else {
-            Task { await shutterTapped() }
-        }
+    private var shutterLabel: String {
+        if isRecording { return String(localized: "Stop recording") }
+        return camera.mode == .video ? String(localized: "Record video") : String(localized: "Shutter")
     }
 
     private func cycleTimer() {
@@ -278,6 +374,8 @@ struct CameraView: View {
 
     private func shutterTapped() async {
         guard !isBusy, countdown == nil else { return }
+        if isRecording { return await finishRecording() }
+        if camera.mode == .video { return startRecording() }
         if timerSeconds > 0 {
             for n in stride(from: timerSeconds, through: 1, by: -1) {
                 countdown = n
@@ -285,47 +383,40 @@ struct CameraView: View {
                 try? await Task.sleep(nanoseconds: 1_000_000_000)
             }
             countdown = nil
+            // Closed while counting.
+            guard camera.state == .running else { return }
         }
         await takePhoto()
     }
 
     // MARK: Capture
 
-    /// Captures the original (the look is kept as an edit, not burned in),
-    /// adds it to Photos, and opens it in the Studio wearing the same look.
+    /// Takes the photo at full resolution, keeps it in the app and opens it in
+    /// the Studio. The look is kept as an edit, not burned in. Adding it to
+    /// Photos comes after, so a missing permission can't lose it.
     private func takePhoto() async {
         isBusy = true
         defer { isBusy = false }
-        let live = camera.document
-        // `capturePhoto` grades with `document`; a neutral one returns the original.
-        camera.document = EditDocument(source: live.source)
-        let captured: CIImage
+        let photo: CapturedPhoto
         do {
-            captured = try await camera.capturePhoto()
-            camera.document = live
+            photo = try await camera.capturePhoto()
         } catch {
-            camera.document = live
             message = String(localized: "The photo couldn't be taken. Please try again.")
             return
         }
         Haptics.success()
         flashCapture()
-        guard let data = Self.jpegData(captured) else {
-            message = String(localized: "The photo couldn't be taken. Please try again.")
+        if await app.openNewPhoto(photo.data, fileExtension: photo.fileExtension, lookID: selectedLookID, source: "camera") {
+            camera.stop()
             return
         }
+        // No room left in the app's own storage, perhaps. Photos may still take it.
         do {
-            try await app.deps.photos.save(data, fileExtension: "jpg")
-        } catch {
-            message = String(localized: "AURUM needs permission to add photos. You can allow it in Settings.")
-            return
-        }
-        guard let item = await app.deps.photos.recentPhotos(limit: 1).first else {
+            try await app.deps.photos.save(photo.data, fileExtension: photo.fileExtension)
             message = String(localized: "Saved to Photos")
-            return
+        } catch {
+            message = String(localized: "The photo couldn't be saved. Free up some space and try again.")
         }
-        camera.stop()
-        app.openCapturedPhoto(item, lookID: selectedLookID)
     }
 
     /// A brief white flash over the preview, like a shutter.
@@ -335,58 +426,33 @@ struct CameraView: View {
         withAnimation(.easeOut(duration: 0.35)) { flashOpacity = 0 }
     }
 
-    static func jpegData(_ image: CIImage) -> Data? {
-        let space = image.colorSpace ?? CGColorSpaceCreateDeviceRGB()
-        return CIContext().jpegRepresentation(of: image, colorSpace: space, options: [:])
-    }
-
     private func startRecording() {
         guard !isRecording else { return }
-        camera.startRecording(to: Self.recordingURL())
+        guard let file = try? app.deps.files.newCapture(fileExtension: "mov") else {
+            message = String(localized: "The video couldn't be saved. Please try again.")
+            return
+        }
+        recording = file
+        camera.startRecording(to: file)
         Haptics.apply()
         app.deps.analytics.track(.toolOpened(tool: "camera.record"))
     }
 
-    /// Stops recording, adds the video to Photos and opens it in the video editor.
+    /// Stops recording and opens the video in the video editor, which keeps it
+    /// as a draft. Adding it to Photos comes after.
     private func finishRecording() async {
-        guard isRecording else { return }
+        guard isRecording, !isBusy, let file = recording else { return }
         isBusy = true
         defer { isBusy = false }
-        let size = camera.preview.map { PixelSize(width: $0.width, height: $0.height) } ?? PixelSize(width: 1080, height: 1920)
-        guard let url = await camera.stopRecording() else {
+        await camera.stopRecording()
+        recording = nil
+        // Whatever reached the file counts, even if finishing it went wrong.
+        guard await app.openRecording(file) else {
             message = String(localized: "The video couldn't be saved. Please try again.")
             return
         }
         Haptics.success()
-        let length = (try? await AVURLAsset(url: url).load(.duration).seconds) ?? 0
-        var source = SourceAsset(localIdentifier: LibraryMediaSource.identifier(for: url), pixelSize: size)
-        var duration = length
-        do {
-            try await app.deps.photos.saveVideo(at: url)
-            if let saved = await app.deps.photos.recentVideos(limit: 1).first {
-                source = SourceAsset(localIdentifier: saved.id, pixelSize: saved.pixelSize)
-                duration = saved.duration > 0 ? saved.duration : length
-                try? FileManager.default.removeItem(at: url)
-            }
-        } catch {
-            // Not in Photos: the editor works from the file AURUM recorded.
-        }
-        guard duration > 0 else {
-            message = String(localized: "The video couldn't be saved. Please try again.")
-            return
-        }
         camera.stop()
-        var project = VideoProject(aspect: size.aspectRatio > 1 ? .landscape : .story)
-        project.append(Clip(kind: .video, source: source, sourceDuration: duration))
-        app.openVideo(project, source: "camera")
-    }
-
-    /// Documents/Captures, so a clip kept outside Photos survives a relaunch.
-    static func recordingURL() -> URL {
-        let base = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first ?? FileManager.default.temporaryDirectory
-        let dir = base.appendingPathComponent("Captures", isDirectory: true)
-        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        return dir.appendingPathComponent("AURUM-\(UUID().uuidString.prefix(8)).mov")
     }
 
     // MARK: Denied and failed
@@ -435,6 +501,34 @@ private struct RecordingDot: View {
             .onAppear {
                 guard !reduceMotion, Motion.loopsEnabled else { return }
                 withAnimation(.easeInOut(duration: 0.8).repeatForever(autoreverses: true)) { dim = true }
+            }
+    }
+}
+
+private struct FocusSpot {
+    let id = UUID()
+    let point: CGPoint
+}
+
+/// A thin gold ring where the preview was tapped. It settles onto the spot and
+/// fades; with Reduce Motion it only fades.
+private struct FocusRing: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var hasLanded = false
+    @State private var isGone = false
+
+    var body: some View {
+        Circle()
+            .stroke(AurumColor.accent, lineWidth: 1.5)
+            .frame(width: 68, height: 68)
+            .scaleEffect(hasLanded || reduceMotion ? 1 : 1.35)
+            .opacity(isGone ? 0 : 1)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+            .task {
+                withAnimation(Motion.respectingReduceMotion(Motion.atelier)) { hasLanded = true }
+                try? await Task.sleep(nanoseconds: 900_000_000)
+                withAnimation(.easeOut(duration: 0.4)) { isGone = true }
             }
     }
 }

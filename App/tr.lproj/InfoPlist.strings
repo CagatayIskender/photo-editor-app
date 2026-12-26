@@ -1,5 +1,5 @@
-"NSPhotoLibraryUsageDescription" = "AURUM fotoğraflarını düzenleyebilmen için onları açar. Düzenlemeler cihazında kalır.";
-"NSPhotoLibraryAddUsageDescription" = "AURUM bitmiş fotoğraflarını arşivine kaydeder.";
+"NSPhotoLibraryUsageDescription" = "AURUM aynı günün fotoğraflarını önermek ve kaydettiğin çalışmaları açmak için arşivine bakar. Hiçbir şey cihazından çıkmaz.";
+"NSPhotoLibraryAddUsageDescription" = "AURUM bitmiş çalışmalarını ve kamerasıyla çektiklerini arşivine ekler.";
 "NSCameraUsageDescription" = "AURUM kamerasıyla, seçtiğin görünüm uygulanmış halde fotoğraf ve video çekersin.";
 "NSMicrophoneUsageDescription" = "AURUM video çekerken sesi kaydeder.";
 "CFBundleDisplayName" = "AURUM";

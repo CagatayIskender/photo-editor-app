@@ -45,7 +45,11 @@ public final class RollModel: ObservableObject {
     let deps: AppDependencies
     let entitlement: () -> Entitlement
     private let rollID = UUID()
+    private var hasSuggestions = false
     private var requested: Set<String> = []
+    /// AURUM has not been allowed or refused to look into the library, so it
+    /// can offer to find the photos of the same day.
+    @Published public private(set) var canAskForSuggestions = false
 
     static let suggestionLimit = 40
     static let framePointSize: CGFloat = 120
@@ -66,27 +70,63 @@ public final class RollModel: ObservableObject {
         Roll.limit(for: entitlement()).map { max(0, $0 - frames.filter { $0.status != .skipped }.count) }
     }
 
+    /// The most photos that can be picked by hand; nil for no limit. Picked
+    /// ones take the place of chosen ones that are not printed yet.
+    var pickLimit: Int? {
+        Roll.limit(for: entitlement()).map { max(0, $0 - frames.filter { $0.status != .skipped && $0.status != .chosen }.count) }
+    }
+
+    /// Adds photos picked by hand, chosen and at the start of the strip.
+    func add(_ photos: [LibraryPhoto]) {
+        guard !isPrinting else { return }
+        var picked: [Frame] = []
+        for photo in photos where photo.id != document.source.localIdentifier && !picked.contains(where: { $0.id == photo.id }) {
+            var frame = frames.first { $0.id == photo.id } ?? Frame(photo: photo, picture: nil, status: .skipped)
+            if frame.status == .skipped { frame.status = .chosen }
+            picked.append(frame)
+        }
+        let ids = Set(picked.map(\.id))
+        frames = picked + frames.filter { !ids.contains($0.id) }
+        // Over the limit, the last ones chosen make room.
+        guard let limit = pickLimit else { return }
+        for i in frames.indices.filter({ frames[$0].status == .chosen }).dropFirst(limit) { frames[i].status = .skipped }
+    }
+
+    /// Asks for the library, then offers the photos of the same day.
+    func suggest() async {
+        _ = await deps.photos.requestAccess()
+        await load()
+    }
+
     /// Lays out the photos taken on the same day, nearest first and already
     /// chosen up to the limit. When that day has no others, the most recent
-    /// photos are offered with none chosen.
+    /// photos are offered with none chosen. Photos picked by hand stay in front.
     func load() async {
-        guard frames.isEmpty else { return }
-        switch deps.photos.access() {
-        case .full, .limited: break
-        default: return
-        }
+        guard !hasSuggestions else { return }
+        let access = deps.photos.access()
+        canAskForSuggestions = access == .notDetermined
+        guard access == .full || access == .limited else { return }
+        hasSuggestions = true
         let photos = await deps.photos.recentPhotos(limit: 600)
         let prints = await deps.prints.list().map(\.record.createdAt)
         let source = document.source.localIdentifier
+        // A photo kept in the app stands for one in the library, known by its size and when it was taken.
+        let copy = MediaFiles.url(from: source).map { file in
+            LibraryPhoto(id: source, pixelSize: document.source.pixelSize, creationDate: MediaFiles.dateTaken(at: file))
+        }
         let candidates = photos.filter { photo in
             guard photo.id != source else { return false }
+            if let copy, copy.pixelSize == photo.pixelSize, let taken = copy.creationDate, let date = photo.creationDate,
+               abs(taken.timeIntervalSince(date)) < 2 { return false }
             // AURUM's own prints are in the library too; a print's record is written moments after the photo.
             guard let date = photo.creationDate else { return true }
             return !prints.contains { abs($0.timeIntervalSince(date)) < 5 }
         }
-        let offer = Roll.suggestions(for: photos.first { $0.id == source }, from: candidates, date: \.creationDate, limit: Self.suggestionLimit)
-        let chosen = offer.sameDay ? min(Roll.limit(for: entitlement()) ?? 8, 8) : 0
-        frames = offer.photos.enumerated().map { Frame(photo: $1, picture: nil, status: $0 < chosen ? .chosen : .skipped) }
+        let offer = Roll.suggestions(for: copy ?? photos.first { $0.id == source }, from: candidates, date: \.creationDate, limit: Self.suggestionLimit)
+        let known = Set(frames.map(\.id))
+        let chosen = offer.sameDay && frames.isEmpty ? min(Roll.limit(for: entitlement()) ?? 8, 8) : 0
+        frames += offer.photos.filter { !known.contains($0.id) }.enumerated()
+            .map { Frame(photo: $1, picture: nil, status: $0 < chosen ? .chosen : .skipped) }
     }
 
     /// Called as a frame scrolls into view.

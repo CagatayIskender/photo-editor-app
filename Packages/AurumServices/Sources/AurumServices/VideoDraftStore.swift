@@ -22,8 +22,8 @@ public struct VideoDraftSummary: Identifiable, Equatable, Sendable {
 }
 
 /// Keeps video edits while they are being made: `<id>.json` and a `<id>.jpg`
-/// poster (Application Support/VideoDrafts in the app). Photos and clips stay
-/// in the user's library and are never copied.
+/// poster (Application Support/VideoDrafts in the app). Photos and clips are
+/// not part of a draft; see `MediaFiles` for when AURUM keeps a copy.
 public actor VideoDraftStore {
     private let directory: URL
 
@@ -74,6 +74,11 @@ public actor VideoDraftStore {
                 )
             }
             .sorted { $0.modifiedAt > $1.modifiedAt }
+    }
+
+    /// Which of `fileNames` any draft uses; throws when one can't be read.
+    public func mentioned(_ fileNames: [String]) throws -> Set<String> {
+        try DraftText.mentioned(fileNames, in: directory)
     }
 
     public func delete(id: UUID) throws {

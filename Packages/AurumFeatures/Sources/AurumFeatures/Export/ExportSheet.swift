@@ -33,7 +33,7 @@ struct ExportSheet: View {
     var body: some View {
         Group {
             if model.phase == .saved {
-                SavedView(model: model, roll: model.roll, picture: model.savedPicture ?? picture, showPaywall: {
+                SavedView(app: app, model: model, roll: model.roll, picture: model.savedPicture ?? picture, showPaywall: {
                     isRollPaywall = true
                     model.showPaywall()
                 }, onDone: { dismiss() })

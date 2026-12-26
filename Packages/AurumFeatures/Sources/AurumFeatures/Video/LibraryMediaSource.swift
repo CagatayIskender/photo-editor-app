@@ -8,13 +8,11 @@ import AurumServices
 /// Supplies the video renderer with media from the user's library, files the
 /// camera wrote, bundled music and songs the user imported.
 ///
-/// A clip's `localIdentifier` is normally a Photos identifier. Clips recorded
-/// when the library can't be read use a `file://` URL instead, so they still
-/// open in the editor.
+/// A clip's `localIdentifier` is a Photos identifier, or a `file://` one for
+/// media kept in the app (see `MediaFiles`). The photo library reads both.
 public struct LibraryMediaSource: VideoMediaSource {
     public enum MediaError: Error {
         case musicNotFound
-        case imageNotReadable
     }
 
     let photos: PhotoLibraryService
@@ -28,25 +26,11 @@ public struct LibraryMediaSource: VideoMediaSource {
     // MARK: VideoMediaSource
 
     public func videoAsset(for localIdentifier: String) async throws -> AVAsset {
-        if let url = Self.fileURL(from: localIdentifier) {
-            return AVURLAsset(url: url)
-        }
-        return try await photos.videoAsset(for: localIdentifier)
+        try await photos.videoAsset(for: localIdentifier)
     }
 
     public func image(for localIdentifier: String, maxPixelSize: CGFloat?) async throws -> CIImage {
-        guard let url = Self.fileURL(from: localIdentifier) else {
-            return try await photos.image(for: localIdentifier, maxPixelSize: maxPixelSize)
-        }
-        guard let image = CIImage(contentsOf: url, options: [.applyOrientationProperty: true]) else {
-            throw MediaError.imageNotReadable
-        }
-        let upright = image.transformed(by: CGAffineTransform(translationX: -image.extent.minX, y: -image.extent.minY))
-        guard let maxPixelSize else { return upright }
-        let longest = max(upright.extent.width, upright.extent.height)
-        guard longest > maxPixelSize, longest > 0 else { return upright }
-        let scale = maxPixelSize / longest
-        return upright.transformed(by: CGAffineTransform(scaleX: scale, y: scale))
+        try await photos.image(for: localIdentifier, maxPixelSize: maxPixelSize)
     }
 
     public func musicURL(for source: MusicSelection.Source) async throws -> URL {
@@ -64,28 +48,10 @@ public struct LibraryMediaSource: VideoMediaSource {
 
     /// False when a clip's photo, video or file is gone.
     func contains(_ identifier: String) async -> Bool {
-        if let url = Self.fileURL(from: identifier) { return FileManager.default.fileExists(atPath: url.path) }
-        return await photos.contains(identifier)
+        await photos.contains(identifier)
     }
 
     // MARK: Files
-
-    /// The file a `file://` identifier points to, or nil for a Photos identifier.
-    public static func fileURL(from identifier: String) -> URL? {
-        guard identifier.hasPrefix("file://"), let url = URL(string: identifier), url.isFileURL else { return nil }
-        // The app's folder moves when the app is updated; the file inside Documents stays the same.
-        if !FileManager.default.fileExists(atPath: url.path),
-           let inside = url.path.range(of: "/Documents/"),
-           let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first {
-            return documents.appendingPathComponent(String(url.path[inside.upperBound...]))
-        }
-        return url
-    }
-
-    /// An identifier for a local file, for clips that are not in the library.
-    public static func identifier(for fileURL: URL) -> String {
-        fileURL.absoluteString
-    }
 
     /// Documents/Music, where imported songs are copied. Created on first use.
     public static func importedMusicDirectory() -> URL {

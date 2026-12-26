@@ -26,6 +26,23 @@ public protocol DraftStore: Sendable {
     func load(id: UUID) async throws -> EditDocument
     func list() async -> [DraftSummary]
     func delete(id: UUID) async throws
+    /// Which of `fileNames` any draft uses. Throws when a draft can't be read,
+    /// so nothing is deleted on a guess.
+    func mentioned(_ fileNames: [String]) async throws -> Set<String>
+}
+
+/// Looks for file names in the drafts of a folder as text, so a draft written
+/// by another version of the app counts too.
+enum DraftText {
+    static func mentioned(_ fileNames: [String], in directory: URL) throws -> Set<String> {
+        guard !fileNames.isEmpty, FileManager.default.fileExists(atPath: directory.path) else { return [] }
+        var found: Set<String> = []
+        for url in try FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil) where url.pathExtension == "json" {
+            let text = try String(contentsOf: url, encoding: .utf8)
+            for name in fileNames where !found.contains(name) && text.contains(name) { found.insert(name) }
+        }
+        return found
+    }
 }
 
 extension DraftStore {
@@ -35,7 +52,8 @@ extension DraftStore {
 }
 
 /// Stores each draft as `<id>.json` plus `<id>.jpg` in a directory
-/// (Application Support/Drafts in the app). The original photo is never copied.
+/// (Application Support/Drafts in the app). The original photo
+/// is not part of a draft; see `MediaFiles` for when AURUM keeps a copy.
 public actor FileDraftStore: DraftStore {
     private let directory: URL
     private let catalog: LookCatalog?
@@ -94,6 +112,10 @@ public actor FileDraftStore: DraftStore {
 
     private static func writtenAt(_ url: URL) -> Date? {
         (try? FileManager.default.attributesOfItem(atPath: url.path))?[.modificationDate] as? Date
+    }
+
+    public func mentioned(_ fileNames: [String]) async throws -> Set<String> {
+        try DraftText.mentioned(fileNames, in: directory)
     }
 
     /// Names a draft after its looks, for example "Linen + Graphite".
