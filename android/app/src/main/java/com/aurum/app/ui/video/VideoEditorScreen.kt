@@ -41,7 +41,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -86,6 +85,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.media3.common.util.UnstableApi
 import com.aurum.app.imaging.OverlayPainter
 import com.aurum.app.l10n.tr
@@ -113,6 +114,7 @@ import com.aurum.core.OverlayContent
 import com.aurum.core.Seconds
 import com.aurum.core.TimedLayer
 import com.aurum.core.Transition
+import com.aurum.core.VideoDraft
 import com.aurum.core.VideoProject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -131,14 +133,8 @@ import kotlin.math.roundToInt
  */
 @androidx.annotation.OptIn(UnstableApi::class)
 @Composable
-fun VideoEditorScreen(model: AppViewModel, project: VideoProject?, source: String) {
-    var current by remember(project) { mutableStateOf(project) }
-    val start = current
-    if (start == null) {
-        PickMedia(model, onPicked = { current = it })
-    } else {
-        Editor(model, start)
-    }
+fun VideoEditorScreen(model: AppViewModel, draft: VideoDraft?) {
+    if (draft == null) PickMedia(model, onPicked = model::openVideo) else Editor(model, draft)
 }
 
 /** Asks for photos and clips, in picking order, and builds a plain timeline from them. */
@@ -156,7 +152,7 @@ private fun PickMedia(model: AppViewModel, onPicked: (VideoProject) -> Unit) {
         }
         probing = true
         scope.launch {
-            val picked: List<PickedMedia> = withContext(Dispatchers.IO) { uris.mapNotNull { MediaProbe.probe(context, it) } }
+            val picked: List<PickedMedia> = withContext(Dispatchers.IO) { MediaProbe.probeAll(context, uris) }
             probing = false
             if (picked.isEmpty()) failed = true else onPicked(MediaProbe.project(picked))
         }
@@ -176,18 +172,19 @@ private fun PickMedia(model: AppViewModel, onPicked: (VideoProject) -> Unit) {
 
 @androidx.annotation.OptIn(UnstableApi::class)
 @Composable
-private fun Editor(app: AppViewModel, project: VideoProject) {
+private fun Editor(app: AppViewModel, draft: VideoDraft) {
     val p = LocalPalette.current
     val context = LocalContext.current
-    val model = remember(project.id) { VideoEditorModel(context, app.container, project) }
+    val model = remember(draft.id) { VideoEditorModel(context, app.container, draft) }
     DisposableEffect(model) { onDispose { model.close() } }
-    var confirmClose by remember { mutableStateOf(false) }
-    fun requestClose() { if (model.lastSavedProject == model.project) app.closeFlow() else confirmClose = true }
-    BackHandler(enabled = !model.isExportPresented) { requestClose() }
+    // The system may end the app any time after it leaves the screen.
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { model.keep(withPoster = true) }
+    // Every change is kept, so leaving asks nothing.
+    BackHandler(enabled = !model.isExportPresented) { app.closeFlow() }
 
     Box(Modifier.fillMaxSize().background(p.background)) {
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
-            TopBar(model, onClose = { requestClose() })
+            TopBar(model, onClose = app::closeFlow)
             PlayerArea(model, Modifier.weight(1f).fillMaxWidth())
             Transport(model)
             Timeline(model, Modifier.fillMaxWidth().height(112.dp))
@@ -214,30 +211,6 @@ private fun Editor(app: AppViewModel, project: VideoProject) {
         AnimatedVisibility(model.isExportPresented, enter = fadeIn(motion()), exit = fadeOut(motion())) {
             VideoExportSheet(app, model, onDismiss = { model.isExportPresented = false })
         }
-    }
-
-    if (confirmClose) {
-        AlertDialog(
-            onDismissRequest = { confirmClose = false },
-            containerColor = p.surface,
-            title = { Text(tr("Discard this video?"), style = AurumType.headline, color = p.textPrimary) },
-            text = { Text(tr("Videos aren't kept as drafts yet. Export it first to keep it."), style = AurumType.body, color = p.textSecondary) },
-            confirmButton = {
-                Text(
-                    tr("Discard"), style = AurumType.headline, color = Color(0xFFE5826F),
-                    modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button) {
-                        confirmClose = false
-                        app.closeFlow()
-                    }.padding(12.dp),
-                )
-            },
-            dismissButton = {
-                Text(
-                    tr("Keep editing"), style = AurumType.headline, color = p.accent,
-                    modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button) { confirmClose = false }.padding(12.dp),
-                )
-            },
-        )
     }
 }
 

@@ -143,6 +143,7 @@ public final class VideoExportViewModel: ObservableObject {
             }
             if toPhotos {
                 try await deps.photos.saveVideo(at: url)
+                await recordPrint()
                 phase = .saved
                 deps.analytics.track(.shared(destination: "photos"))
             } else {
@@ -154,6 +155,14 @@ public final class VideoExportViewModel: ObservableObject {
         } catch {
             phase = .failed(String(localized: "The export didn't finish. Please try again."))
         }
+    }
+
+    /// Lists the finished video among the prints, so its edit no longer waits to be finished.
+    private func recordPrint() async {
+        // Pictured at the video's own shape; the store keeps a small copy.
+        guard let poster = try? await VideoPoster.render(project, media: media, engine: deps.engine, maxPixelSize: Int(StudioViewModel.draftPixelSize)),
+              let jpeg = StudioViewModel.jpegThumbnail(of: poster) else { return }
+        await deps.prints.record(kind: PrintRecord.video, documentID: original.id, lookID: project.lookID, picture: jpeg)
     }
 
     public func reset() {

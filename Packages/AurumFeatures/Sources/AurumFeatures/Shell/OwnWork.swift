@@ -34,6 +34,24 @@ extension MonthStamp {
     }
 }
 
+/// A video's length on its picture.
+struct DurationMark: View {
+    let seconds: Double
+
+    var body: some View {
+        HStack(spacing: 3) {
+            Image(systemName: "play.fill").font(.system(size: 8))
+            Text(verbatim: VideoEditorView.timecode(seconds)).font(AurumTextStyle.caption.font).monospacedDigit()
+        }
+        .foregroundColor(AurumColor.textPrimary)
+        .padding(.leading, 6)
+        .padding(.trailing, 8)
+        .padding(.vertical, 3)
+        .background(Capsule().fill(AurumColor.background.opacity(0.66)))
+        .accessibilityHidden(true)
+    }
+}
+
 /// The edit the user left, large, with one way back into it.
 struct ContinueHero: View {
     @ObservedObject var app: AppModel
@@ -42,7 +60,7 @@ struct ContinueHero: View {
 
     var body: some View {
         Button { app.open(work) } label: {
-            StoredPicture(url: work.thumbnailURL, maxPixelSize: 1080, version: "\(app.sharpened.contains(work.id))|\(work.modifiedAt.timeIntervalSince1970)")
+            StoredPicture(url: work.thumbnailURL, maxPixelSize: 1080, version: "\(app.sharpened.contains(work.id))|\(work.modifiedAt.timeIntervalSince1970)|\(work.thumbnailURL != nil)")
                 .modifier(Settling())
                 .frame(maxWidth: .infinity)
                 .frame(height: height)
@@ -59,7 +77,7 @@ struct ContinueHero: View {
                 .overlay(alignment: .bottomLeading) {
                     HStack(alignment: .bottom, spacing: Spacing.s) {
                         VStack(alignment: .leading, spacing: 4) {
-                            Text("The frame you left").aurumText(.body)
+                            Text(work.isVideo ? "The video you left" : "The frame you left").aurumText(.body)
                             Text(work.title).aurumText(.display).lineLimit(2).minimumScaleFactor(0.7).multilineTextAlignment(.leading)
                         }
                         Spacer(minLength: 0)
@@ -72,6 +90,9 @@ struct ContinueHero: View {
                             .background(Capsule().fill(AurumColor.accent))
                     }
                     .padding(20)
+                }
+                .overlay(alignment: .topLeading) {
+                    if let duration = work.duration { DurationMark(seconds: duration).padding(Spacing.s) }
                 }
                 .clipShape(RoundedRectangle(cornerRadius: Radius.card))
         }
@@ -186,6 +207,9 @@ struct DraftTile: View {
                 .aspectRatio(0.8, contentMode: .fit)
                 .clipShape(RoundedRectangle(cornerRadius: Radius.thumbnail))
                 .overlay(RoundedRectangle(cornerRadius: Radius.thumbnail).stroke(AurumColor.hairline, lineWidth: 0.5))
+                .overlay(alignment: .bottomLeading) {
+                    if let duration = work.duration { DurationMark(seconds: duration).padding(6) }
+                }
             Text(work.title).aurumText(.caption).lineLimit(1)
         }
         .accessibilityElement(children: .ignore)

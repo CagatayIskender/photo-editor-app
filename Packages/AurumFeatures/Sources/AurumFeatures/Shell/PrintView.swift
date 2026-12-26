@@ -9,7 +9,7 @@ struct PrintView: View {
     let print: PrintSummary
 
     private var record: PrintRecord { print.record }
-    private var canEdit: Bool { app.drafts.contains { $0.id == record.documentID } }
+    private var canEdit: Bool { app.drafts.contains { $0.id == record.documentID } || app.videoDrafts.contains { $0.id == record.documentID } }
     private var shape: CGFloat {
         min(max(CGFloat(record.width) / CGFloat(max(record.height, 1)), 0.4), 2.5)
     }

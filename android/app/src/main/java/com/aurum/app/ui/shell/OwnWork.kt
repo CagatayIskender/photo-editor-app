@@ -13,10 +13,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -34,6 +37,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.aurum.app.data.PrintSummary
 import com.aurum.app.l10n.tr
+import com.aurum.app.l10n.trDynamic
 import com.aurum.app.ui.AppViewModel
 import com.aurum.app.ui.VaultSection
 import com.aurum.app.ui.common.Curves
@@ -44,6 +48,8 @@ import com.aurum.app.ui.theme.AurumType
 import com.aurum.app.ui.theme.LocalPalette
 import com.aurum.app.ui.theme.LocalReduceMotion
 import com.aurum.app.ui.theme.Spacing
+import com.aurum.app.ui.video.VideoIcons
+import com.aurum.app.ui.video.timecode
 import com.aurum.core.MonthlySheet
 import com.aurum.core.PrintRecord
 
@@ -57,13 +63,33 @@ fun printTitle(model: AppViewModel, record: PrintRecord): String =
         else -> tr("Untitled edit")
     }
 
+/** What an unfinished edit is called. Template names are translated; look names are the same everywhere. */
+@Composable
+fun workTitle(work: UnfinishedWork): String = when {
+    !work.isVideo -> work.title ?: tr("Untitled edit")
+    else -> work.title?.let { trDynamic(it) } ?: tr("Video")
+}
+
+/** A video's length on its picture. */
+@Composable
+fun DurationMark(seconds: Double, modifier: Modifier = Modifier) {
+    val p = LocalPalette.current
+    Row(
+        modifier.clip(CircleShape).background(p.background.copy(alpha = 0.66f)).padding(start = 6.dp, end = 8.dp, top = 3.dp, bottom = 3.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp),
+    ) {
+        Icon(VideoIcons.play, null, tint = p.textPrimary, modifier = Modifier.size(11.dp))
+        Text(timecode(seconds), style = AurumType.caption, color = p.textPrimary, maxLines = 1)
+    }
+}
+
 /** The edit the user left, large, with one way back into it. */
 @Composable
 fun ContinueHero(model: AppViewModel, work: UnfinishedWork, modifier: Modifier = Modifier) {
     val p = LocalPalette.current
-    val title = work.title ?: tr("Untitled edit")
+    val title = workTitle(work)
     // Drafts saved by earlier versions are too small for this size.
-    LaunchedEffect(work.id) { model.container.drafts.sharpen(work.id) }
+    LaunchedEffect(work.id) { if (!work.isVideo) model.container.drafts.sharpen(work.id) }
     Box(
         modifier.fillMaxWidth().height(360.dp).clip(RoundedCornerShape(18.dp))
             .pressClickable(onClickLabel = tr("Continue"), scale = 0.985f) { model.open(work) },
@@ -72,11 +98,12 @@ fun ContinueHero(model: AppViewModel, work: UnfinishedWork, modifier: Modifier =
         Box(Modifier.matchParentSize().background(Brush.verticalGradient(0.35f to Color.Transparent, 0.72f to p.background.copy(alpha = 0.66f), 1f to p.background.copy(alpha = 0.95f))))
         Row(Modifier.align(Alignment.BottomStart).padding(20.dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(tr("The frame you left"), style = AurumType.body, color = p.textPrimary)
+                Text(if (work.isVideo) tr("The video you left") else tr("The frame you left"), style = AurumType.body, color = p.textPrimary)
                 Text(title, style = AurumType.display, color = p.textPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() })
             }
             GoldButton(tr("Continue"), onClick = { model.open(work) }, compact = true)
         }
+        work.duration?.let { DurationMark(it, Modifier.align(Alignment.TopStart).padding(Spacing.s)) }
     }
 }
 
@@ -141,9 +168,12 @@ fun PrintTile(model: AppViewModel, print: PrintSummary, modifier: Modifier = Mod
 @Composable
 fun DraftTile(work: UnfinishedWork, modifier: Modifier = Modifier) {
     val p = LocalPalette.current
-    val title = work.title ?: tr("Untitled edit")
+    val title = workTitle(work)
     Column(modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        StoredPicture(work.thumbnail, 320, tr("Draft, %@", title), Modifier.fillMaxWidth().aspectRatio(0.8f).clip(RoundedCornerShape(10.dp)), version = work.pictureMadeAt)
+        Box {
+            StoredPicture(work.thumbnail, 320, tr("Draft, %@", title), Modifier.fillMaxWidth().aspectRatio(0.8f).clip(RoundedCornerShape(10.dp)), version = work.pictureMadeAt)
+            work.duration?.let { DurationMark(it, Modifier.align(Alignment.BottomStart).padding(6.dp)) }
+        }
         Text(title, style = AurumType.caption, color = p.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }

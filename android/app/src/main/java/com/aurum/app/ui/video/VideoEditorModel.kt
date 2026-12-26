@@ -31,6 +31,7 @@ import com.aurum.core.TextOverlay
 import com.aurum.core.TimedLayer
 import com.aurum.core.Transition
 import com.aurum.core.Undoable
+import com.aurum.core.VideoDraft
 import com.aurum.core.VideoExportRules
 import com.aurum.core.VideoProject
 import com.aurum.core.wholeSeconds
@@ -94,28 +95,29 @@ enum class TransitionChoice(val titleKey: String) {
  * [beginInteraction], any number of edits, then [endInteraction].
  */
 @UnstableApi
-class VideoEditorModel(context: Context, val container: AppContainer, initial: VideoProject) {
+class VideoEditorModel(context: Context, val container: AppContainer, draft: VideoDraft) {
     private val app = context.applicationContext
     val content = VideoContent.get(app)
     val catalog = container.catalog
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val renderer = VideoRenderer(app, catalog, content)
+    private val drafts = container.videoDrafts
+    // The screen is made again when the phone turns; the edit goes on from its last state.
+    private val initial = drafts.current(draft).project
     private val history = Undoable(initial)
 
     var project by mutableStateOf(initial)
         private set
 
-    /** The project as it was last exported; closing without changes since then needs no warning. */
-    var lastSavedProject: VideoProject? = null
     var canUndo by mutableStateOf(false)
         private set
     var canRedo by mutableStateOf(false)
         private set
     var activeTool by mutableStateOf<VideoTool?>(null)
-    var selectedClipID by mutableStateOf(initial.clips.firstOrNull()?.id)
+    var selectedClipID by mutableStateOf(drafts.current(draft).selectedClipID ?: initial.clips.firstOrNull()?.id)
     var selectedLayerID by mutableStateOf<UUID?>(null)
     var selectedEffectID by mutableStateOf<UUID?>(null)
-    var playhead by mutableStateOf(0.0)
+    var playhead by mutableStateOf(drafts.current(draft).playhead.coerceIn(0.0, max(0.0, initial.duration - 0.01)))
         private set
     var isPlaying by mutableStateOf(false)
         private set
@@ -139,6 +141,12 @@ class VideoEditorModel(context: Context, val container: AppContainer, initial: V
 
     val duration: Seconds get() = project.duration
 
+    /** When the edit last changed. Undo brings back an older project, but is itself a change. */
+    private var changedAt: Instant = initial.modifiedAt
+    private var saveJob: Job? = null
+    /** The edit as it was last pictured. */
+    private var pictured: VideoProject? = initial.takeIf { drafts.contains(it.id) }
+
     init {
         player.repeatMode = Player.REPEAT_MODE_OFF
         player.addListener(object : Player.Listener {
@@ -151,6 +159,31 @@ class VideoEditorModel(context: Context, val container: AppContainer, initial: V
             }
         })
         scheduleRebuild(immediately = true)
+        // What was just picked is already worth keeping.
+        if (!drafts.contains(initial.id)) keep(withPoster = true)
+    }
+
+    // ---------------------------------------------------------------- draft
+
+    private fun draftNow() = VideoDraft(project.copy(modifiedAt = changedAt), playhead, selectedClipID)
+
+    /** Writes the draft now; the store finishes even when the editor closes meanwhile. */
+    fun keep(withPoster: Boolean) {
+        saveJob?.cancel()
+        // Only looked at: what is stored stays as it is.
+        if (project == initial && changedAt == initial.modifiedAt && drafts.contains(initial.id)) return
+        val picture = withPoster && pictured != project
+        if (picture) pictured = project
+        drafts.save(draftNow(), picture)
+    }
+
+    private fun keepSoon() {
+        drafts.note(draftNow())
+        saveJob?.cancel()
+        saveJob = scope.launch {
+            delay(SAVE_DELAY_MS)
+            keep(withPoster = false)
+        }
     }
 
     // ---------------------------------------------------------------- editing
@@ -195,6 +228,8 @@ class VideoEditorModel(context: Context, val container: AppContainer, initial: V
         if (selectedLayerID != null && project.layers.none { it.id == selectedLayerID }) selectedLayerID = null
         if (selectedEffectID != null && project.effects.none { it.id == selectedEffectID }) selectedEffectID = null
         playhead = min(playhead, max(0.0, project.duration - 0.01))
+        changedAt = Instant.now().wholeSeconds
+        keepSoon()
         scheduleRebuild()
     }
 
@@ -502,6 +537,7 @@ class VideoEditorModel(context: Context, val container: AppContainer, initial: V
     fun close() {
         if (isClosed) return
         isClosed = true
+        keep(withPoster = true)
         scope.cancel()
         player.release()
         isPlaying = false
@@ -520,6 +556,8 @@ class VideoEditorModel(context: Context, val container: AppContainer, initial: V
         const val PREVIEW_PIXEL_SIZE = 960
         /** Wait after the last edit before rebuilding the preview. */
         const val REBUILD_DELAY_MS = 350L
+        /** Wait after the last edit before writing the draft. */
+        const val SAVE_DELAY_MS = 600L
         /** Aspects offered for video; free and original don't apply to a timeline. */
         val aspects = listOf(AspectPreset.story, AspectPreset.portrait, AspectPreset.square, AspectPreset.landscape)
     }

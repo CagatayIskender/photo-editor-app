@@ -11,7 +11,9 @@ import com.aurum.app.data.DraftStore
 import com.aurum.app.data.Prefs
 import com.aurum.app.data.PresetStore
 import com.aurum.app.data.PrintStore
+import com.aurum.app.data.VideoDraftStore
 import com.aurum.app.reminders.TrialReminder
+import com.aurum.app.video.VideoPoster
 import com.aurum.core.BrandConfig
 import com.aurum.core.ContentCatalogs
 import com.aurum.core.DropSchedule
@@ -48,6 +50,8 @@ class AppContainer(context: Context) {
 
     val prefs = Prefs(app)
     val drafts = DraftStore(app, catalog, renderer)
+    val videoPoster = VideoPoster(app, renderer)
+    val videoDrafts = VideoDraftStore(app, catalog) { videoPoster.render(it, DraftStore.THUMBNAIL_SIZE) }
     val presets = PresetStore(app)
     val prints = PrintStore(app)
 

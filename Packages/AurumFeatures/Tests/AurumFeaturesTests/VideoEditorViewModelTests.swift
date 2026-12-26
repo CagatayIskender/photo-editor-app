@@ -42,6 +42,33 @@ final class VideoEditorViewModelTests: XCTestCase {
         XCTAssertEqual(model.project.clips.count, 4)
     }
 
+    func testEditsAreKeptAndReopenWhereTheyWereLeft() async throws {
+        let (model, deps) = try makeModel()
+        model.setAspect(.square)
+        model.seek(to: 7)
+        model.selectClip(model.project.clips[1].id)
+        model.close()
+        await model.draftIsWritten()
+        let draft = try await deps.videoDrafts.load(id: model.project.id)
+        XCTAssertEqual(draft.project.clips, model.project.clips)
+        XCTAssertEqual(draft.project.aspect, .square)
+        let again = VideoEditorViewModel(draft: draft, deps: deps, entitlement: { .free }, buildsPreview: false)
+        XCTAssertEqual(again.playhead, 7, accuracy: 1e-9)
+        XCTAssertEqual(again.selectedClipID, model.project.clips[1].id)
+        let listed = await deps.videoDrafts.list()
+        XCTAssertEqual(listed.map(\.duration), [13])
+    }
+
+    func testAVideoWaitsUntilItIsPrinted() throws {
+        let summary = VideoDraftSummary(id: UUID(), templateID: nil, lookID: nil, modifiedAt: Date(timeIntervalSince1970: 100), duration: 9, thumbnailURL: nil)
+        let work = UnfinishedWork(summary, title: "T")
+        func print(_ t: Double) -> PrintSummary {
+            PrintSummary(record: PrintRecord(createdAt: Date(timeIntervalSince1970: t), kind: PrintRecord.video, documentID: summary.id, width: 1, height: 1), thumbnailURL: nil)
+        }
+        XCTAssertEqual(UnfinishedWork.list(drafts: [], videos: [work], prints: [print(99)]).map(\.duration), [9])
+        XCTAssertTrue(UnfinishedWork.list(drafts: [], videos: [work], prints: [print(100)]).isEmpty)
+    }
+
     func testSplitTooCloseToAnEdgeDoesNothing() throws {
         let (model, _) = try makeModel()
         model.seek(to: 0.05)
