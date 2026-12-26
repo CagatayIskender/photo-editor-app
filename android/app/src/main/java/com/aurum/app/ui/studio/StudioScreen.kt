@@ -1,19 +1,17 @@
 package com.aurum.app.ui.studio
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
-import androidx.compose.animation.togetherWith
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.graphics.StrokeCap
-import com.aurum.app.ui.common.aurumRiseIn
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -29,15 +27,16 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -45,18 +44,23 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.aurum.app.l10n.tr
 import com.aurum.app.ui.AppViewModel
 import com.aurum.app.ui.common.AurumIcons
+import com.aurum.app.ui.common.DialSound
 import com.aurum.app.ui.common.IconAction
+import com.aurum.app.ui.common.LocalDialSound
 import com.aurum.app.ui.common.TextAction
+import com.aurum.app.ui.common.aurumRiseIn
 import com.aurum.app.ui.common.motion
 import com.aurum.app.ui.theme.AurumType
 import com.aurum.app.ui.theme.LocalPalette
@@ -69,7 +73,11 @@ fun StudioScreen(model: AppViewModel, session: StudioSession) {
     val source = session.document.source.pixelSize
     Crossfade(session.isChoosingLook, animationSpec = motion(520), label = "lookSheet") { choosing ->
         when {
-            !choosing -> Editor(model, session)
+            !choosing -> {
+                val sound = remember(session) { DialSound(session.container.prefs) }
+                DisposableEffect(sound) { onDispose { sound.release() } }
+                CompositionLocalProvider(LocalDialSound provides sound) { Editor(model, session) }
+            }
             session.loadFailed -> Box(Modifier.fillMaxSize().background(LocalPalette.current.background).statusBarsPadding()) {
                 IconAction(AurumIcons.close, tr("Close"), model::back)
                 Text(tr("This photo couldn't be opened."), style = AurumType.body, color = LocalPalette.current.textTertiary, modifier = Modifier.align(Alignment.Center))

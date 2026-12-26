@@ -36,6 +36,11 @@ class Prefs(context: Context) {
         get() = sp.getBoolean(KEY_ZOOM_HINT, false)
         set(value) = sp.edit().putBoolean(KEY_ZOOM_HINT, value).apply()
 
+    /** Whether the Studio's dial ticks out loud. */
+    var dialSound: Boolean
+        get() = sp.getBoolean(KEY_DIAL_SOUND, false)
+        set(value) = sp.edit().putBoolean(KEY_DIAL_SOUND, value).apply()
+
     /** Only used by the debug membership store. */
     var debugMember: Boolean
         get() = sp.getBoolean(KEY_DEBUG_MEMBER, false)
@@ -67,6 +72,7 @@ class Prefs(context: Context) {
         const val KEY_VIBES = "aurum.vibes"
         const val KEY_FAVOURITES = "aurum.favouriteLooks"
         const val KEY_SEEN_MONTH = "aurum.monthlySheet.seen"
+        const val KEY_DIAL_SOUND = "aurum.dialSound"
         const val KEY_ZOOM_HINT = "aurum.zoomHint.seen"
         const val KEY_DEBUG_MEMBER = "aurum.debug.member"
     }

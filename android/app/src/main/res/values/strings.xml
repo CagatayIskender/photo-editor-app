@@ -163,6 +163,7 @@
     <string name="s_cut">Cut</string>
     <string name="s_cut_to_the_beat">Cut to the beat</string>
     <string name="s_day_lld">Day %d</string>
+    <string name="s_decrease">Decrease %s</string>
     <string name="s_deep_shadows_and_cool_quiet_light">Deep shadows and cool, quiet light.</string>
     <string name="s_delete">Delete</string>
     <string name="s_delete_draft">Delete draft</string>
@@ -282,6 +283,7 @@
     <string name="s_import_a_song_from_files_to_play_under_your_vide">Import a song from Files to play under your video.</string>
     <string name="s_in">In</string>
     <string name="s_include">Include</string>
+    <string name="s_increase">Increase %s</string>
     <string name="s_intensity_0ad6e4">Intensity</string>
     <string name="s_into_clip_lld">Into clip %d</string>
     <string name="s_intro">Intro</string>
@@ -608,6 +610,8 @@
     <string name="s_trim">Trim</string>
     <string name="s_triptych">Triptych</string>
     <string name="s_try_again">Try again</string>
+    <string name="s_turn_dial_sound_off">Turn dial sound off</string>
+    <string name="s_turn_dial_sound_on">Turn dial sound on</string>
     <string name="s_turn_on_notifications">Turn on notifications</string>
     <string name="s_twelve_beats_to_midnight">Twelve beats to midnight.</string>
     <string name="s_typewriter">Typewriter</string>

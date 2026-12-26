@@ -8,6 +8,7 @@ public enum AurumIcon: String, CaseIterable, Sendable {
     case looks, effects, threeD, wand, retouch, adjust, text, stickers, music, layers, crop
     case crown, compare, sparkle, check, camera, rotate, flip, share, download
     case film, play, pause
+    case minus, sound, soundOff, bookmark
 
     /// Accessibility name used when the icon stands alone.
     public var accessibilityName: String {
@@ -33,6 +34,18 @@ public enum AurumIcon: String, CaseIterable, Sendable {
             path.addPath(circle(12, 12.5, 3))
         case .plus:
             path.move(to: p(12, 5)); path.addLine(to: p(12, 19)); path.move(to: p(5, 12)); path.addLine(to: p(19, 12))
+        case .minus:
+            path.move(to: p(5, 12)); path.addLine(to: p(19, 12))
+        case .sound, .soundOff:
+            path.move(to: p(4, 9.5)); path.addLine(to: p(8, 9.5)); path.addLine(to: p(13, 5.5)); path.addLine(to: p(13, 18.5)); path.addLine(to: p(8, 14.5)); path.addLine(to: p(4, 14.5)); path.closeSubpath()
+            if self == .soundOff {
+                path.move(to: p(16.5, 9.5)); path.addLine(to: p(21, 14.5)); path.move(to: p(21, 9.5)); path.addLine(to: p(16.5, 14.5))
+            } else {
+                path.move(to: p(16, 9)); path.addQuadCurve(to: p(16, 15), control: p(19, 12))
+                path.move(to: p(18.5, 6.5)); path.addQuadCurve(to: p(18.5, 17.5), control: p(24, 12))
+            }
+        case .bookmark:
+            path.move(to: p(7, 4)); path.addLine(to: p(17, 4)); path.addLine(to: p(17, 20)); path.addLine(to: p(12, 16)); path.addLine(to: p(7, 20)); path.closeSubpath()
         case .close:
             path.move(to: p(6, 6)); path.addLine(to: p(18, 18)); path.move(to: p(18, 6)); path.addLine(to: p(6, 18))
         case .back:
@@ -100,8 +113,9 @@ public enum AurumIcon: String, CaseIterable, Sendable {
             path.move(to: p(4, 8)); path.addLine(to: p(7, 8)); path.addLine(to: p(9, 5)); path.addLine(to: p(15, 5)); path.addLine(to: p(17, 8)); path.addLine(to: p(20, 8)); path.addLine(to: p(20, 19)); path.addLine(to: p(4, 19)); path.closeSubpath()
             path.addPath(circle(12, 13, 3.5))
         case .rotate:
-            path.addArc(center: p(12, 12), radius: 7 * s, startAngle: .degrees(180), endAngle: .degrees(-120), clockwise: true)
-            path.move(to: p(5, 3)); path.addLine(to: p(5, 7)); path.addLine(to: p(9, 7))
+            // Nearly a full circle, running clockwise as the photo does.
+            path.addArc(center: p(12, 12), radius: 7 * s, startAngle: .degrees(0), endAngle: .degrees(-55), clockwise: false)
+            path.move(to: p(18.5, 3)); path.addLine(to: p(18.5, 7.5)); path.addLine(to: p(14, 7.5))
         case .flip:
             path.move(to: p(12, 3)); path.addLine(to: p(12, 21))
             path.move(to: p(9, 7)); path.addLine(to: p(4, 17)); path.addLine(to: p(9, 17)); path.closeSubpath()

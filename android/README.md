@@ -92,6 +92,7 @@ There is also `render/PixelRenderer`: a CPU renderer for looks and adjustments, 
   - Looks:
     - The strip shows the photo rendered in each look.
     - Collections, Saved (long-press to save a look), search with synonyms, intensity, and Refine (grain, fade, vignette, light leak; halation and dust on film looks).
+  - One dial for every setting (`ui/common/FilmDial.kt`): a notch per unit with a light tick, it coasts and slows to a stop, minus and plus for single steps, and an optional sound that is off at first. A turn is one undo step.
     - Save as preset.
     - Swipe across the photo to step through the looks in a collection.
     - Pinch to zoom, double-tap for the photo's actual size and back; one finger moves a zoomed photo. A sharper copy of up to 3200 px is rendered while zoomed.

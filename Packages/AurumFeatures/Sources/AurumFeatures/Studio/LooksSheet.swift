@@ -19,7 +19,7 @@ extension StudioViewModel {
 struct LooksSheet: View {
     @ObservedObject var model: StudioViewModel
     @State private var isSearching = false
-    @State private var showsRefine = false
+    @State private var control = LookControl.intensity
     @State private var isNamingPreset = false
     @State private var presetName = ""
     @State private var savedPreset: Preset?
@@ -29,11 +29,9 @@ struct LooksSheet: View {
             collectionBar
             thumbnails
             if let look = model.activeLook {
-                intensity(look)
-                if showsRefine { refine(look).transition(.aurumRise) }
+                dial(look)
             }
         }
-        .animation(Motion.respectingReduceMotion(Motion.atelier), value: showsRefine)
         .padding(.bottom, Spacing.s)
         .alert("Save preset", isPresented: $isNamingPreset) {
             TextField("Name", text: $presetName)
@@ -156,60 +154,158 @@ struct LooksSheet: View {
 
     // MARK: Intensity and refine
 
-    private func intensity(_ look: LookApplication) -> some View {
-        HStack(spacing: Spacing.s) {
-            AurumSlider(
-                value: model.binding({ model.activeLook?.intensity ?? 0 }, { model.setLookIntensity($0) }),
-                in: 0...1,
-                label: String(localized: "Intensity"),
-                onEditingChanged: model.sliderEditing
+    /// What the dial turns: how strong the look is, or one of the things it is made of.
+    enum LookControl: String, CaseIterable {
+        case intensity, grain, fade, vignette, lightLeak, halation, dust
+
+        var name: String {
+            switch self {
+            case .intensity: return String(localized: "Intensity")
+            case .grain: return String(localized: "Grain")
+            case .fade: return String(localized: "Fade")
+            case .vignette: return String(localized: "Vignette")
+            case .lightLeak: return String(localized: "Light leak")
+            case .halation: return String(localized: "Halation")
+            case .dust: return String(localized: "Dust")
+            }
+        }
+
+        var isFilmOnly: Bool { self == .halation || self == .dust }
+
+        var refineKey: WritableKeyPath<RefineOverrides, Double?>? {
+            switch self {
+            case .intensity: return nil
+            case .grain: return \.grain
+            case .fade: return \.fade
+            case .vignette: return \.vignette
+            case .lightLeak: return \.lightLeak
+            case .halation: return \.halation
+            case .dust: return \.dust
+            }
+        }
+
+        /// The look's own amount, before anything was refined.
+        func recipeValue(in look: LookRecipe?) -> Double {
+            guard let params = look?.params else { return 0 }
+            switch self {
+            case .intensity: return 1
+            case .grain: return params.grain
+            case .fade: return params.fade
+            case .vignette: return params.vignette
+            case .lightLeak: return params.lightLeak
+            case .halation: return params.film?.halation ?? 0
+            case .dust: return params.film?.dust ?? 0
+            }
+        }
+    }
+
+    private var controls: [LookControl] {
+        let isFilm = model.activeLookRecipe?.params.film != nil
+        return LookControl.allCases.filter { isFilm || !$0.isFilmOnly }
+    }
+
+    private func dial(_ look: LookApplication) -> some View {
+        let shown = controls.contains(control) ? control : .intensity
+        return VStack(spacing: 0) {
+            ControlNames(
+                items: controls.map { c in
+                    ControlNames.Item(id: c, name: c.name, isChanged: c.refineKey.map { look.refine[keyPath: $0] != nil } ?? false)
+                },
+                selection: $control
             )
-            Button(showsRefine ? String(localized: "Done") : String(localized: "Refine")) { showsRefine.toggle() }
-                .buttonStyle(TextActionButtonStyle())
-            Menu {
-                Button("Save as preset") {
-                    presetName = model.activeLookRecipe?.name ?? ""
-                    isNamingPreset = true
-                }
-                if let savedPreset, let url = model.shareLink(for: savedPreset) {
-                    ShareLink("Share “\(savedPreset.name)”", item: url)
-                }
-            } label: {
-                IconView(.layers, size: 20).foregroundColor(AurumColor.textSecondary).frame(width: Size.touch, height: Size.touch)
+            FilmDial(
+                shown.name,
+                value: model.binding({ value(of: shown) }, { set($0, for: shown) }),
+                in: 0...1,
+                onEditingChanged: model.sliderEditing
+            ) {
+                presetMenu
             }
-            .accessibilityLabel("Preset options")
+            .id(shown)
         }
-        .padding(.horizontal, Spacing.m)
     }
 
-    private func refine(_ look: LookApplication) -> some View {
-        VStack(spacing: Spacing.xs) {
-            refineSlider(String(localized: "Grain"), \.grain, base: model.activeLookRecipe?.params.grain ?? 0, look: look)
-            refineSlider(String(localized: "Fade"), \.fade, base: model.activeLookRecipe?.params.fade ?? 0, look: look)
-            refineSlider(String(localized: "Vignette"), \.vignette, base: model.activeLookRecipe?.params.vignette ?? 0, look: look)
-            refineSlider(String(localized: "Light leak"), \.lightLeak, base: model.activeLookRecipe?.params.lightLeak ?? 0, look: look)
-            if let film = model.activeLookRecipe?.params.film {
-                refineSlider(String(localized: "Halation"), \.halation, base: film.halation, look: look)
-                refineSlider(String(localized: "Dust"), \.dust, base: film.dust, look: look)
-            }
-        }
-        .padding(.horizontal, Spacing.m)
+    private func value(of control: LookControl) -> Double {
+        guard let look = model.activeLook else { return 0 }
+        guard let key = control.refineKey else { return look.intensity }
+        return look.refine[keyPath: key] ?? control.recipeValue(in: model.activeLookRecipe)
     }
 
-    /// Refine values override the recipe's own; the slider starts at the recipe value.
-    private func refineSlider(_ label: String, _ key: WritableKeyPath<RefineOverrides, Double?>, base: Double, look: LookApplication) -> some View {
-        AurumSlider(
-            value: model.binding(
-                { model.activeLook?.refine[keyPath: key] ?? base },
-                { value in
-                    var refine = model.activeLook?.refine ?? RefineOverrides()
-                    refine[keyPath: key] = value
-                    model.setRefine(refine)
+    private func set(_ value: Double, for control: LookControl) {
+        guard let key = control.refineKey else { return model.setLookIntensity(value) }
+        var refine = model.activeLook?.refine ?? RefineOverrides()
+        refine[keyPath: key] = value
+        model.setRefine(refine)
+    }
+
+    private var presetMenu: some View {
+        Menu {
+            Button("Save as preset") {
+                presetName = model.activeLookRecipe?.name ?? ""
+                isNamingPreset = true
+            }
+            if let savedPreset, let url = model.shareLink(for: savedPreset) {
+                ShareLink("Share “\(savedPreset.name)”", item: url)
+            }
+        } label: {
+            IconView(.bookmark, size: 20).foregroundColor(AurumColor.textSecondary).frame(width: Size.touch, height: Size.touch)
+        }
+        .accessibilityLabel("Preset options")
+    }
+}
+
+/// What the dial below turns: a row of names with the chosen one in gold and
+/// a dot over each that has been changed.
+struct ControlNames<ID: Hashable>: View {
+    struct Item: Identifiable {
+        let id: ID
+        let name: String
+        let isChanged: Bool
+        /// Set before the name, where a group begins.
+        var heading: String?
+    }
+
+    let items: [Item]
+    @Binding var selection: ID
+
+    var body: some View {
+        ScrollViewReader { proxy in
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 0) {
+                    ForEach(items) { item in
+                        if let heading = item.heading {
+                            Text(heading).aurumText(.label, color: AurumColor.textTertiary)
+                                .padding(.leading, Spacing.xs)
+                                .accessibilityAddTraits(.isHeader)
+                        }
+                        Button {
+                            guard item.id != selection else { return }
+                            selection = item.id
+                            Haptics.detent()
+                        } label: {
+                            Text(item.name)
+                                .aurumText(.caption, color: item.id == selection ? AurumColor.accent : AurumColor.textSecondary)
+                                .padding(.horizontal, 10)
+                                .frame(minHeight: 40)
+                                .overlay(alignment: .top) {
+                                    if item.isChanged {
+                                        Circle().fill(AurumColor.accent).frame(width: 4, height: 4).padding(.top, 3)
+                                            .accessibilityHidden(true)
+                                    }
+                                }
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .id(item.id)
+                        .accessibilityAddTraits(item.id == selection ? .isSelected : [])
+                        .accessibilityValue(item.isChanged ? String(localized: "Changed") : "")
+                    }
                 }
-            ),
-            in: 0...1,
-            label: label,
-            onEditingChanged: model.sliderEditing
-        )
+                .padding(.horizontal, Spacing.xs)
+            }
+            .onChange(of: selection) { id in
+                withAnimation(Motion.respectingReduceMotion(Motion.velvet)) { proxy.scrollTo(id, anchor: .center) }
+            }
+        }
     }
 }

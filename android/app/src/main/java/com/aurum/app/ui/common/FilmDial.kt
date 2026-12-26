@@ -1,0 +1,432 @@
+package com.aurum.app.ui.common
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
+import androidx.compose.foundation.gestures.horizontalDrag
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.systemGestureExclusion
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.input.pointer.util.addPointerInputChange
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.dp
+import com.aurum.app.l10n.tr
+import com.aurum.app.ui.theme.AurumType
+import com.aurum.app.ui.theme.LocalPalette
+import com.aurum.app.ui.theme.LocalReduceMotion
+import com.aurum.app.ui.theme.Spacing
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.exp
+import kotlin.math.floor
+import kotlin.math.max
+import kotlin.math.round
+import kotlin.math.sign
+import kotlin.math.sin
+
+/**
+ * One value on a weighted, notched wheel. The wheel follows the finger, coasts
+ * when let go, slows to a stop and always rests on a notch. The neutral point
+ * holds the wheel for a moment, so it can be found without looking. The minus
+ * and plus buttons move by [fineStep] and repeat while held.
+ *
+ * [onChange] is called for every new value, [onFinished] once when the wheel
+ * has stopped, so a turn with its coasting is one undo step.
+ */
+@Composable
+fun FilmDial(
+    label: String,
+    value: Double,
+    range: ClosedFloatingPointRange<Double>,
+    onChange: (Double) -> Unit,
+    onFinished: () -> Unit,
+    modifier: Modifier = Modifier,
+    step: Double = 0.01,
+    fineStep: Double = step,
+    neutral: Double = if (range.start < 0) 0.0 else range.start,
+    format: (Double) -> String = { round(it * 100).toInt().toString() },
+    trailing: @Composable () -> Unit = {},
+) {
+    val p = LocalPalette.current
+    val touch = rememberTouch()
+    val sound = LocalDialSound.current
+    val scope = rememberCoroutineScope()
+    val reduce = LocalReduceMotion.current
+    val change by rememberUpdatedState(onChange)
+    val finished by rememberUpdatedState(onFinished)
+    // A new label is a new wheel only in its meaning: the drum spins from the old value to the new one.
+    val dial = remember { DialState(scope) }
+    dial.configure(range.start / step, range.endInclusive / step, neutral / step)
+    SideEffect {
+        dial.reduceMotion = reduce
+        dial.onNotch = { notch, isFirm ->
+            if (isFirm) touch.stop() else touch.tick()
+            sound?.tick(isFirm)
+            change((notch * step).coerceIn(range))
+        }
+        dial.onRest = { finished() }
+    }
+    LaunchedEffect(label, value) { dial.follow(value / step, isNewControl = dial.label != label); dial.label = label }
+    DisposableEffect(label) { onDispose { dial.letGo() } }
+
+    val spoken = format(value)
+    Column(modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = Spacing.xs), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) { if (sound != null) SoundButton(sound) }
+            fun nudge(by: Double) {
+                dial.letGo()
+                val next = (value + by).coerceIn(range)
+                if (next == value) return touch.stop()
+                // Lands on the grid the numbers show, also from a value set by a suggestion.
+                change((round(next / fineStep) * fineStep).coerceIn(range))
+                touch.tick()
+                sound?.tick(false)
+            }
+            StepButton(AurumIcons.minus, tr("Decrease %@", label), value > range.start, finished) { nudge(-fineStep) }
+            Text(
+                buildAnnotatedString {
+                    append(label)
+                    append("  ")
+                    withStyle(SpanStyle(color = p.accent, fontFeatureSettings = "tnum")) { append(spoken) }
+                },
+                style = AurumType.headline, color = p.textSecondary, maxLines = 1,
+                modifier = Modifier.padding(horizontal = 4.dp),
+            )
+            StepButton(AurumIcons.plus, tr("Increase %@", label), value < range.endInclusive, finished) { nudge(fineStep) }
+            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) { trailing() }
+        }
+        Canvas(
+            Modifier
+                .fillMaxWidth()
+                .height(68.dp)
+                .systemGestureExclusion()
+                .semantics {
+                    contentDescription = label
+                    stateDescription = spoken
+                    progressBarRangeInfo = ProgressBarRangeInfo(value.toFloat(), range.start.toFloat()..range.endInclusive.toFloat())
+                    setProgress { target ->
+                        dial.letGo()
+                        change((round(target / step) * step).coerceIn(range))
+                        finished()
+                        true
+                    }
+                }
+                .pointerInput(Unit) {
+                    awaitEachGesture {
+                        val down = awaitFirstDown(requireUnconsumed = false)
+                        // A finger on a coasting wheel stops it.
+                        val caught = dial.grab()
+                        if (caught) down.consume()
+                        val velocity = VelocityTracker()
+                        velocity.addPointerInputChange(down)
+                        val notch = NOTCH.toPx()
+                        var past = 0f
+                        val drag = awaitHorizontalTouchSlopOrCancellation(down.id) { c, over -> c.consume(); past = over }
+                        if (drag == null) {
+                            if (caught) dial.release(0f)
+                            return@awaitEachGesture
+                        }
+                        velocity.addPointerInputChange(drag)
+                        dial.turn(-past / notch)
+                        val completed = horizontalDrag(drag.id) { c ->
+                            velocity.addPointerInputChange(c)
+                            dial.turn(-(c.position.x - c.previousPosition.x) / notch)
+                            c.consume()
+                        }
+                        dial.release(if (completed) -velocity.calculateVelocity().x / notch else 0f)
+                    }
+                },
+        ) {
+            val inset = 6.dp.toPx()
+            val h = size.height - inset * 2
+            val cx = size.width / 2
+            val radius = cx
+            val perNotch = NOTCH.toPx() / radius
+            val at = dial.position
+            // The drum: ribs on a cylinder, crowding together and falling into shadow at the sides.
+            val reach = (PI / 2 / perNotch).toInt() + 1
+            val dark = p.background
+            val rib = lerp(p.surfaceRaised, p.textPrimary, 0.24f)
+            val turned = lerp(rib, p.accent, 0.34f)
+            val low = minOf(at, dial.neutral)
+            val high = maxOf(at, dial.neutral)
+            for (i in floor(at - reach).toInt()..floor(at + reach).toInt() + 1) {
+                val a = (i - at) * perNotch
+                val left = (a - perNotch * 0.37f).coerceIn(-HALF_TURN, HALF_TURN)
+                val right = (a + perNotch * 0.37f).coerceIn(-HALF_TURN, HALF_TURN)
+                val x0 = cx + radius * sin(left)
+                val x1 = cx + radius * sin(right)
+                if (x1 - x0 < 0.4f) continue
+                val light = cos(a.coerceIn(-HALF_TURN, HALF_TURN))
+                // Past either end the drum is blank metal, almost in the dark.
+                if (i < dial.first - 0.01f || i > dial.last + 0.01f) {
+                    drawRect(lerp(dark, rib, light * light * 0.16f), Offset(x0, inset), Size(x1 - x0, h))
+                    continue
+                }
+                val isTen = i % 10 == 0
+                val base = if (dial.neutral != at && i >= low - 0.5f && i <= high + 0.5f) turned else rib
+                drawRect(lerp(dark, base, light * light * (if (isTen) 1f else 0.8f)), Offset(x0, inset), Size(x1 - x0, h))
+                if (i.toFloat() == dial.neutral) {
+                    drawCircle(p.accent.copy(alpha = light), 2.dp.toPx(), Offset((x0 + x1) / 2, inset + 7.dp.toPx()))
+                } else if (isTen) {
+                    drawRect(p.textPrimary.copy(alpha = 0.55f * light), Offset(x0, inset), Size(x1 - x0, 7.dp.toPx()))
+                }
+            }
+            val rim = p.textPrimary.copy(alpha = 0.14f)
+            drawLine(rim, Offset(0f, inset), Offset(size.width, inset), 1f)
+            drawLine(rim, Offset(0f, inset + h), Offset(size.width, inset + h), 1f)
+            drawLine(p.accent, Offset(cx, 1.dp.toPx()), Offset(cx, size.height - 1.dp.toPx()), 2.5.dp.toPx(), StrokeCap.Round)
+        }
+    }
+}
+
+private val NOTCH = 10.dp
+private const val HALF_TURN = (PI / 2).toFloat()
+
+/** The wheel itself, counted in notches. */
+private class DialState(private val scope: CoroutineScope) {
+    /** Where the wheel is, between notches while it moves. */
+    var position by mutableFloatStateOf(Float.NaN)
+        private set
+    var first = 0f
+        private set
+    var last = 0f
+        private set
+    var neutral = 0f
+        private set
+    var label: String? = null
+    var reduceMotion = false
+    var onNotch: (Int, Boolean) -> Unit = { _, _ -> }
+    var onRest: () -> Unit = {}
+
+    /** The finger's own position: ahead of [position] while the neutral point holds the wheel. */
+    private var pulled = 0f
+    /** The last notch reported, or null before the first and after a change from outside. */
+    private var notch: Int? = null
+    /** Notches reported in this turn. Their values come back through [follow] a moment later and are no news. */
+    private val reported = mutableSetOf<Int>()
+    /** True from the first touch until the wheel is at rest. */
+    private var isTurning = false
+    private var motion: Job? = null
+
+    private val holdsNeutral get() = neutral > first && neutral < last
+
+    fun configure(first: Double, last: Double, neutral: Double) {
+        this.first = first.toFloat()
+        this.last = last.toFloat()
+        this.neutral = neutral.toFloat()
+    }
+
+    /** Follows a value set elsewhere: another control, undo, a button. */
+    fun follow(value: Double, isNewControl: Boolean) {
+        val target = value.toFloat()
+        if (position.isNaN()) {
+            position = target
+            return
+        }
+        if (!isNewControl && isTurning && round(target).toInt() in reported) return
+        motion?.cancel()
+        rest()
+        if (abs(target - position) < 0.01f) return
+        if (reduceMotion) {
+            position = target
+            return
+        }
+        // Quick when near, never long when far.
+        motion = scope.launch { approach(target, rate = if (abs(target - position) < 3f) 16f else 9f) { position = it } }
+    }
+
+    /** Stops the wheel under a finger. True when it was moving. */
+    fun grab(): Boolean {
+        val moving = motion?.isActive == true
+        motion?.cancel()
+        pulled = pulledFor(position)
+        if (moving) isTurning = true
+        return moving
+    }
+
+    fun turn(by: Float) {
+        if (!isTurning) {
+            isTurning = true
+            notch = round(position).toInt().takeIf { abs(position - it) < 0.01f }
+        }
+        pulled = (pulled + by).coerceIn(pulledFor(first), pulledFor(last))
+        position = positionFor(pulled)
+        report()
+    }
+
+    /** Lets the wheel run on at [velocity] notches a second and come to rest on a notch. */
+    fun release(velocity: Float) {
+        if (!isTurning) return
+        var rest = round(position + if (abs(velocity) < 4f || reduceMotion) 0f else velocity / WEIGHT).coerceIn(first, last)
+        if (holdsNeutral && rest != neutral && abs(rest - neutral) <= 1f && abs(velocity) >= 4f) rest = neutral
+        if (reduceMotion || abs(rest - position) < 0.01f) {
+            position = rest
+            return stop()
+        }
+        // Leaves at the finger's speed and loses it evenly: the last notches pass one by one.
+        val rate = (velocity / (rest - position)).let { if (it.isFinite() && it > 0) it.coerceIn(3.5f, 18f) else 14f }
+        motion = scope.launch {
+            approach(rest, rate) {
+                position = it
+                report()
+            }
+            stop()
+        }
+    }
+
+    /** Ends a turn at the last notch reported, for a change that cannot wait. */
+    fun letGo() {
+        motion?.cancel()
+        if (!isTurning) return
+        rest()
+        onRest()
+    }
+
+    private fun stop() {
+        report()
+        rest()
+        onRest()
+    }
+
+    private fun rest() {
+        isTurning = false
+        notch = null
+        reported.clear()
+    }
+
+    private fun report() {
+        val now = round(position).toInt()
+        if (now == notch) return
+        notch = now
+        reported += now
+        onNotch(now, now.toFloat() == neutral || now.toFloat() <= first || now.toFloat() >= last)
+    }
+
+    private suspend fun approach(target: Float, rate: Float, place: (Float) -> Unit) {
+        val from = position
+        val start = withFrameNanos { it }
+        while (true) {
+            val t = (withFrameNanos { it } - start) / 1e9f
+            val left = (target - from) * exp(-rate * t)
+            if (abs(left) < 0.03f) break
+            place(target - left)
+        }
+        place(target)
+    }
+
+    private fun positionFor(pulled: Float): Float {
+        if (!holdsNeutral) return pulled
+        val d = pulled - neutral
+        return neutral + sign(d) * max(0f, abs(d) - CATCH)
+    }
+
+    private fun pulledFor(position: Float): Float {
+        if (!holdsNeutral || position == neutral) return position
+        return position + sign(position - neutral) * CATCH
+    }
+
+    private companion object {
+        /** Notches of extra pull it takes to leave the neutral point. */
+        const val CATCH = 0.8f
+        /** How quickly the wheel loses speed, per second; more is heavier. */
+        const val WEIGHT = 5f
+    }
+}
+
+/** A button that steps once, then keeps stepping while held. */
+@Composable
+private fun StepButton(icon: ImageVector, label: String, enabled: Boolean, onEnd: () -> Unit, onStep: () -> Unit) {
+    val p = LocalPalette.current
+    val scope = rememberCoroutineScope()
+    val end by rememberUpdatedState(onEnd)
+    val step by rememberUpdatedState(onStep)
+    val source = remember { MutableInteractionSource() }
+    Box(
+        Modifier
+            .size(44.dp)
+            .clip(CircleShape)
+            .indication(source, ripple())
+            .semantics {
+                contentDescription = label
+                role = Role.Button
+                if (enabled) onClick { step(); end(); true } else disabled()
+            }
+            .pointerInput(Unit) {
+                detectTapGestures(onPress = { at ->
+                    val press = PressInteraction.Press(at)
+                    source.emit(press)
+                    step()
+                    val repeating = scope.launch {
+                        delay(420)
+                        while (true) {
+                            step()
+                            delay(80)
+                        }
+                    }
+                    val released = tryAwaitRelease()
+                    repeating.cancel()
+                    // However long it was held, one step back undoes it.
+                    end()
+                    source.emit(if (released) PressInteraction.Release(press) else PressInteraction.Cancel(press))
+                })
+            }
+            .alpha(if (enabled) 1f else 0.35f),
+        contentAlignment = Alignment.Center,
+    ) { Icon(icon, null, tint = p.textPrimary, modifier = Modifier.size(20.dp)) }
+}

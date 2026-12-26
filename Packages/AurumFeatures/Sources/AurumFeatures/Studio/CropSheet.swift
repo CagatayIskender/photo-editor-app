@@ -20,27 +20,25 @@ struct CropSheet: View {
                 .padding(.horizontal, Spacing.m)
             }
 
-            AurumSlider(
+            FilmDial(
+                String(localized: "Straighten"),
                 value: model.binding({ model.document.crop.straightenDegrees }, { model.setStraighten($0) }),
                 in: -45...45,
-                detentStep: 5,
-                label: String(localized: "Straighten"),
+                step: 0.5, fineStep: 0.1,
+                format: { $0.formatted(.number.precision(.fractionLength(1))) + "°" },
                 onEditingChanged: { editing in
                     model.isStraightening = editing
                     model.sliderEditing(editing)
                 }
             )
-            .padding(.horizontal, Spacing.m)
 
             HStack(spacing: Spacing.l) {
                 IconButton(.rotate, label: String(localized: "Rotate 90 degrees")) { model.rotateQuarterTurn() }
                 IconButton(.flip, label: String(localized: "Flip horizontally")) { model.flipHorizontal() }
-                Spacer()
                 Button("Reset") { model.resetCrop() }
                     .buttonStyle(TextActionButtonStyle())
                     .disabled(model.document.crop.isIdentity)
             }
-            .padding(.horizontal, Spacing.m)
         }
         .padding(.bottom, Spacing.s)
         .animation(Motion.respectingReduceMotion(Motion.atelier), value: model.document.crop.aspect)

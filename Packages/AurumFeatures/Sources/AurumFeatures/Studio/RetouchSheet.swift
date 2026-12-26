@@ -25,13 +25,24 @@ struct RetouchSheet: View {
     }
 
     var body: some View {
-        VStack(spacing: Spacing.s) {
-            HStack(spacing: Spacing.xs) {
-                Text(Localized.dynamic(control.displayName)).aurumText(.headline)
-                Text(Self.format(model.retouchValue(control), control: control))
-                    .aurumText(.caption, color: AurumColor.textSecondary)
-                    .monospacedDigit()
-                Spacer()
+        VStack(spacing: Spacing.xs) {
+            ControlNames(
+                items: Self.groups.flatMap { group in
+                    group.controls.map { c in
+                        ControlNames.Item(id: c, name: Localized.dynamic(c.displayName), isChanged: model.retouchValue(c) != 0, heading: c == group.controls.first ? group.title : nil)
+                    }
+                },
+                selection: $control
+            )
+            FilmDial(
+                Localized.dynamic(control.displayName),
+                value: model.binding({ model.retouchValue(control) }, { model.setRetouch(control, $0) }),
+                in: control.range,
+                format: { Self.format($0, control: control) },
+                onEditingChanged: model.sliderEditing
+            )
+            .id(control)
+            HStack(spacing: Spacing.m) {
                 Button("Natural") {
                     model.applyNaturalRetouch()
                     Haptics.apply()
@@ -41,44 +52,6 @@ struct RetouchSheet: View {
                 Button("Reset") { model.resetRetouch() }
                     .buttonStyle(TextActionButtonStyle())
                     .disabled(model.retouch.isNeutral)
-            }
-            .padding(.horizontal, Spacing.m)
-
-            AurumSlider(
-                value: model.binding({ model.retouchValue(control) }, { model.setRetouch(control, $0) }),
-                in: control.range,
-                detentStep: 0.1,
-                label: Localized.dynamic(control.displayName),
-                onEditingChanged: model.sliderEditing
-            )
-            .padding(.horizontal, Spacing.m)
-
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: Spacing.xs) {
-                    Chip(String(localized: "All faces"), isSelected: true, leadingIcon: .retouch) {}
-                        .accessibilityHint("Retouch applies to every face in the photo")
-                    Rectangle().fill(AurumColor.hairline).frame(width: 1, height: 22).accessibilityHidden(true)
-                    ForEach(Self.groups) { group in
-                        Text(group.title)
-                            .aurumText(.label, color: AurumColor.textTertiary)
-                            .padding(.leading, Spacing.xxs)
-                            .accessibilityAddTraits(.isHeader)
-                        ForEach(group.controls, id: \.self) { c in
-                            Chip(Localized.dynamic(c.displayName), isSelected: c == control) {
-                                control = c
-                                Haptics.detent()
-                            }
-                            .overlay(alignment: .topTrailing) {
-                                if model.retouchValue(c) != 0 {
-                                    Circle().fill(AurumColor.accent).frame(width: 5, height: 5).offset(x: -4, y: 4)
-                                        .accessibilityHidden(true)
-                                }
-                            }
-                            .accessibilityValue(model.retouchValue(c) != 0 ? String(localized: "Changed") : "")
-                        }
-                    }
-                }
-                .padding(.horizontal, Spacing.m)
             }
 
             HStack(spacing: Spacing.xxs) {
