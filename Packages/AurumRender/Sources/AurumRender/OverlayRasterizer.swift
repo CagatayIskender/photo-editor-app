@@ -9,7 +9,7 @@ public enum OverlayRasterizer {
     static let referenceWidth: CGFloat = 1080
 
     public static func render(_ overlays: [Overlay], canvasSize: CGSize, watermark: String?) -> CIImage? {
-        let visible = overlays.filter { !$0.isHidden }
+        let visible = overlays.filter { !$0.isHidden && !$0.isBlank }
         guard !visible.isEmpty || watermark != nil, canvasSize.width > 0, canvasSize.height > 0 else { return nil }
 
         let format = UIGraphicsImageRendererFormat()

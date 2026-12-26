@@ -57,7 +57,10 @@ data class Overlay(
     val opacity: Double = 1.0,
     val blendMode: BlendMode = BlendMode.normal,
     val isHidden: Boolean = false,
-)
+) {
+    /** Text with no words yet: there is nothing to draw, and nothing to export. */
+    val isBlank: Boolean get() = (content as? OverlayContent.Text)?.text?.text?.isBlank() == true
+}
 
 /** `{"type": "text", "text": {...}}` or `{"type": "sticker", "sticker": {...}}`. */
 @Serializable(with = OverlayContentSerializer::class)

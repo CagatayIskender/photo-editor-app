@@ -68,7 +68,41 @@ public struct FilmDial<Trailing: View>: View {
         wheel.onRest = { onEditingChanged(false) }
     }
 
+    /// The name and number between the buttons. Where they don't fit side by
+    /// side, as with large text, the name moves to a line of its own.
     private var header: some View {
+        ViewThatFits(in: .horizontal) {
+            ZStack {
+                buttons { inline(format(value)) }
+                // Room for the longest number, so the layout holds still while the wheel turns.
+                ForEach([range.lowerBound, range.upperBound], id: \.self) { end in
+                    inline(format(end)).padding(.horizontal, Size.touch * 2).frame(height: 0).hidden()
+                }
+            }
+            VStack(spacing: 0) {
+                Text(label).aurumText(.headline, color: AurumColor.textSecondary)
+                    .multilineTextAlignment(.center)
+                    .accessibilityHidden(true)
+                buttons { number(format(value)).frame(minWidth: 56) }
+            }
+        }
+        .padding(.horizontal, Spacing.xs)
+    }
+
+    private func inline(_ spoken: String) -> some View {
+        HStack(spacing: 6) {
+            Text(label).aurumText(.headline, color: AurumColor.textSecondary)
+            number(spoken)
+        }
+        .lineLimit(1)
+        .fixedSize()
+    }
+
+    private func number(_ spoken: String) -> some View {
+        Text(spoken).aurumText(.headline, color: AurumColor.accent).monospacedDigit().lineLimit(1).fixedSize()
+    }
+
+    private func buttons<Middle: View>(@ViewBuilder middle: () -> Middle) -> some View {
         HStack(spacing: 0) {
             Button {
                 hasSound.toggle()
@@ -84,18 +118,11 @@ public struct FilmDial<Trailing: View>: View {
             .frame(maxWidth: .infinity, alignment: .leading)
 
             StepButton(icon: .minus, label: String(localized: "Decrease \(label)"), isEnabled: value > range.lowerBound, onEnd: { onEditingChanged(false) }) { nudge(-fineStep) }
-            HStack(spacing: 6) {
-                Text(label).aurumText(.headline, color: AurumColor.textSecondary)
-                Text(format(value)).aurumText(.headline, color: AurumColor.accent).monospacedDigit()
-            }
-            .lineLimit(1)
-            .fixedSize()
-            .accessibilityHidden(true)
+            middle().accessibilityHidden(true)
             StepButton(icon: .plus, label: String(localized: "Increase \(label)"), isEnabled: value < range.upperBound, onEnd: { onEditingChanged(false) }) { nudge(fineStep) }
 
             trailing.frame(maxWidth: .infinity, alignment: .trailing)
         }
-        .padding(.horizontal, Spacing.xs)
     }
 
     private func nudge(_ by: Double) {
