@@ -47,6 +47,9 @@ sealed interface Screen {
     data object Carousel : Screen
 }
 
+/** Something that went wrong or was just done, with one thing the user can do about it. All texts are localised. */
+class Offer(val text: String, val action: String, val onAction: () -> Unit)
+
 /**
  * App navigation and the actions screens share, the counterpart of the iOS
  * `AppModel`. Navigation is a small state machine rather than a nav graph,
@@ -79,6 +82,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     /** A short, already localised notice shown at the bottom of the shell. */
     var notice by mutableStateOf<String?>(null)
+
+    /** Like [notice], with a button. */
+    var offer by mutableStateOf<Offer?>(null)
 
     /** Applied to the next photo picked: a look tapped in the Salon, or a preset. */
     private var queuedLookID: String? = null
@@ -174,11 +180,17 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             val doc = container.drafts.load(id)
             val uri = doc?.let { Uri.parse(it.source.localIdentifier) }
             if (doc == null || uri == null || withContext(Dispatchers.IO) { ImageLoader.size(app, uri) } == null) {
-                notice = app.tr("This draft could not be opened.")
+                offerToRemove(id)
                 return@launch
             }
             openStudio(doc, uri, isNew = false, chooseLook = false, queuedLook = null)
         }
+    }
+
+    /** For a draft whose photo is gone. It stays until the user says so: the photo may come back, for example from a backup. */
+    private fun offerToRemove(id: UUID) {
+        val app = getApplication<Application>()
+        offer = Offer(app.tr("This draft could not be opened."), app.tr("Delete draft")) { deleteDraft(id) }
     }
 
     /** Takes up something unfinished exactly where it was left. */
@@ -192,7 +204,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             val missing = withContext(Dispatchers.IO) { draft?.mediaIdentifiers.orEmpty().filterNotTo(mutableSetOf()) { MediaKeeper.isReadable(app, it) } }
             val readable = draft?.without(missing)
             if (readable == null || readable.project.clips.isEmpty()) {
-                notice = app.tr("This draft could not be opened.")
+                offerToRemove(id)
                 return@launch
             }
             if (missing.isNotEmpty()) notice = app.tr("Some photos or clips are no longer on this phone. The rest of the video is here.")
