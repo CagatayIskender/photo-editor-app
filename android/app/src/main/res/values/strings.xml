@@ -17,6 +17,7 @@
     <string name="s_lld_couldn_t_be_opened_or_saved_the_others_are_s">%d couldn\'t be opened or saved. The others are safe.</string>
     <string name="s_lld_days_in_a_row">%d days in a row</string>
     <string name="s_lld_frames_free_no_limit_with_membership">%d frames free, no limit with membership</string>
+    <string name="s_lld_items_deleted">%d items deleted</string>
     <string name="s_lld_looks">%d looks</string>
     <string name="s_lld_member_items_in_this_edit">%d member items in this edit</string>
     <string name="s_lld_member_items_in_this_video">%d member items in this video</string>
@@ -165,6 +166,7 @@
     <string name="s_dolly">Dolly</string>
     <string name="s_done">Done</string>
     <string name="s_double_tap_for_actual_size_pinch_to_zoom">Double-tap for actual size, pinch to zoom</string>
+    <string name="s_draft_deleted">Draft deleted</string>
     <string name="s_draft">Draft, %s</string>
     <string name="s_drafts">Drafts</string>
     <string name="s_drop">Drop</string>
@@ -394,6 +396,7 @@
     <string name="s_post_the_panels_in_order_and_they_swipe_as_one_p_433729">Post the panels in order and they swipe as one photo. Free exports carry a small mark on the last panel.</string>
     <string name="s_postcard">Postcard</string>
     <string name="s_postmark">Postmark</string>
+    <string name="s_preset_deleted">Preset deleted</string>
     <string name="s_preset_options">Preset options</string>
     <string name="s_presets">Presets</string>
     <string name="s_preview_of_your_photo_with_the_move">Preview of your photo with the %s move</string>

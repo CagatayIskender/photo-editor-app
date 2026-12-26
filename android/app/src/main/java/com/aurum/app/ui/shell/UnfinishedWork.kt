@@ -1,9 +1,14 @@
 package com.aurum.app.ui.shell
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import com.aurum.app.data.AtelierDraftSummary
 import com.aurum.app.data.DraftSummary
 import com.aurum.app.data.PrintSummary
 import com.aurum.app.data.VideoDraftSummary
+import com.aurum.app.ui.AppViewModel
 import com.aurum.core.AtelierDraft
 import java.io.File
 import java.time.Instant
@@ -52,4 +57,24 @@ fun unfinishedWork(
     return (photoWork + videoWork + atelierWork)
         .filter { work -> printedAt[work.id]?.let { it < work.modifiedAt } ?: true }
         .sortedByDescending { it.modifiedAt }
+}
+
+/** The prints on show, newest first; a deleted one is out at once. */
+@Composable
+fun AppViewModel.visiblePrints(): List<PrintSummary> {
+    val prints by container.prints.prints.collectAsState()
+    val hidden = hidden
+    return remember(prints, hidden) { prints.filter { it.record.id !in hidden } }
+}
+
+/** The edits that wait for their print, without the ones just deleted. */
+@Composable
+fun AppViewModel.visibleWork(): List<UnfinishedWork> {
+    val drafts by container.drafts.drafts.collectAsState()
+    val videoDrafts by container.videoDrafts.drafts.collectAsState()
+    val atelierDrafts by container.atelierDrafts.drafts.collectAsState()
+    val prints by container.prints.prints.collectAsState()
+    val hidden = hidden
+    // Hidden prints still count here: an edit must not flash up as unfinished while its print can be brought back.
+    return remember(drafts, videoDrafts, atelierDrafts, prints, hidden) { unfinishedWork(drafts, videoDrafts, atelierDrafts, prints).filter { it.id !in hidden } }
 }

@@ -5961,6 +5961,36 @@
         }
       }
     },
+    "Draft deleted" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Taslak silindi"
+          }
+        }
+      }
+    },
+    "Preset deleted" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ön ayar silindi"
+          }
+        }
+      }
+    },
+    "%lld items deleted" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld öğe silindi"
+          }
+        }
+      }
+    },
     "The work you left" : {
       "localizations" : {
         "tr" : {

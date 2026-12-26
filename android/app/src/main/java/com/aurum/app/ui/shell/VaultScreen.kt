@@ -15,8 +15,10 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridItemScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -51,6 +53,7 @@ import com.aurum.app.ui.common.motion
 import com.aurum.app.ui.common.pressClickable
 import com.aurum.app.ui.theme.AurumType
 import com.aurum.app.ui.theme.LocalPalette
+import com.aurum.app.ui.theme.LocalReduceMotion
 import com.aurum.app.ui.theme.Spacing
 import com.aurum.core.MonthlySheet
 import com.aurum.core.OperationKind
@@ -63,12 +66,8 @@ import java.time.ZoneId
 @Composable
 fun VaultScreen(model: AppViewModel) {
     val p = LocalPalette.current
-    val c = model.container
-    val drafts by c.drafts.drafts.collectAsState()
-    val videoDrafts by c.videoDrafts.drafts.collectAsState()
-    val atelierDrafts by c.atelierDrafts.drafts.collectAsState()
-    val prints by c.prints.prints.collectAsState()
-    val unfinished = remember(drafts, videoDrafts, atelierDrafts, prints) { unfinishedWork(drafts, videoDrafts, atelierDrafts, prints) }
+    val prints = model.visiblePrints()
+    val unfinished = model.visibleWork()
     // Someone who has printed nothing yet starts at the edits they left.
     val section = model.vaultSection ?: if (prints.isEmpty() && unfinished.isNotEmpty()) VaultSection.drafts else VaultSection.prints
 
@@ -115,7 +114,7 @@ private fun Prints(model: AppViewModel, prints: List<PrintSummary>) {
                 MonthHeader(month, monthPrints.size, if (hasSheet) ({ model.showMonth(month) }) else null)
             }
             itemsIndexed(monthPrints, key = { _, it -> it.record.id }) { index, print ->
-                PrintTile(model, print, Modifier.fillMaxWidth().aurumEntrance(index))
+                PrintTile(model, print, settlingInPlace().fillMaxWidth().aurumEntrance(index))
             }
         }
     }
@@ -144,6 +143,11 @@ private fun Drafts(model: AppViewModel, work: List<UnfinishedWork>) {
     }
     val p = LocalPalette.current
     val deleteLabel = tr("Delete draft")
+    val delete: (UnfinishedWork) -> Unit = {
+        // Stays here when this was the last one, so "Undo" brings it back in sight.
+        model.vaultSection = VaultSection.drafts
+        model.removeDraft(it.id)
+    }
     LazyVerticalGrid(
         columns = GridCells.Adaptive(104.dp),
         contentPadding = PaddingValues(Spacing.m),
@@ -151,20 +155,20 @@ private fun Drafts(model: AppViewModel, work: List<UnfinishedWork>) {
         verticalArrangement = Arrangement.spacedBy(Spacing.m),
     ) {
         itemsIndexed(work, key = { _, it -> it.id }) { index, draft ->
-            Box(Modifier.aurumEntrance(index)) {
+            Box(settlingInPlace().aurumEntrance(index)) {
                 DraftTile(
                     draft,
                     Modifier
                         .fillMaxWidth()
                         .pressClickable { model.open(draft) }
                         .semantics {
-                            customActions = listOf(CustomAccessibilityAction(deleteLabel) { model.deleteDraft(draft.id); true })
+                            customActions = listOf(CustomAccessibilityAction(deleteLabel) { delete(draft); true })
                         },
                 )
                 // A dark disc keeps the bin readable on a bright photo.
                 Box(Modifier.align(Alignment.TopEnd), contentAlignment = Alignment.Center) {
                     Box(Modifier.size(30.dp).background(p.background.copy(alpha = 0.6f), CircleShape))
-                    IconAction(AurumIcons.trash, deleteLabel, { model.deleteDraft(draft.id) })
+                    IconAction(AurumIcons.trash, deleteLabel, { delete(draft) })
                 }
             }
         }
@@ -176,7 +180,8 @@ private fun Presets(model: AppViewModel) {
     val p = LocalPalette.current
     val c = model.container
     val context = LocalContext.current
-    val presets by c.presets.presets.collectAsState()
+    val saved by c.presets.presets.collectAsState()
+    val presets = saved.filter { it.id !in model.hidden }
     if (presets.isEmpty()) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             QuietState(tr("No presets yet"), tr("Save an edit as a preset in the Studio to reuse it on any photo."))
@@ -189,7 +194,7 @@ private fun Presets(model: AppViewModel) {
                 val shareTitle = tr("Share %@", preset.name)
                 val shareText = tr("A preset made in AURUM")
                 Row(
-                    Modifier.fillMaxWidth().aurumEntrance(index).clip(RoundedCornerShape(14.dp)).background(p.surface).padding(start = Spacing.m),
+                    settlingInPlace().fillMaxWidth().aurumEntrance(index).clip(RoundedCornerShape(14.dp)).background(p.surface).padding(start = Spacing.m),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column(Modifier.weight(1f).padding(vertical = Spacing.s)) {
@@ -212,9 +217,16 @@ private fun Presets(model: AppViewModel) {
                         }
                         context.startActivity(Intent.createChooser(send, shareTitle))
                     })
-                    IconAction(AurumIcons.trash, tr("Delete preset"), { model.deletePreset(preset.id) })
+                    IconAction(AurumIcons.trash, tr("Delete preset"), { model.removePreset(preset.id) })
                 }
             }
         }
     }
 }
+
+/** The others close the gap when one is deleted, and make room when it comes back. */
+@Composable
+private fun LazyGridItemScope.settlingInPlace(): Modifier = if (LocalReduceMotion.current) Modifier else Modifier.animateItem(placementSpec = motion(420))
+
+@Composable
+private fun LazyItemScope.settlingInPlace(): Modifier = if (LocalReduceMotion.current) Modifier else Modifier.animateItem(placementSpec = motion(420))

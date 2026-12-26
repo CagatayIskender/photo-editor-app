@@ -19,7 +19,7 @@ struct PrintView: View {
             HStack {
                 IconButton(.close, label: String(localized: "Close")) { app.openPrint = nil }
                 Spacer()
-                Button { Task { await app.removePrint(print) } } label: {
+                Button { app.removePrint(print) } label: {
                     Image(systemName: "trash").font(.system(size: 18, weight: .light))
                         .foregroundColor(AurumColor.textPrimary)
                         .frame(width: Size.touch, height: Size.touch)

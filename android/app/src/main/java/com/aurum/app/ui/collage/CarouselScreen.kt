@@ -144,8 +144,6 @@ fun CarouselScreen(model: AppViewModel, session: CarouselSession) {
             if (!largeType) Status(session, entitlement, Modifier.padding(horizontal = Spacing.m))
         }
         AtelierControls {
-            // Large type leaves the room above to the panels.
-            if (largeType) Status(session, entitlement, Modifier.padding(horizontal = Spacing.m))
             Row(Modifier.padding(horizontal = Spacing.m), verticalAlignment = Alignment.CenterVertically) {
                 Text(tr("Panels"), style = AurumType.label, color = LocalPalette.current.textTertiary, modifier = Modifier.weight(1f))
                 Stepper(
@@ -170,6 +168,8 @@ fun CarouselScreen(model: AppViewModel, session: CarouselSession) {
             ) {
                 TextAction(tr("Change photo"), { pick() }, enabled = session.phase !is CarouselSession.Phase.Exporting)
             }
+            // Large type leaves the room above to the panels.
+            if (largeType) Status(session, entitlement, Modifier.padding(horizontal = Spacing.m))
         }
     }
 }
@@ -263,6 +263,7 @@ private fun PanelStrip(photo: ImageBitmap, rects: List<Rect>, modifier: Modifier
         val first = rects.firstOrNull() ?: return@BoxWithConstraints
         val shape = first.width().toFloat() / first.height()
         val width = minOf(maxHeight * shape, maxWidth * 0.82f)
+        val isNarrow = width < 60.dp * LocalDensity.current.fontScale
         LazyRow(
             Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = Spacing.m),
             horizontalArrangement = Arrangement.spacedBy(2.dp),
@@ -282,7 +283,7 @@ private fun PanelStrip(photo: ImageBitmap, rects: List<Rect>, modifier: Modifier
                         )
                     }
                     Text(
-                        "${index + 1}/${rects.size}",
+                        if (isNarrow) "${index + 1}" else "${index + 1}/${rects.size}",
                         style = AurumType.label, color = p.textPrimary, maxLines = 1, softWrap = false,
                         modifier = Modifier
                             .align(Alignment.BottomStart)
