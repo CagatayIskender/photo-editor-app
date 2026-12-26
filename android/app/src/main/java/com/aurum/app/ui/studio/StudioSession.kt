@@ -16,6 +16,7 @@ import com.aurum.app.imaging.EditRendering
 import com.aurum.app.ondevice.FaceCache
 import com.aurum.app.imaging.ImageLoader
 import com.aurum.app.imaging.OverlayPainter
+import com.aurum.app.imaging.PhotoExporter
 import com.aurum.core.EditDocument
 import com.aurum.core.EditHistory
 import com.aurum.core.ExportDecision
@@ -24,7 +25,9 @@ import com.aurum.core.LookApplication
 import com.aurum.core.LookSuggestion
 import com.aurum.core.Overlay
 import com.aurum.core.Preset
+import com.aurum.core.PrintRecord
 import com.aurum.core.render.PixelRenderer
+import com.aurum.core.wholeSeconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -229,11 +232,27 @@ class StudioSession(
 
     fun stripPremium() = commit(ExportGate.strippingPremium(document, catalog))
 
-    /** Saves a draft if anything was changed; called when the Studio closes. */
+    /** The edit as it was when last saved to the library, and when that was. */
+    private var printed: Pair<EditDocument, Instant>? = null
+
+    /** Records a finished save, so the Salon knows this edit is not waiting to be finished. */
+    suspend fun didPrint(print: PhotoExporter.FinishedPrint, saved: EditDocument) {
+        val record = PrintRecord(
+            documentID = document.id, lookID = saved.lookApplications.lastOrNull()?.lookID,
+            assetID = print.uri.toString(), width = print.width, height = print.height,
+        )
+        printed = document to record.createdAt
+        container.prints.record(record, print.thumbnail)
+    }
+
+    /** Saves a draft if anything was changed or saved to the library; called when the Studio closes. */
     suspend fun close() {
         renderJob?.cancel()
-        if (document == baseline || loadFailed) return
-        val doc = document.copy(modifiedAt = Instant.ofEpochSecond(Instant.now().epochSecond))
+        val finished = printed
+        if ((document == baseline && finished == null) || loadFailed) return
+        // Unchanged since the last save to the library: that is when it was last modified, not now.
+        val modifiedAt = finished?.takeIf { it.first == document }?.second ?: Instant.now().wholeSeconds
+        val doc = document.copy(modifiedAt = modifiedAt)
         if (!doc.isPristine) {
             val thumb = preview?.let { img ->
                 withContext(Dispatchers.Default) {

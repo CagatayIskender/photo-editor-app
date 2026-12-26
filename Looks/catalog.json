@@ -318,6 +318,7 @@
       "id": "film-analog.slide-night",
       "lut": null,
       "name": "Slide Night",
+      "nearestFree": "film-analog.flash-run",
       "params": {
         "exposure": 0.0,
         "film": {
@@ -504,6 +505,7 @@
       "id": "film-analog.matinee",
       "lut": null,
       "name": "Matinee",
+      "nearestFree": "film-analog.flash-run",
       "params": {
         "film": {
           "black": [
@@ -567,6 +569,7 @@
       "id": "film-analog.peel-apart",
       "lut": null,
       "name": "Peel Apart",
+      "nearestFree": "film-analog.corner-store",
       "params": {
         "exposure": 0.12,
         "fade": 0.1,
@@ -634,6 +637,7 @@
       "id": "film-analog.seaside-roll",
       "lut": null,
       "name": "Seaside Roll",
+      "nearestFree": "seasons.first-snow",
       "params": {
         "exposure": 0.2,
         "film": {
@@ -698,6 +702,7 @@
       "id": "film-analog.gas-station",
       "lut": null,
       "name": "Gas Station",
+      "nearestFree": "film-analog.corner-store",
       "params": {
         "exposure": 0.16,
         "film": {
@@ -764,6 +769,7 @@
       "id": "film-analog.darkroom",
       "lut": null,
       "name": "Darkroom",
+      "nearestFree": "film-analog.contact-sheet",
       "params": {
         "exposure": -0.04,
         "film": {
@@ -824,6 +830,7 @@
       "id": "film-analog.half-frame",
       "lut": null,
       "name": "Half Frame",
+      "nearestFree": "film-analog.linen",
       "params": {
         "exposure": 0.04,
         "film": {
@@ -888,6 +895,7 @@
       "id": "film-analog.postcard",
       "lut": null,
       "name": "Postcard",
+      "nearestFree": "film-analog.linen",
       "params": {
         "exposure": 0.04,
         "film": {
@@ -952,6 +960,7 @@
       "id": "film-analog.amber-leader",
       "lut": null,
       "name": "Amber Leader",
+      "nearestFree": "film-analog.sunday-roll",
       "params": {
         "exposure": 0.06,
         "film": {
@@ -1019,6 +1028,7 @@
       "id": "film-analog.silver-kept",
       "lut": null,
       "name": "Silver Kept",
+      "nearestFree": "film-analog.contact-sheet",
       "params": {
         "film": {
           "black": [
@@ -1083,6 +1093,7 @@
       "id": "film-analog.keepsake",
       "lut": null,
       "name": "Keepsake",
+      "nearestFree": "film-analog.linen",
       "params": {
         "exposure": 0.06,
         "fade": 0.22,
@@ -1150,6 +1161,7 @@
       "id": "film-analog.home-reel",
       "lut": null,
       "name": "Home Reel",
+      "nearestFree": "film-analog.flash-run",
       "params": {
         "exposure": 0.02,
         "film": {
@@ -1216,6 +1228,7 @@
       "id": "film-analog.cross-street",
       "lut": null,
       "name": "Cross Street",
+      "nearestFree": "film-analog.flash-run",
       "params": {
         "exposure": 0.06,
         "film": {
@@ -1279,6 +1292,7 @@
       "id": "film-analog.box-camera",
       "lut": null,
       "name": "Box Camera",
+      "nearestFree": "film-analog.flash-run",
       "params": {
         "exposure": 0.1,
         "film": {
@@ -1347,6 +1361,7 @@
       "id": "film-analog.snowmelt",
       "lut": null,
       "name": "Snowmelt",
+      "nearestFree": "film-analog.night-bus",
       "params": {
         "exposure": 0.1,
         "film": {
@@ -1411,6 +1426,7 @@
       "id": "film-analog.plate-glass",
       "lut": null,
       "name": "Plate Glass",
+      "nearestFree": "film-analog.contact-sheet",
       "params": {
         "exposure": 0.1,
         "fade": 0.06,
@@ -1471,6 +1487,7 @@
       "id": "film-analog.past-date",
       "lut": null,
       "name": "Past Date",
+      "nearestFree": "film-analog.night-bus",
       "params": {
         "exposure": 0.04,
         "fade": 0.14,
@@ -1540,6 +1557,7 @@
       "id": "film-analog.red-room",
       "lut": null,
       "name": "Red Room",
+      "nearestFree": "film-analog.sunday-roll",
       "params": {
         "exposure": 0.16,
         "film": {
@@ -1713,6 +1731,7 @@
       "id": "cinematic.golden-hour-set",
       "lut": null,
       "name": "Golden Hour Set",
+      "nearestFree": "cinematic.opening-night",
       "params": {
         "contrast": 0.14,
         "exposure": -0.06,
@@ -1750,6 +1769,7 @@
       "id": "cinematic.night-shoot",
       "lut": null,
       "name": "Night Shoot",
+      "nearestFree": "cinematic.opening-night",
       "params": {
         "contrast": 0.14,
         "highlights": -0.12,
@@ -1787,6 +1807,7 @@
       "id": "cinematic.director-s-chair",
       "lut": null,
       "name": "Director's Chair",
+      "nearestFree": "cinematic.opening-night",
       "params": {
         "contrast": 0.14,
         "highlights": -0.12,
@@ -1824,6 +1845,7 @@
       "id": "cinematic.wide-release",
       "lut": null,
       "name": "Wide Release",
+      "nearestFree": "cinematic.opening-night",
       "params": {
         "contrast": 0.06,
         "fade": 0.1,
@@ -1861,6 +1883,7 @@
       "id": "cinematic.score",
       "lut": null,
       "name": "Score",
+      "nearestFree": "cinematic.opening-night",
       "params": {
         "contrast": 0.14,
         "grain": 0.12,
@@ -1899,6 +1922,7 @@
       "id": "cinematic.location",
       "lut": null,
       "name": "Location",
+      "nearestFree": "cinematic.anamorphic",
       "params": {
         "bloom": 0.14,
         "contrast": 0.14,
@@ -1937,6 +1961,7 @@
       "id": "cinematic.dailies",
       "lut": null,
       "name": "Dailies",
+      "nearestFree": "cinematic.opening-night",
       "params": {
         "contrast": 0.26,
         "highlights": -0.22,
@@ -2050,6 +2075,7 @@
       "id": "noir.ink",
       "lut": null,
       "name": "Ink",
+      "nearestFree": "noir.graphite",
       "params": {
         "contrast": 0.22,
         "exposure": -0.06,
@@ -2076,6 +2102,7 @@
       "id": "noir.salon-noir",
       "lut": null,
       "name": "Salon Noir",
+      "nearestFree": "noir.graphite",
       "params": {
         "contrast": 0.22,
         "grain": 0.18,
@@ -2103,6 +2130,7 @@
       "id": "noir.pearl",
       "lut": null,
       "name": "Pearl",
+      "nearestFree": "noir.graphite",
       "params": {
         "contrast": 0.22,
         "grain": 0.18,
@@ -2129,6 +2157,7 @@
       "id": "noir.smoke",
       "lut": null,
       "name": "Smoke",
+      "nearestFree": "noir.graphite",
       "params": {
         "contrast": 0.14,
         "fade": 0.1,
@@ -2155,6 +2184,7 @@
       "id": "noir.onyx",
       "lut": null,
       "name": "Onyx",
+      "nearestFree": "noir.graphite",
       "params": {
         "contrast": 0.22,
         "grain": 0.3,
@@ -2181,6 +2211,7 @@
       "id": "noir.chalk",
       "lut": null,
       "name": "Chalk",
+      "nearestFree": "noir.silver-gelatin",
       "params": {
         "bloom": 0.14,
         "contrast": 0.22,
@@ -2208,6 +2239,7 @@
       "id": "noir.midnight-print",
       "lut": null,
       "name": "Midnight Print",
+      "nearestFree": "noir.silver-gelatin",
       "params": {
         "contrast": 0.34,
         "grain": 0.18,
@@ -2326,6 +2358,7 @@
       "id": "haze.morning-room",
       "lut": null,
       "name": "Morning Room",
+      "nearestFree": "haze.velours",
       "params": {
         "bloom": 0.22,
         "contrast": -0.2,
@@ -2357,6 +2390,7 @@
       "id": "haze.linen-sheets",
       "lut": null,
       "name": "Linen Sheets",
+      "nearestFree": "haze.velours",
       "params": {
         "bloom": 0.22,
         "contrast": -0.2,
@@ -2389,6 +2423,7 @@
       "id": "haze.petal",
       "lut": null,
       "name": "Petal",
+      "nearestFree": "haze.velours",
       "params": {
         "bloom": 0.22,
         "contrast": -0.2,
@@ -2420,6 +2455,7 @@
       "id": "haze.cloud-nine",
       "lut": null,
       "name": "Cloud Nine",
+      "nearestFree": "haze.velours",
       "params": {
         "bloom": 0.22,
         "contrast": -0.28,
@@ -2450,6 +2486,7 @@
       "id": "haze.powder",
       "lut": null,
       "name": "Powder",
+      "nearestFree": "haze.velours",
       "params": {
         "bloom": 0.22,
         "contrast": -0.2,
@@ -2482,6 +2519,7 @@
       "id": "haze.organza",
       "lut": null,
       "name": "Organza",
+      "nearestFree": "haze.blush-veil",
       "params": {
         "bloom": 0.36,
         "contrast": -0.2,
@@ -2512,6 +2550,7 @@
       "id": "haze.daydream",
       "lut": null,
       "name": "Daydream",
+      "nearestFree": "haze.blush-veil",
       "params": {
         "bloom": 0.22,
         "contrast": -0.08,
@@ -2626,6 +2665,7 @@
       "id": "glow.honey",
       "lut": null,
       "name": "Honey",
+      "nearestFree": "glow.gilt",
       "params": {
         "bloom": 0.42,
         "contrast": 0.02,
@@ -2654,6 +2694,7 @@
       "id": "glow.vermeil",
       "lut": null,
       "name": "Vermeil",
+      "nearestFree": "glow.gilt",
       "params": {
         "bloom": 0.42,
         "contrast": 0.02,
@@ -2682,6 +2723,7 @@
       "id": "glow.lantern",
       "lut": null,
       "name": "Lantern",
+      "nearestFree": "glow.gilt",
       "params": {
         "bloom": 0.42,
         "contrast": 0.02,
@@ -2710,6 +2752,7 @@
       "id": "glow.afterglow",
       "lut": null,
       "name": "Afterglow",
+      "nearestFree": "glow.gilt",
       "params": {
         "bloom": 0.42,
         "contrast": -0.06,
@@ -2738,6 +2781,7 @@
       "id": "glow.champagne",
       "lut": null,
       "name": "Champagne",
+      "nearestFree": "glow.gilt",
       "params": {
         "bloom": 0.42,
         "contrast": 0.02,
@@ -2767,6 +2811,7 @@
       "id": "glow.aurora-gold",
       "lut": null,
       "name": "Aurora Gold",
+      "nearestFree": "glow.halo",
       "params": {
         "bloom": 0.56,
         "contrast": 0.02,
@@ -2794,6 +2839,7 @@
       "id": "glow.lumi\u00e8re",
       "lut": null,
       "name": "Lumi\u00e8re",
+      "nearestFree": "glow.gilt",
       "params": {
         "bloom": 0.42,
         "contrast": 0.14,
@@ -2919,6 +2965,7 @@
       "id": "retro.saturday-tape",
       "lut": null,
       "name": "Saturday Tape",
+      "nearestFree": "retro.rewind",
       "params": {
         "contrast": 0.08,
         "exposure": -0.06,
@@ -2953,6 +3000,7 @@
       "id": "retro.arcade",
       "lut": null,
       "name": "Arcade",
+      "nearestFree": "retro.rewind",
       "params": {
         "contrast": 0.08,
         "fade": 0.12,
@@ -2986,6 +3034,7 @@
       "id": "retro.prom-night",
       "lut": null,
       "name": "Prom Night",
+      "nearestFree": "retro.rewind",
       "params": {
         "contrast": 0.08,
         "fade": 0.12,
@@ -3019,6 +3068,7 @@
       "id": "retro.pager",
       "lut": null,
       "name": "Pager",
+      "nearestFree": "retro.rewind",
       "params": {
         "contrast": 0.0,
         "fade": 0.22,
@@ -3051,6 +3101,7 @@
       "id": "retro.boombox",
       "lut": null,
       "name": "Boombox",
+      "nearestFree": "retro.rewind",
       "params": {
         "contrast": 0.08,
         "fade": 0.12,
@@ -3083,6 +3134,7 @@
       "id": "retro.static",
       "lut": null,
       "name": "Static",
+      "nearestFree": "retro.mixtape",
       "params": {
         "bloom": 0.14,
         "contrast": 0.08,
@@ -3117,6 +3169,7 @@
       "id": "retro.freeze-frame",
       "lut": null,
       "name": "Freeze Frame",
+      "nearestFree": "retro.mixtape",
       "params": {
         "contrast": 0.2,
         "fade": 0.12,
@@ -3242,6 +3295,7 @@
       "id": "riviera.limoncello",
       "lut": null,
       "name": "Limoncello",
+      "nearestFree": "riviera.riviera",
       "params": {
         "contrast": 0.1,
         "exposure": 0.0,
@@ -3273,6 +3327,7 @@
       "id": "riviera.cabana",
       "lut": null,
       "name": "Cabana",
+      "nearestFree": "riviera.riviera",
       "params": {
         "contrast": 0.1,
         "exposure": 0.06,
@@ -3304,6 +3359,7 @@
       "id": "riviera.azure-steps",
       "lut": null,
       "name": "Azure Steps",
+      "nearestFree": "riviera.riviera",
       "params": {
         "contrast": 0.1,
         "exposure": 0.06,
@@ -3334,6 +3390,7 @@
       "id": "riviera.terrace",
       "lut": null,
       "name": "Terrace",
+      "nearestFree": "riviera.riviera",
       "params": {
         "contrast": 0.02,
         "exposure": 0.06,
@@ -3365,6 +3422,7 @@
       "id": "riviera.siesta",
       "lut": null,
       "name": "Siesta",
+      "nearestFree": "riviera.riviera",
       "params": {
         "contrast": 0.1,
         "exposure": 0.06,
@@ -3397,6 +3455,7 @@
       "id": "riviera.harbour",
       "lut": null,
       "name": "Harbour",
+      "nearestFree": "riviera.lido",
       "params": {
         "bloom": 0.14,
         "contrast": 0.1,
@@ -3428,6 +3487,7 @@
       "id": "riviera.marina-blue",
       "lut": null,
       "name": "Marina Blue",
+      "nearestFree": "riviera.lido",
       "params": {
         "contrast": 0.22,
         "exposure": 0.06,
@@ -3551,6 +3611,7 @@
       "id": "nocturne.opera",
       "lut": null,
       "name": "Opera",
+      "nearestFree": "nocturne.nocturne",
       "params": {
         "contrast": 0.24,
         "exposure": -0.18,
@@ -3581,6 +3642,7 @@
       "id": "nocturne.slate",
       "lut": null,
       "name": "Slate",
+      "nearestFree": "nocturne.nocturne",
       "params": {
         "contrast": 0.24,
         "exposure": -0.12,
@@ -3612,6 +3674,7 @@
       "id": "nocturne.moonlit",
       "lut": null,
       "name": "Moonlit",
+      "nearestFree": "nocturne.nocturne",
       "params": {
         "contrast": 0.24,
         "exposure": -0.12,
@@ -3643,6 +3706,7 @@
       "id": "nocturne.after-hours",
       "lut": null,
       "name": "After Hours",
+      "nearestFree": "nocturne.nocturne",
       "params": {
         "contrast": 0.16,
         "exposure": -0.12,
@@ -3674,6 +3738,7 @@
       "id": "nocturne.storm",
       "lut": null,
       "name": "Storm",
+      "nearestFree": "nocturne.nocturne",
       "params": {
         "contrast": 0.24,
         "exposure": -0.12,
@@ -3706,6 +3771,7 @@
       "id": "nocturne.indigo",
       "lut": null,
       "name": "Indigo",
+      "nearestFree": "nocturne.blue-salon",
       "params": {
         "bloom": 0.14,
         "contrast": 0.24,
@@ -3737,6 +3803,7 @@
       "id": "nocturne.last-call",
       "lut": null,
       "name": "Last Call",
+      "nearestFree": "nocturne.nocturne",
       "params": {
         "contrast": 0.36,
         "exposure": -0.12,
@@ -3876,6 +3943,7 @@
       "id": "prism.refraction",
       "lut": null,
       "name": "Refraction",
+      "nearestFree": "prism.prism",
       "params": {
         "bloom": 0.2,
         "contrast": 0.18,
@@ -3913,6 +3981,7 @@
       "id": "prism.electric-rose",
       "lut": null,
       "name": "Electric Rose",
+      "nearestFree": "prism.prism",
       "params": {
         "bloom": 0.2,
         "contrast": 0.18,
@@ -3949,6 +4018,7 @@
       "id": "prism.afterparty",
       "lut": null,
       "name": "Afterparty",
+      "nearestFree": "prism.spectre",
       "params": {
         "bloom": 0.2,
         "contrast": 0.18,
@@ -3984,6 +4054,7 @@
       "id": "prism.chromatic",
       "lut": null,
       "name": "Chromatic",
+      "nearestFree": "prism.prism",
       "params": {
         "bloom": 0.2,
         "contrast": 0.1,
@@ -4020,6 +4091,7 @@
       "id": "prism.signal",
       "lut": null,
       "name": "Signal",
+      "nearestFree": "prism.prism",
       "params": {
         "bloom": 0.2,
         "contrast": 0.18,
@@ -4057,6 +4129,7 @@
       "id": "prism.ultraviolet",
       "lut": null,
       "name": "Ultraviolet",
+      "nearestFree": "prism.neon-atelier",
       "params": {
         "bloom": 0.34,
         "contrast": 0.18,
@@ -4093,6 +4166,7 @@
       "id": "prism.glasshouse",
       "lut": null,
       "name": "Glasshouse",
+      "nearestFree": "prism.neon-atelier",
       "params": {
         "bloom": 0.2,
         "contrast": 0.3,
@@ -4211,6 +4285,7 @@
       "id": "seasons.mulled",
       "lut": null,
       "name": "Mulled",
+      "nearestFree": "retro.tracking",
       "params": {
         "bloom": 0.12,
         "contrast": 0.06,
@@ -4239,6 +4314,7 @@
       "id": "seasons.evergreen",
       "lut": null,
       "name": "Evergreen",
+      "nearestFree": "seasons.first-snow",
       "params": {
         "bloom": 0.12,
         "contrast": 0.06,
@@ -4270,6 +4346,7 @@
       "id": "seasons.valentine",
       "lut": null,
       "name": "Valentine",
+      "nearestFree": "prism.spectre",
       "params": {
         "bloom": 0.32,
         "contrast": 0.06,
@@ -4302,6 +4379,7 @@
       "id": "seasons.harvest",
       "lut": null,
       "name": "Harvest",
+      "nearestFree": "glow.candlelight",
       "params": {
         "bloom": 0.12,
         "contrast": -0.02,
@@ -4327,6 +4405,7 @@
       "id": "seasons.ember",
       "lut": null,
       "name": "Ember",
+      "nearestFree": "glow.candlelight",
       "params": {
         "bloom": 0.12,
         "contrast": 0.16,
@@ -4355,6 +4434,7 @@
       "id": "seasons.masquerade",
       "lut": null,
       "name": "Masquerade",
+      "nearestFree": "glow.halo",
       "params": {
         "bloom": 0.26,
         "contrast": 0.26,
@@ -4382,6 +4462,7 @@
       "id": "seasons.new-year",
       "lut": null,
       "name": "New Year",
+      "nearestFree": "glow.halo",
       "params": {
         "bloom": 0.42,
         "contrast": 0.28,

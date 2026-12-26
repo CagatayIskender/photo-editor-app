@@ -18,6 +18,7 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / "Looks" / "catalog.json"
+NEAREST = ROOT / "tools" / "nearest_free_looks.json"
 
 DENY = [
     "vsco", "huji", "dazz", "lightroom", "snapseed", "picsart", "prequel", "facetune",
@@ -326,6 +327,11 @@ def build() -> dict:
                 "params": params,
                 "swatch": swatch,
             })
+    # Measured by NearestFreeLookTest over the sample photos; see its comment to refresh.
+    nearest = json.loads(NEAREST.read_text(encoding="utf-8")) if NEAREST.exists() else {}
+    for look in looks:
+        if look["tier"] == "member" and look["id"] in nearest:
+            look["nearestFree"] = nearest[look["id"]]
     return {"version": 2, "collections": collections, "looks": looks}
 
 

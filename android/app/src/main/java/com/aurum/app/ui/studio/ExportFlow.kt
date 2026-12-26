@@ -89,9 +89,10 @@ fun ExportFlow(model: AppViewModel, session: StudioSession, onDismiss: () -> Uni
         scope.launch {
             state = runCatching { exporter.export(session.document, session.sourceUri, allowed) }
                 .fold(
-                    onSuccess = { uri ->
+                    onSuccess = { print ->
                         container.prefs.recordCreation()
-                        ExportState.Saved(uri)
+                        session.didPrint(print, session.document)
+                        ExportState.Saved(print.uri)
                     },
                     onFailure = { ExportState.Failed },
                 )

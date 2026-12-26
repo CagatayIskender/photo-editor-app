@@ -14,6 +14,8 @@ public struct AppDependencies {
     public var photos: PhotoLibraryService
     public var drafts: DraftStore
     public var presets: PresetStore
+    /// What was saved to the library, for the Salon and the Vault.
+    public var prints: PrintStore
     public var purchases: PurchaseService
     public var analytics: Analytics
     public var remoteConfig: RemoteConfig
@@ -23,13 +25,14 @@ public struct AppDependencies {
     /// Seasonal drops and the creation streak.
     public var drops: DropsStore
 
-    public init(catalog: LookCatalog, brand: Brand, engine: RenderEngine, photos: PhotoLibraryService, drafts: DraftStore, presets: PresetStore, purchases: PurchaseService, analytics: Analytics, remoteConfig: RemoteConfig, preferences: Preferences, content: ContentLibrary = ContentLibrary.load(from: .main), drops: DropsStore? = nil) {
+    public init(catalog: LookCatalog, brand: Brand, engine: RenderEngine, photos: PhotoLibraryService, drafts: DraftStore, presets: PresetStore, purchases: PurchaseService, analytics: Analytics, remoteConfig: RemoteConfig, preferences: Preferences, content: ContentLibrary = ContentLibrary.load(from: .main), drops: DropsStore? = nil, prints: PrintStore = PrintStore(directory: PrintStore.defaultDirectory())) {
         self.catalog = catalog
         self.brand = brand
         self.engine = engine
         self.photos = photos
         self.drafts = drafts
         self.presets = presets
+        self.prints = prints
         self.purchases = purchases
         self.analytics = analytics
         self.remoteConfig = remoteConfig
@@ -53,7 +56,8 @@ public struct AppDependencies {
             remoteConfig: BundledRemoteConfig(),
             preferences: Preferences(defaults: UserDefaults(suiteName: "aurum.sample.\(UUID().uuidString)") ?? .standard),
             content: ContentLibrary.load(from: .main),
-            drops: DropsStore(bundle: .main, defaults: UserDefaults(suiteName: "aurum.sample.drops.\(UUID().uuidString)") ?? .standard)
+            drops: DropsStore(bundle: .main, defaults: UserDefaults(suiteName: "aurum.sample.drops.\(UUID().uuidString)") ?? .standard),
+            prints: PrintStore(directory: directory.appendingPathComponent("Prints"))
         )
     }
 }
@@ -120,6 +124,8 @@ public final class AppModel: ObservableObject {
     @Published public var flow: CreateFlow?
     @Published public private(set) var drafts: [DraftSummary] = []
     @Published public private(set) var presets: [Preset] = []
+    /// Pictures saved to the library, newest first.
+    @Published public private(set) var prints: [PrintSummary] = []
     /// A look chosen in the Salon before a photo was picked.
     @Published public var queuedLookID: String?
     /// A preset opened from a shared link, applied to the next photo picked.
@@ -338,6 +344,7 @@ public final class AppModel: ObservableObject {
     public func refreshVault() async {
         drafts = await deps.drafts.list()
         presets = await deps.presets.all()
+        prints = await deps.prints.list()
     }
 
     public func deleteDraft(id: UUID) async {
@@ -347,6 +354,12 @@ public final class AppModel: ObservableObject {
 
     public func deletePreset(id: UUID) async {
         try? await deps.presets.remove(id: id)
+        await refreshVault()
+    }
+
+    /// Removes a print from the list. The photo in the library stays.
+    public func deletePrint(id: UUID) async {
+        try? await deps.prints.delete(id: id)
         await refreshVault()
     }
 

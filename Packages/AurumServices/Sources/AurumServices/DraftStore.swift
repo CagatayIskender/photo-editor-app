@@ -17,10 +17,17 @@ public struct DraftSummary: Identifiable, Equatable, Sendable {
 }
 
 public protocol DraftStore: Sendable {
-    func save(_ document: EditDocument, thumbnailJPEG: Data?) async throws
+    /// `modifiedAt` is when the edit last changed; nil means now.
+    func save(_ document: EditDocument, thumbnailJPEG: Data?, modifiedAt: Date?) async throws
     func load(id: UUID) async throws -> EditDocument
     func list() async -> [DraftSummary]
     func delete(id: UUID) async throws
+}
+
+extension DraftStore {
+    public func save(_ document: EditDocument, thumbnailJPEG: Data?) async throws {
+        try await save(document, thumbnailJPEG: thumbnailJPEG, modifiedAt: nil)
+    }
 }
 
 /// Stores each draft as `<id>.json` plus `<id>.jpg` in a directory
@@ -48,10 +55,10 @@ public actor FileDraftStore: DraftStore {
     private func jsonURL(_ id: UUID) -> URL { directory.appendingPathComponent("\(id.uuidString).json") }
     private func thumbURL(_ id: UUID) -> URL { directory.appendingPathComponent("\(id.uuidString).jpg") }
 
-    public func save(_ document: EditDocument, thumbnailJPEG: Data?) async throws {
+    public func save(_ document: EditDocument, thumbnailJPEG: Data?, modifiedAt: Date?) async throws {
         try ensureDirectory()
         var doc = document
-        doc.modifiedAt = Date()
+        doc.modifiedAt = modifiedAt ?? Date()
         try doc.encoded().write(to: jsonURL(doc.id), options: .atomic)
         if let thumbnailJPEG {
             try thumbnailJPEG.write(to: thumbURL(doc.id), options: .atomic)

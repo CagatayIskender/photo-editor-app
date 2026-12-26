@@ -201,6 +201,7 @@ public final class CollageViewModel: ObservableObject {
             let output = CollageRenderer.render(project, images: images, canvasSize: canvas)
             let data = try await deps.engine.encode(output, watermark: watermark ? deps.brand.watermarkText : nil)
             try await deps.photos.save(data, fileExtension: "jpg")
+            await deps.prints.record(kind: PrintRecord.collage, picture: data)
             phase = .saved
             deps.drops.recordCreation()
             deps.analytics.track(.exportCompleted(format: "jpeg", watermark: watermark, seconds: Date().timeIntervalSince(started)))

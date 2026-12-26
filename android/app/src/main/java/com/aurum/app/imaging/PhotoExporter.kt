@@ -11,7 +11,10 @@ import android.provider.MediaStore
 import com.aurum.core.EditDocument
 import com.aurum.core.ExportDecision
 import com.aurum.core.render.PixelRenderer
+import com.aurum.app.data.PrintStore
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.time.LocalDateTime
@@ -35,32 +38,57 @@ class PhotoExporter(
 ) {
     class ExportFailed(message: String) : Exception(message)
 
-    suspend fun export(document: EditDocument, source: Uri, decision: ExportDecision.Allowed): Uri = withContext(Dispatchers.Default) {
-        val full = ImageLoader.size(context, source) ?: throw ExportFailed("unreadable source")
-        val decodeLimit = decodeLongEdge(full.width, full.height, document, decision.maxPixelSize)
-        val photo = ImageLoader.decode(context, source, decodeLimit) ?: throw ExportFailed("decode failed")
-        var image = EditRendering.render(renderer, document, photo)
-        if (image !== photo) photo.recycle()
-        decision.maxPixelSize?.let { image = EditRendering.fitting(image, it) }
+    /** The saved photo and a small copy of exactly what was saved, mark and overlays included. */
+    class FinishedPrint(val uri: Uri, val width: Int, val height: Int, val thumbnail: Bitmap)
 
-        val needsOverlay = decision.watermark || document.overlays.any { !it.isHidden }
-        if (needsOverlay) {
-            val canvasBitmap = if (image.isMutable) image else image.copy(Bitmap.Config.ARGB_8888, true).also { image.recycle() }
-            painter.draw(
-                Canvas(canvasBitmap), document.overlays,
-                canvasBitmap.width.toFloat(), canvasBitmap.height.toFloat(),
-                if (decision.watermark) watermarkText else null,
-            )
-            image = canvasBitmap
+    /** Renders and saves the edit. A photo too large for memory is tried again smaller before giving up. */
+    suspend fun export(document: EditDocument, source: Uri, decision: ExportDecision.Allowed, suffix: String = ""): FinishedPrint =
+        withContext(Dispatchers.Default) {
+            val full = ImageLoader.size(context, source) ?: throw ExportFailed("unreadable source")
+            var limit = decodeLongEdge(full.width, full.height, document, decision.maxPixelSize)
+            while (true) {
+                try {
+                    return@withContext exportAt(limit, document, source, decision, suffix)
+                } catch (e: OutOfMemoryError) {
+                    if (limit <= SMALLEST_RETRY) throw ExportFailed("out of memory")
+                    limit = limit * 2 / 3
+                }
+            }
+            @Suppress("UNREACHABLE_CODE")
+            throw ExportFailed("unreachable")
         }
+
+    private suspend fun exportAt(limit: Int, document: EditDocument, source: Uri, decision: ExportDecision.Allowed, suffix: String): FinishedPrint {
+        var held: Bitmap? = null
         try {
-            withContext(Dispatchers.IO) { save(image) }
+            val photo = ImageLoader.decode(context, source, limit) ?: throw ExportFailed("decode failed")
+            held = photo
+            var image = EditRendering.render(renderer, document, photo)
+            held = image
+            if (image !== photo) photo.recycle()
+            decision.maxPixelSize?.let { image = EditRendering.fitting(image, it) }
+            held = image
+
+            if (decision.watermark || document.overlays.any { !it.isHidden }) {
+                val canvasBitmap = if (image.isMutable) image else image.copy(Bitmap.Config.ARGB_8888, true).also { image.recycle() }
+                held = canvasBitmap
+                painter.draw(
+                    Canvas(canvasBitmap), document.overlays,
+                    canvasBitmap.width.toFloat(), canvasBitmap.height.toFloat(),
+                    if (decision.watermark) watermarkText else null,
+                )
+                image = canvasBitmap
+            }
+            // Cancelled while rendering: leave nothing behind in the library.
+            currentCoroutineContext().ensureActive()
+            val thumbnail = thumbnail(image)
+            val uri = withContext(Dispatchers.IO) { save(image, suffix) }
+            return FinishedPrint(uri, image.width, image.height, thumbnail)
         } finally {
-            image.recycle()
+            held?.recycle()
         }
     }
 
-    /** Saves an already rendered bitmap (collage, carousel panel) to Pictures/AURUM as JPEG. */
     /** Saves [bitmap] to Pictures/AURUM. [suffix] (e.g. "_2") keeps a series, such as carousel panels, in order. */
     suspend fun saveToLibrary(bitmap: Bitmap, suffix: String = ""): Uri = withContext(Dispatchers.IO) { save(bitmap, suffix) }
 
@@ -119,6 +147,19 @@ class PhotoExporter(
         } catch (e: Exception) {
             resolver.delete(uri, null, null)
             throw e
+        }
+    }
+
+    companion object {
+        private const val SMALLEST_RETRY = 1200
+
+        /** A copy of a finished picture for [PrintStore]; always a new bitmap. */
+        fun thumbnail(image: Bitmap): Bitmap {
+            val scale = minOf(1.0, PrintStore.THUMBNAIL_SIZE.toDouble() / max(image.width, image.height))
+            val w = max(1, (image.width * scale).toInt())
+            val h = max(1, (image.height * scale).toInt())
+            val small = Bitmap.createScaledBitmap(image, w, h, true)
+            return if (small === image) image.copy(Bitmap.Config.ARGB_8888, false) else small
         }
     }
 }

@@ -40,6 +40,14 @@ final class AurumServicesTests: XCTestCase {
         XCTAssertTrue(afterDelete.isEmpty)
     }
 
+    func testDraftKeepsAGivenModificationDate() async throws {
+        let store = FileDraftStore(directory: tempDir, catalog: catalog)
+        let date = Date(timeIntervalSince1970: 1_800_000_000)
+        try await store.save(document(), thumbnailJPEG: nil, modifiedAt: date)
+        let list = await store.list()
+        XCTAssertEqual(list.first?.modifiedAt, date)
+    }
+
     func testDraftListIgnoresCorruptFiles() async throws {
         try Data("not json".utf8).write(to: tempDir.appendingPathComponent("broken.json"))
         let store = FileDraftStore(directory: tempDir)

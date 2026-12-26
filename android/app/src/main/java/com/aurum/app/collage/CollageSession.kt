@@ -19,6 +19,7 @@ import com.aurum.core.CollageLayout
 import com.aurum.core.CollageProject
 import com.aurum.core.Entitlement
 import com.aurum.core.ExportDecision
+import com.aurum.core.PrintRecord
 import com.aurum.core.ExportGate
 import com.aurum.core.SourceAsset
 import com.aurum.core.Tier
@@ -220,7 +221,12 @@ class CollageSession(
                 painter.drawWatermark(Canvas(bitmap), container.brand.watermarkText, width.toFloat(), height.toFloat())
             }
             val exporter = PhotoExporter(app, container.renderer, painter, container.brand.watermarkText)
-            return exporter.saveToLibrary(bitmap)
+            val uri = exporter.saveToLibrary(bitmap)
+            container.prints.record(
+                PrintRecord(kind = PrintRecord.COLLAGE, assetID = uri.toString(), width = width, height = height),
+                PhotoExporter.thumbnail(bitmap),
+            )
+            return uri
         } finally {
             bitmap.recycle()
         }

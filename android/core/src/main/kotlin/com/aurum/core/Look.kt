@@ -85,6 +85,8 @@ data class LookRecipe(
     val params: LookParameters,
     /** Two hex colours for a placeholder thumbnail. */
     val swatch: List<String> = listOf("#888888", "#222222"),
+    /** For a member look, the id of the free look that comes closest to it. */
+    val nearestFree: String? = null,
 )
 
 /** A curated group of looks. */
