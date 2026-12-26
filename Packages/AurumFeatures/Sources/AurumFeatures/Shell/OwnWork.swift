@@ -68,47 +68,59 @@ struct ContinueHero: View {
 
     var body: some View {
         Button { app.open(work) } label: {
-            StoredPicture(url: work.thumbnailURL, maxPixelSize: 1080, version: "\(app.sharpened.contains(work.id))|\(work.modifiedAt.timeIntervalSince1970)|\(work.thumbnailURL != nil)|\(work.isPictureBehind)")
-                .modifier(Settling())
-                .frame(maxWidth: .infinity)
-                .frame(height: height)
-                .overlay {
-                    LinearGradient(
-                        stops: [
-                            .init(color: .clear, location: 0.35),
-                            .init(color: AurumColor.background.opacity(0.66), location: 0.72),
-                            .init(color: AurumColor.background.opacity(0.95), location: 1)
-                        ],
-                        startPoint: .top, endPoint: .bottom
-                    )
+            // The words set the size, so the picture grows with them at the largest text sizes.
+            WordsAndAction(alignment: .bottom) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(leftText).aurumText(.body)
+                    Text(work.title).aurumText(.display).lineLimit(2).minimumScaleFactor(0.7)
                 }
-                .overlay(alignment: .bottomLeading) {
-                    HStack(alignment: .bottom, spacing: Spacing.s) {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(leftText).aurumText(.body)
-                            Text(work.title).aurumText(.display).lineLimit(2).minimumScaleFactor(0.7).multilineTextAlignment(.leading)
-                        }
-                        Spacer(minLength: 0)
-                        Text("Continue")
-                            .aurumText(.headline, color: AurumColor.onAccent)
-                            .lineLimit(1)
-                            .fixedSize()
-                            .padding(.horizontal, 18)
-                            .frame(height: 40)
-                            .background(Capsule().fill(AurumColor.accent))
-                    }
-                    .padding(20)
-                }
-                .overlay(alignment: .topLeading) {
-                    if let duration = work.duration { DurationMark(seconds: duration).padding(Spacing.s) }
-                }
-                .clipShape(RoundedRectangle(cornerRadius: Radius.card))
+                .multilineTextAlignment(.leading)
+            } action: {
+                Text("Continue")
+                    .aurumText(.headline, color: AurumColor.onAccent)
+                    .padding(.horizontal, 18)
+                    .padding(.vertical, 6)
+                    .frame(minHeight: 40)
+                    .background(Capsule().fill(AurumColor.accent))
+            }
+            .padding(20)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .captionShade()
+            .frame(maxWidth: .infinity, minHeight: height, alignment: .bottomLeading)
+            .background {
+                StoredPicture(url: work.thumbnailURL, maxPixelSize: 1080, version: "\(app.sharpened.contains(work.id))|\(work.modifiedAt.timeIntervalSince1970)|\(work.thumbnailURL != nil)|\(work.isPictureBehind)")
+                    .modifier(Settling())
+            }
+            .overlay(alignment: .topLeading) {
+                if let duration = work.duration { DurationMark(seconds: duration).padding(Spacing.s) }
+            }
+            .clipShape(RoundedRectangle(cornerRadius: Radius.card))
         }
         .buttonStyle(PressableStyle(scale: 0.985))
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("salon.continue")
         // Drafts saved by earlier versions are too small for this size.
         .task(id: work.id) { await app.sharpenDraft(id: work.id) }
+    }
+}
+
+/// Words with their button beside them, or below them once large text would squeeze them.
+private struct WordsAndAction<Words: View, Action: View>: View {
+    let alignment: VerticalAlignment
+    @ViewBuilder let words: () -> Words
+    @ViewBuilder let action: () -> Action
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        if typeSize >= .xxxLarge {
+            VStack(alignment: .leading, spacing: Spacing.s) { words(); action() }
+        } else {
+            HStack(alignment: alignment, spacing: Spacing.s) {
+                words()
+                Spacer(minLength: 0)
+                action().fixedSize()
+            }
+        }
     }
 }
 
@@ -142,18 +154,19 @@ struct LatestPrint: View {
             }
             .buttonStyle(PressableStyle(scale: 0.99))
             .accessibilityLabel("Print, \(app.title(of: print.record))")
-            HStack(spacing: Spacing.s) {
+            WordsAndAction(alignment: .center) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Your latest print").aurumText(.caption, color: AurumColor.bronze)
-                    Text(app.title(of: print.record)).aurumText(.title, color: AurumColor.onAccent).lineLimit(1).minimumScaleFactor(0.7)
+                    Text(app.title(of: print.record)).aurumText(.title, color: AurumColor.onAccent).lineLimit(2).minimumScaleFactor(0.7)
                 }
-                Spacer(minLength: 0)
+            } action: {
                 if let look = print.record.lookID.flatMap({ app.catalog.look(id: $0) }) {
                     Button("Use it again") { app.startCreating(withLook: look.id) }
                         .buttonStyle(GoldButtonStyle(compact: true))
                         .accessibilityHint("Pick a photo to edit with this look")
                 }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.leading, 8)
             .padding(.trailing, 4)
             .padding(.top, 14)
@@ -174,7 +187,7 @@ struct OwnShelf<Content: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
-                Text(title).aurumText(.title).lineLimit(1).minimumScaleFactor(0.7).accessibilityAddTraits(.isHeader)
+                Text(title).aurumText(.title).accessibilityAddTraits(.isHeader)
                 Spacer()
                 Button(action: onVault) {
                     Text("Vault").aurumText(.headline, color: AurumColor.accent).frame(minWidth: Size.touch, minHeight: Size.touch, alignment: .trailing)

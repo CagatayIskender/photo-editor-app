@@ -26,26 +26,25 @@ struct FilmReelHero: View {
     }
 
     var body: some View {
-        ZStack(alignment: .bottomLeading) {
-            gate
-            shade
-            caption
-        }
-        .frame(maxWidth: .infinity)
-        .frame(height: height)
-        .clipShape(RoundedRectangle(cornerRadius: Radius.card))
-        .overlay(alignment: .topTrailing) { if looks.count > 1 && !reduceMotion { pauseButton } }
-        .overlay(alignment: .topLeading) { frameCounter }
-        .onAppear { isOnScreen = true }
-        .onDisappear { isOnScreen = false }
-        .task(id: "\(turn)|\(isRunning)") {
-            guard isRunning else { return }
-            // Have the next frame ready before it is pulled into the gate.
-            _ = await gallery.image(SamplePhoto.at(turn + 1), lookID: looks[(turn + 1) % looks.count].id, maxPixelSize: Self.pixels)
-            try? await Task.sleep(nanoseconds: UInt64(Self.dwell * 1_000_000_000))
-            guard !Task.isCancelled else { return }
-            withAnimation(Motion.coast) { turn += 1 }
-        }
+        // The words set the size, so the picture grows with them at the largest text sizes.
+        caption
+            .padding(.top, Size.touch)
+            .frame(maxWidth: .infinity, minHeight: height, alignment: .bottomLeading)
+            .background { shade }
+            .background { gate }
+            .clipShape(RoundedRectangle(cornerRadius: Radius.card))
+            .overlay(alignment: .topTrailing) { if looks.count > 1 && !reduceMotion { pauseButton } }
+            .overlay(alignment: .topLeading) { frameCounter }
+            .onAppear { isOnScreen = true }
+            .onDisappear { isOnScreen = false }
+            .task(id: "\(turn)|\(isRunning)") {
+                guard isRunning else { return }
+                // Have the next frame ready before it is pulled into the gate.
+                _ = await gallery.image(SamplePhoto.at(turn + 1), lookID: looks[(turn + 1) % looks.count].id, maxPixelSize: Self.pixels)
+                try? await Task.sleep(nanoseconds: UInt64(Self.dwell * 1_000_000_000))
+                guard !Task.isCancelled else { return }
+                withAnimation(Motion.coast) { turn += 1 }
+            }
     }
 
     private static let pixels = 1000
@@ -68,14 +67,13 @@ struct FilmReelHero: View {
         .clipped()
     }
 
+    /// Dark enough under the frame number and the pause button for a white sky behind them.
     private var shade: some View {
         LinearGradient(
             stops: [
-                .init(color: AurumColor.background.opacity(0.35), location: 0),
-                .init(color: .clear, location: 0.25),
-                .init(color: .clear, location: 0.4),
-                .init(color: AurumColor.background.opacity(0.6), location: 0.7),
-                .init(color: AurumColor.background.opacity(0.92), location: 1)
+                .init(color: AurumColor.background.opacity(0.74), location: 0),
+                .init(color: AurumColor.background.opacity(0.62), location: 0.1),
+                .init(color: AurumColor.background.opacity(0), location: 0.3)
             ],
             startPoint: .top, endPoint: .bottom
         )
@@ -86,7 +84,7 @@ struct FilmReelHero: View {
 
     private var caption: some View {
         VStack(alignment: .leading, spacing: Spacing.xs) {
-            Text("SHOT ON FILM").aurumText(.label, color: AurumColor.accent)
+            Text("SHOT ON FILM").aurumText(.label)
             HStack(alignment: .firstTextBaseline, spacing: Spacing.xs) {
                 Text(look.name)
                     .aurumText(.display)
@@ -104,6 +102,8 @@ struct FilmReelHero: View {
                 .accessibilityIdentifier("salon.start")
         }
         .padding(Spacing.l)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .captionShade()
     }
 
     /// The frame number, as printed along the edge of a roll.

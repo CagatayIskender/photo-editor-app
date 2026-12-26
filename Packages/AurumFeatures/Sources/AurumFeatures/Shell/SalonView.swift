@@ -30,12 +30,7 @@ struct SalonView: View {
                         app.startCreating(withLook: look.id)
                     }
                 }
-                if isRegular {
-                    regularCreateGrid.aurumScrollReveal()
-                } else {
-                    createRow.aurumScrollReveal()
-                    AtelierCreateRow(app: app).aurumScrollReveal()
-                }
+                CreateGrid(app: app, isRegular: isRegular).aurumScrollReveal()
                 DropsSection(app: app).aurumScrollReveal()
                 collectionShelf.aurumScrollReveal()
             }
@@ -78,6 +73,7 @@ struct SalonView: View {
                 Button { app.showVault(.prints) } label: {
                     Text(verbatim: month.name + " · " + printCount(count))
                         .aurumText(.body, color: AurumColor.textSecondary)
+                        .multilineTextAlignment(.trailing)
                         .frame(minHeight: Size.touch)
                 }
                 .buttonStyle(.pressable)
@@ -145,62 +141,6 @@ struct SalonView: View {
         return film.isEmpty ? Array(app.catalog.looks(in: app.config.salonHeroCollection).prefix(8)) : film
     }
 
-    /// Video, templates and the camera, next to photo editing.
-    private var createRow: some View {
-        VStack(alignment: .leading, spacing: Spacing.s) {
-            Text("Create").aurumText(.headline).padding(.horizontal, Spacing.m)
-            HStack(spacing: Spacing.s) {
-                CreateTile(icon: .video, title: String(localized: "Video"), subtitle: String(localized: "Clips and photos")) {
-                    app.startVideo()
-                }
-                .accessibilityIdentifier("salon.video")
-                CreateTile(icon: .clapper, title: String(localized: "Templates"), subtitle: String(localized: "Cut to the beat")) {
-                    app.openTemplates()
-                }
-                .accessibilityIdentifier("salon.templates")
-                CreateTile(icon: .camera, title: String(localized: "Camera"), subtitle: String(localized: "Shoot in a look")) {
-                    app.openCamera()
-                }
-                .accessibilityIdentifier("salon.camera")
-            }
-            .padding(.horizontal, Spacing.m)
-        }
-    }
-
-    /// On iPad every create flow sits in one grid that fills the width.
-    private var regularCreateGrid: some View {
-        VStack(alignment: .leading, spacing: Spacing.s) {
-            Text("Create").aurumText(.headline)
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 168), spacing: Spacing.s)], spacing: Spacing.s) {
-                CreateTile(icon: .video, title: String(localized: "Video"), subtitle: String(localized: "Clips and photos")) {
-                    app.startVideo()
-                }
-                .accessibilityIdentifier("salon.video")
-                CreateTile(icon: .clapper, title: String(localized: "Templates"), subtitle: String(localized: "Cut to the beat")) {
-                    app.openTemplates()
-                }
-                .accessibilityIdentifier("salon.templates")
-                CreateTile(icon: .camera, title: String(localized: "Camera"), subtitle: String(localized: "Shoot in a look")) {
-                    app.openCamera()
-                }
-                .accessibilityIdentifier("salon.camera")
-                CreateTile(icon: .threeD, title: String(localized: "3D Motion"), subtitle: String(localized: "Depth for a still")) {
-                    app.openDepthMotion()
-                }
-                .accessibilityIdentifier("salon.depthMotion")
-                CreateTile(icon: .collage, title: String(localized: "Collage"), subtitle: String(localized: "Photos, composed")) {
-                    app.openCollage()
-                }
-                .accessibilityIdentifier("salon.collage")
-                CreateTile(icon: .panels, title: String(localized: "Carousel"), subtitle: String(localized: "One photo, many panels")) {
-                    app.openCarousel()
-                }
-                .accessibilityIdentifier("salon.carousel")
-            }
-        }
-        .padding(.horizontal, Spacing.m)
-    }
-
     /// One shelf for every collection: the names on top, the chosen one's looks below.
     @ViewBuilder
     private var collectionShelf: some View {
@@ -254,60 +194,5 @@ struct SalonView: View {
         .buttonStyle(.pressable)
         .hoverEffect(.lift)
         .accessibilityHint("Pick a photo to edit with this look")
-    }
-}
-
-/// A Salon entry into a create flow: icon, name and a short line.
-struct CreateTile: View {
-    let icon: AurumIcon
-    let title: String
-    let subtitle: String
-    let action: () -> Void
-
-    var body: some View {
-        Button {
-            Haptics.detent()
-            action()
-        } label: {
-            VStack(alignment: .leading, spacing: Spacing.xxs) {
-                IconView(icon, size: 22)
-                    .foregroundColor(AurumColor.accent)
-                    .padding(.bottom, Spacing.xs)
-                Text(title).aurumText(.headline).lineLimit(1).minimumScaleFactor(0.75)
-                Text(subtitle).aurumText(.caption, color: AurumColor.textTertiary).lineLimit(2)
-            }
-            .padding(Spacing.s)
-            .frame(maxWidth: .infinity, minHeight: 116, alignment: .topLeading)
-            .background(
-                RoundedRectangle(cornerRadius: Radius.thumbnail)
-                    .fill(LinearGradient(colors: [AurumColor.surfaceRaised, AurumColor.surface], startPoint: .topLeading, endPoint: .bottomTrailing))
-            )
-            .overlay(RoundedRectangle(cornerRadius: Radius.thumbnail).stroke(AurumColor.hairline, lineWidth: 1))
-            .contentShape(RoundedRectangle(cornerRadius: Radius.thumbnail))
-        }
-        .buttonStyle(CreateTileButtonStyle())
-        .contentShape(.hoverEffect, RoundedRectangle(cornerRadius: Radius.thumbnail))
-        .hoverEffect(.lift)
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isButton)
-    }
-}
-
-/// A gentle press: the tile settles slightly, without motion when reduced.
-struct CreateTileButtonStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        TileBody(configuration: configuration)
-    }
-
-    private struct TileBody: View {
-        let configuration: Configuration
-        @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-        var body: some View {
-            configuration.label
-                .scaleEffect(configuration.isPressed && !reduceMotion ? 0.965 : 1)
-                .opacity(configuration.isPressed ? 0.85 : 1)
-                .animation(.spring(response: 0.28, dampingFraction: 0.72), value: configuration.isPressed)
-        }
     }
 }

@@ -8,6 +8,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
@@ -38,11 +39,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aurum.app.data.PrintSummary
@@ -142,7 +145,7 @@ private fun SalonHeader(model: AppViewModel, prints: List<PrintSummary>, today: 
     val entitlement by model.container.membership.entitlement.collectAsState()
     val month = YearMonth.from(today)
     val count = remember(prints, month) { prints.count { YearMonth.from(it.record.createdAt.atZone(zone)) == month } }
-    Row(Modifier.fillMaxWidth().padding(horizontal = Spacing.m).padding(top = Spacing.m).heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = Spacing.m).padding(top = Spacing.m).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(tr("Salon"), style = AurumType.title, color = p.textPrimary, modifier = Modifier.semantics { heading() })
         if (entitlement == Entitlement.member) {
             Spacer(Modifier.width(10.dp))
@@ -150,12 +153,11 @@ private fun SalonHeader(model: AppViewModel, prints: List<PrintSummary>, today: 
             Spacer(Modifier.width(4.dp))
             Text(tr("Member"), style = AurumType.label, color = p.accent)
         }
-        Spacer(Modifier.weight(1f))
         if (count > 0) {
-            Text(
-                monthName(month) + " · " + printCount(count), style = AurumType.body, color = p.textSecondary,
-                modifier = Modifier.pressClickable { model.showVault(VaultSection.prints) }.padding(vertical = 10.dp),
-            )
+            Box(
+                Modifier.weight(1f).padding(start = Spacing.m).heightIn(min = 48.dp).pressClickable { model.showVault(VaultSection.prints) },
+                contentAlignment = Alignment.CenterEnd,
+            ) { Text(monthName(month) + " · " + printCount(count), style = AurumType.body, color = p.textSecondary, textAlign = TextAlign.End) }
         }
     }
 }
@@ -173,13 +175,28 @@ private fun CreateGrid(model: AppViewModel) {
     )
     Column(Modifier.padding(horizontal = Spacing.m), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
         SectionTitle(tr("Create"))
-        entries.chunked(3).forEach { row ->
-            Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
-                row.forEach { e -> CreateTile(e.icon, tr(e.title), tr(e.subtitle), Modifier.weight(1f).fillMaxHeight(), e.open) }
+        val titles = entries.map { tr(it.title) }
+        val measurer = rememberTextMeasurer()
+        val density = LocalDensity.current
+        BoxWithConstraints {
+            // Fewer beside each other when large text would break a name in the middle of a word.
+            val columns = remember(titles, density, maxWidth) {
+                val word = with(density) { titles.flatMap { it.split(' ') }.maxOf { measurer.measure(it, tileTitle).size.width }.toDp() }
+                (3 downTo 2).firstOrNull { (maxWidth - Spacing.s * (it - 1)) / it >= word + TILE_PADDING * 2 + 1.dp } ?: 1
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                entries.zip(titles).chunked(columns).forEach { row ->
+                    Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                        row.forEach { (entry, title) -> CreateTile(entry.icon, title, tr(entry.subtitle), Modifier.weight(1f).fillMaxHeight(), entry.open) }
+                    }
+                }
             }
         }
     }
 }
+
+private val tileTitle = AurumType.headline.copy(fontSize = 15.sp)
+private val TILE_PADDING = 10.dp
 
 private class CreateEntry(val title: String, val subtitle: String, val icon: ImageVector, val open: () -> Unit)
 
@@ -232,13 +249,13 @@ fun CreateTile(icon: ImageVector, title: String, subtitle: String, modifier: Mod
             .background(p.surface)
             .border(1.dp, p.hairline, RoundedCornerShape(14.dp))
             .pressClickable(onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = Spacing.s),
+            .padding(horizontal = TILE_PADDING, vertical = Spacing.s),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Icon(icon, contentDescription = null, tint = p.accent, modifier = Modifier.size(22.dp))
         Spacer(Modifier.height(4.dp))
-        Text(title, style = AurumType.headline.copy(fontSize = 15.sp), color = p.textPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        Text(subtitle, style = AurumType.caption, color = p.textTertiary, maxLines = 2)
+        Text(title, style = tileTitle, color = p.textPrimary)
+        Text(subtitle, style = AurumType.caption, color = p.textTertiary)
     }
 }
 

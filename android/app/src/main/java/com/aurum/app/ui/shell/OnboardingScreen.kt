@@ -2,6 +2,7 @@ package com.aurum.app.ui.shell
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -12,6 +13,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -38,13 +41,15 @@ import com.aurum.app.ui.theme.Spacing
 @Composable
 fun OnboardingScreen(model: AppViewModel) {
     val p = LocalPalette.current
-    Box(Modifier.fillMaxSize()) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        // Large text on a small phone scrolls under a picture that keeps some room.
+        val wordsAtMost = maxHeight * 0.72f
         Column(Modifier.fillMaxSize().navigationBarsPadding()) {
             BeforeAfterStage(
                 model.container.gallery, SamplePhoto.yellowCar, model.container.catalog.welcomeLook,
                 Modifier.weight(1f).fillMaxWidth(),
             )
-            Column(Modifier.padding(horizontal = Spacing.l), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+            Column(Modifier.heightIn(max = wordsAtMost).verticalScroll(rememberScrollState()).padding(horizontal = Spacing.l), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
                 Text(
                     tr("Give us a photo,\nwe'll put it on film."), style = AurumType.display, color = p.textPrimary,
                     modifier = Modifier.aurumEntrance(0, distance = 22.dp),
