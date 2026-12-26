@@ -443,12 +443,10 @@
     <string name="s_salon">Salon</string>
     <string name="s_saturation">Saturation</string>
     <string name="s_save">Save</string>
-    <string name="s_save_all">Save all</string>
     <string name="s_save_an_edit_as_a_preset_in_the_studio_to_reuse">Save an edit as a preset in the Studio to reuse it on any photo.</string>
     <string name="s_save_as_preset">Save as preset</string>
     <string name="s_save_look">Save look</string>
     <string name="s_save_preset">Save preset</string>
-    <string name="s_save_video">Save video</string>
     <string name="s_save_with">Save with %s</string>
     <string name="s_save_with_the_closest_free_look">Save with the closest free look</string>
     <string name="s_saved">Saved</string>

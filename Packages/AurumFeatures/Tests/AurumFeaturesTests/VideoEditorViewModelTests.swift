@@ -65,8 +65,8 @@ final class VideoEditorViewModelTests: XCTestCase {
         func print(_ t: Double) -> PrintSummary {
             PrintSummary(record: PrintRecord(createdAt: Date(timeIntervalSince1970: t), kind: PrintRecord.video, documentID: summary.id, width: 1, height: 1), thumbnailURL: nil)
         }
-        XCTAssertEqual(UnfinishedWork.list(drafts: [], videos: [work], prints: [print(99)]).map(\.duration), [9])
-        XCTAssertTrue(UnfinishedWork.list(drafts: [], videos: [work], prints: [print(100)]).isEmpty)
+        XCTAssertEqual(UnfinishedWork.list(drafts: [], others: [work], prints: [print(99)]).map(\.duration), [9])
+        XCTAssertTrue(UnfinishedWork.list(drafts: [], others: [work], prints: [print(100)]).isEmpty)
     }
 
     func testSplitTooCloseToAnEdgeDoesNothing() throws {

@@ -45,12 +45,12 @@ public struct RootView: View {
                     } onCancel: {
                         app.closeFlow()
                     }
-                case .flow(.depthMotion):
-                    DepthMotionView(app: app)
-                case .flow(.collage):
-                    CollageView(app: app)
-                case .flow(.carousel):
-                    CarouselView(app: app)
+                case .flow(.depthMotion(let model)):
+                    DepthMotionView(app: app, model: model)
+                case .flow(.collage(let model)):
+                    CollageView(app: app, model: model)
+                case .flow(.carousel(let model)):
+                    CarouselView(app: app, model: model)
                 }
             }
             .modifier(AppNotices(app: app))

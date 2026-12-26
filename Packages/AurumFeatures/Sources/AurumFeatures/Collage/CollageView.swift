@@ -7,9 +7,10 @@ import AurumRender
 /// drag and pinch to frame), and spacing, corners and background below.
 struct CollageView: View {
     @ObservedObject var app: AppModel
-    @StateObject private var model: CollageViewModel
+    @ObservedObject var model: CollageViewModel
     @State private var picker: PickerRequest?
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.scenePhase) private var scenePhase
 
     private var isRegular: Bool { horizontalSizeClass == .regular }
 
@@ -23,11 +24,6 @@ struct CollageView: View {
             case .replace(let i): return "replace-\(i)"
             }
         }
-    }
-
-    init(app: AppModel) {
-        self.app = app
-        _model = StateObject(wrappedValue: CollageViewModel(deps: app.deps, entitlement: { [weak app] in app?.entitlement ?? .free }))
     }
 
     var body: some View {
@@ -92,6 +88,10 @@ struct CollageView: View {
                 model.isPaywallPresented = false
             }
         }
+        // The system may end the app any time after it leaves the screen.
+        .onChange(of: scenePhase) { phase in
+            if phase == .background { model.keeper.keep(withPicture: true) }
+        }
         .onAppear { if model.project.filledCount == 0 { picker = .fill } }
     }
 
@@ -127,9 +127,13 @@ struct CollageView: View {
                         CrownBadge(size: 14)
                         Text("A member layout. Membership is asked for when you save.")
                             .aurumText(.caption, color: AurumColor.textTertiary)
+                        addButton
                     }
                 } else {
-                    Text("Tap a photo to select it.").aurumText(.caption, color: AurumColor.textTertiary)
+                    HStack(spacing: Spacing.s) {
+                        Text("Tap a photo to select it.").aurumText(.caption, color: AurumColor.textTertiary)
+                        addButton
+                    }
                 }
             }
         }
@@ -137,6 +141,14 @@ struct CollageView: View {
         .frame(minHeight: Size.touch)
         .animation(Motion.respectingReduceMotion(Motion.atelier), value: model.phase)
         .animation(Motion.respectingReduceMotion(Motion.atelier), value: model.selectedCell)
+    }
+
+    @ViewBuilder
+    private var addButton: some View {
+        if model.emptyCellCount > 0 {
+            Spacer(minLength: 0)
+            Button("Add photos") { picker = .fill }.buttonStyle(TextActionButtonStyle())
+        }
     }
 
     private var controls: some View {
@@ -181,38 +193,71 @@ struct CollageView: View {
     private var controlsContent: some View {
         VStack(alignment: .leading, spacing: Spacing.s) {
             layoutPicker
-            HStack(spacing: Spacing.m) {
-                VStack(alignment: .leading, spacing: 0) {
-                    Text("Spacing").aurumText(.label, color: AurumColor.textTertiary)
-                    AurumSlider(value: Binding(get: { model.spacing }, set: { model.spacing = $0 }), in: CollageProject.spacingRange, detentStep: 0.01, label: String(localized: "Spacing"))
-                }
-                VStack(alignment: .leading, spacing: 0) {
-                    Text("Corners").aurumText(.label, color: AurumColor.textTertiary)
-                    AurumSlider(value: Binding(get: { model.cornerRadius }, set: { model.cornerRadius = $0 }), in: CollageProject.cornerRadiusRange, detentStep: 0.01, label: String(localized: "Corners"))
-                }
+            FinishControls(model: model)
+        }
+    }
+}
+
+/// What the collage is finished with, one at a time: the gap, the corners, the background.
+private struct FinishControls: View {
+    @ObservedObject var model: CollageViewModel
+    @State private var chosen = Finish.spacing
+
+    private enum Finish { case spacing, corners, background }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ControlNames(
+                items: [
+                    .init(id: Finish.spacing, name: String(localized: "Spacing"), isChanged: model.spacing != CollageProject.defaultSpacing),
+                    .init(id: .corners, name: String(localized: "Corners"), isChanged: model.cornerRadius > 0),
+                    .init(id: .background, name: String(localized: "Background"), isChanged: model.project.backgroundHex != CollageProject.defaultBackground)
+                ],
+                selection: $chosen
+            )
+            // The dial gives all three their height, so the canvas above does not jump.
+            ZStack {
+                dial.opacity(chosen == .background ? 0 : 1)
+                    .allowsHitTesting(chosen != .background)
+                    .accessibilityHidden(chosen == .background)
+                if chosen == .background { swatches }
             }
-            HStack(spacing: Spacing.s) {
-                ForEach(CollageViewModel.backgrounds, id: \.self) { hex in
-                    let isSelected = model.project.backgroundHex == hex
-                    Button { model.setBackground(hex); Haptics.detent() } label: {
-                        Circle().fill(Color(hex: hex))
-                            .frame(width: 28, height: 28)
-                            .overlay(Circle().stroke(isSelected ? AurumColor.accent : AurumColor.hairline, lineWidth: isSelected ? 2 : 1))
-                            .scaleEffect(isSelected ? 1.12 : 1)
-                            .frame(width: Size.touch, height: Size.touch)
-                            .animation(Motion.respectingReduceMotion(Motion.atelier), value: isSelected)
-                    }
-                    .buttonStyle(.pressable)
-                    .accessibilityLabel(String(localized: "Background colour"))
-                    .accessibilityAddTraits(isSelected ? .isSelected : [])
+        }
+    }
+
+    @ViewBuilder
+    private var dial: some View {
+        if chosen == .corners {
+            shareDial(String(localized: "Corners"), value: $model.cornerRadius, most: CollageProject.cornerRadiusRange.upperBound)
+        } else {
+            shareDial(String(localized: "Spacing"), value: $model.spacing, most: CollageProject.spacingRange.upperBound)
+        }
+    }
+
+    /// A dial from 0 to 100 for a value that ends at `most`.
+    private func shareDial(_ label: String, value: Binding<Double>, most: Double) -> some View {
+        FilmDial(
+            label, value: Binding(get: { value.wrappedValue / most }, set: { value.wrappedValue = $0 * most }), in: 0...1,
+            onEditingChanged: { isTurning in if !isTurning { model.keeper.keep() } }
+        )
+        .id(label)
+    }
+
+    private var swatches: some View {
+        HStack(spacing: Spacing.s) {
+            ForEach(CollageViewModel.backgrounds, id: \.self) { hex in
+                let isSelected = model.project.backgroundHex == hex
+                Button { model.setBackground(hex); Haptics.detent() } label: {
+                    Circle().fill(Color(hex: hex))
+                        .frame(width: 28, height: 28)
+                        .overlay(Circle().stroke(isSelected ? AurumColor.accent : AurumColor.hairline, lineWidth: isSelected ? 2 : 1))
+                        .scaleEffect(isSelected ? 1.12 : 1)
+                        .frame(width: Size.touch, height: Size.touch)
+                        .animation(Motion.respectingReduceMotion(Motion.atelier), value: isSelected)
                 }
-                Spacer()
-                if model.emptyCellCount > 0 && !isRegular {
-                    Button("Add photos") { picker = .fill }.buttonStyle(TextActionButtonStyle())
-                }
-            }
-            if model.emptyCellCount > 0 && isRegular {
-                Button("Add photos") { picker = .fill }.buttonStyle(TextActionButtonStyle())
+                .buttonStyle(.pressable)
+                .accessibilityLabel(String(localized: "Background colour"))
+                .accessibilityAddTraits(isSelected ? .isSelected : [])
             }
         }
     }

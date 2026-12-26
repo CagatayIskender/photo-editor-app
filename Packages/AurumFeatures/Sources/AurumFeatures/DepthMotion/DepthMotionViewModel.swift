@@ -39,8 +39,8 @@ public final class DepthMotionViewModel: ObservableObject {
     }
 
     @Published public private(set) var photo: PickedMedia?
-    @Published public var preset: DepthMotionPreset = .dolly
-    @Published public var intensity = 0.6
+    @Published public private(set) var preset: DepthMotionPreset
+    @Published public private(set) var intensity: Double
     @Published public private(set) var frame: CGImage?
     @Published public private(set) var phase: Phase = .empty
     @Published public private(set) var usesRealDepth = false
@@ -49,6 +49,11 @@ public final class DepthMotionViewModel: ObservableObject {
     let deps: AppDependencies
     let currentEntitlement: () -> Entitlement
     let previewer = DepthMotionPreviewer()
+    /// The draft this is kept as.
+    let id: UUID
+    let keeper: AtelierKeeper
+    /// Called when a save to the library is listed among the prints.
+    var onPrinted: () -> Void = {}
     private var disparity: CIImage?
 
     /// Preview proxy size, loop length and export size.
@@ -56,9 +61,62 @@ public final class DepthMotionViewModel: ObservableObject {
     static let duration: Seconds = DepthMotion.defaultDuration
     static let exportLongestSide: CGFloat = 1920
 
-    public init(deps: AppDependencies, entitlement: @escaping () -> Entitlement) {
+    /// `scene` and `opened` take a move up again as it was left.
+    public init(deps: AppDependencies, entitlement: @escaping () -> Entitlement, scene: DepthScene? = nil, opened: AtelierDraft? = nil) {
         self.deps = deps
         self.currentEntitlement = entitlement
+        photo = scene.map { PickedMedia($0.source) }
+        preset = scene?.preset ?? .dolly
+        intensity = scene?.intensity ?? 0.6
+        keeper = AtelierKeeper(deps: deps, opened: opened)
+        id = keeper.id
+        keeper.work = { [weak self] in
+            guard let self, let photo = self.photo else { return nil }
+            return .depthMotion(DepthScene(source: photo.source, preset: self.preset, intensity: self.intensity))
+        }
+        if let photo {
+            phase = .loading
+            Task { await load(photo) }
+        }
+    }
+
+    // MARK: The move
+
+    public func choosePreset(_ value: DepthMotionPreset) {
+        guard value != preset else { return }
+        preset = value
+        endPhase()
+        keeper.keep()
+    }
+
+    /// Turns the depth. `endTurning` keeps it.
+    public func turnIntensity(_ value: Double) {
+        intensity = (0.0...1.0).clamp(value)
+        endPhase()
+        keeper.keepAtRest()
+    }
+
+    public func endTurning() { keeper.keep() }
+
+    /// Puts away what the status line said about the last save.
+    private func endPhase() {
+        switch phase {
+        case .saved: phase = .ready
+        case .failed: if frame != nil { phase = .ready }
+        default: break
+        }
+    }
+
+    public var isExporting: Bool {
+        if case .exporting = phase { return true }
+        return false
+    }
+
+    public var canExport: Bool {
+        switch phase {
+        case .ready, .saved, .failed: return frame != nil
+        default: return false
+        }
     }
 
     public var entitlement: Entitlement { currentEntitlement() }
@@ -79,15 +137,24 @@ public final class DepthMotionViewModel: ObservableObject {
     public func setPhoto(_ picked: [PickedMedia]) async {
         guard let first = AtelierSupport.photosOnly(picked).first else { return }
         photo = first
+        keeper.keep()
+        await load(first)
+    }
+
+    private func load(_ item: PickedMedia) async {
         phase = .loading
         frame = nil
         do {
-            let image = try await deps.photos.image(for: first.id, maxPixelSize: Self.previewPixelSize)
-            disparity = await Self.embeddedDisparity(for: first.id, photos: deps.photos)
+            let image = try await deps.photos.image(for: item.id, maxPixelSize: Self.previewPixelSize)
+            disparity = await Self.embeddedDisparity(for: item.id, photos: deps.photos)
+            // Another photo may have been picked meanwhile.
+            guard photo?.id == item.id else { return }
             usesRealDepth = await previewer.prepare(image: image, disparity: disparity)
             frame = await previewer.frame(motion: motion, at: 0, duration: Self.duration)
+            guard photo?.id == item.id else { return }
             phase = .ready
         } catch {
+            guard photo?.id == item.id else { return }
             phase = .failed(String(localized: "This photo couldn't be opened."))
         }
     }
@@ -126,6 +193,9 @@ public final class DepthMotionViewModel: ObservableObject {
             return
         }
         phase = .exporting(0)
+        // What is printed is kept first, so the print is never older than the work.
+        keeper.keep()
+        let motion = self.motion
         deps.analytics.track(.exportStarted(format: "mp4"))
         let started = Date()
         let watermark = entitlement == .free ? deps.brand.watermarkText : nil
@@ -143,6 +213,7 @@ public final class DepthMotionViewModel: ObservableObject {
             }
             try await deps.photos.saveVideo(at: url)
             try? FileManager.default.removeItem(at: url)
+            await recordPrint(of: motion, at: started)
             phase = .saved
             deps.analytics.track(.exportCompleted(format: "mp4", watermark: watermark != nil, seconds: Date().timeIntervalSince(started)))
         } catch PhotoLibraryError.notAuthorized {
@@ -150,6 +221,14 @@ public final class DepthMotionViewModel: ObservableObject {
         } catch {
             phase = .failed(String(localized: "The export didn't finish. Please try again."))
         }
+    }
+
+    /// Lists the video among the prints, shown by a still from the middle of the move.
+    private func recordPrint(of motion: DepthMotion, at date: Date) async {
+        guard let still = await previewer.frame(motion: motion, at: Self.duration / 4, duration: Self.duration),
+              let jpeg = StudioViewModel.jpegThumbnail(of: still) else { return }
+        await deps.prints.record(kind: PrintRecord.video, documentID: keeper.id, createdAt: date, picture: jpeg)
+        onPrinted()
     }
 
     /// The photo's shape at `exportLongestSide`, in even pixels.
@@ -162,11 +241,7 @@ public final class DepthMotionViewModel: ObservableObject {
 
     /// Switches to a free move, for the paywall's alternative.
     public func useFreeMove() {
-        preset = .dolly
+        choosePreset(.dolly)
         isPaywallPresented = false
-    }
-
-    public func reset() {
-        if photo != nil { phase = .ready }
     }
 }

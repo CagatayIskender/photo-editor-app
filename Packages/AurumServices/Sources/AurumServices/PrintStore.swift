@@ -48,15 +48,16 @@ public actor PrintStore {
     }
 
     /// Adds a print from the encoded picture that was saved, and returns its
-    /// thumbnail. The photo is already in the library by now, so a full disk
+    /// thumbnail. `createdAt` is when the save began: work changed after that is
+    /// not in the print. The photo is already in the library by now, so a full disk
     /// here must not make the save look failed: the print is then not listed.
     @discardableResult
-    public func record(kind: String = PrintRecord.photo, documentID: UUID? = nil, lookID: String? = nil, rollID: UUID? = nil, picture: Data) -> (record: PrintRecord, thumbnail: CGImage)? {
+    public func record(kind: String = PrintRecord.photo, documentID: UUID? = nil, lookID: String? = nil, rollID: UUID? = nil, createdAt: Date = Date(), picture: Data) -> (record: PrintRecord, thumbnail: CGImage)? {
         guard let source = CGImageSourceCreateWithData(picture as CFData, nil),
               let thumbnail = Self.thumbnail(of: source) else { return nil }
         let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any]
         let record = PrintRecord(
-            kind: kind, documentID: documentID, lookID: lookID,
+            createdAt: createdAt, kind: kind, documentID: documentID, lookID: lookID,
             width: properties?[kCGImagePropertyPixelWidth] as? Int ?? thumbnail.width,
             height: properties?[kCGImagePropertyPixelHeight] as? Int ?? thumbnail.height,
             rollID: rollID

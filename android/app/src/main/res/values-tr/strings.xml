@@ -443,12 +443,10 @@
     <string name="s_salon">Salon</string>
     <string name="s_saturation">Doygunluk</string>
     <string name="s_save">Kaydet</string>
-    <string name="s_save_all">Tümünü kaydet</string>
     <string name="s_save_an_edit_as_a_preset_in_the_studio_to_reuse">Stüdyo\'da bir düzenlemeyi ön ayar olarak kaydet, istediğin fotoğrafta yeniden kullan.</string>
     <string name="s_save_as_preset">Ön ayar olarak kaydet</string>
     <string name="s_save_look">Görünümü kaydet</string>
     <string name="s_save_preset">Ön ayarı kaydet</string>
-    <string name="s_save_video">Videoyu kaydet</string>
     <string name="s_save_with">%s ile kaydet</string>
     <string name="s_save_with_the_closest_free_look">En yakın ücretsiz görünümle kaydet</string>
     <string name="s_saved">Kaydedilenler</string>

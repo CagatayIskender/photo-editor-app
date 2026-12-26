@@ -58,9 +58,17 @@ struct ContinueHero: View {
     let work: UnfinishedWork
     let height: CGFloat
 
+    private var leftText: LocalizedStringKey {
+        switch work.kind {
+        case .photo: return "The frame you left"
+        case .video: return "The video you left"
+        case .collage, .carousel, .depthMotion: return "The work you left"
+        }
+    }
+
     var body: some View {
         Button { app.open(work) } label: {
-            StoredPicture(url: work.thumbnailURL, maxPixelSize: 1080, version: "\(app.sharpened.contains(work.id))|\(work.modifiedAt.timeIntervalSince1970)|\(work.thumbnailURL != nil)")
+            StoredPicture(url: work.thumbnailURL, maxPixelSize: 1080, version: "\(app.sharpened.contains(work.id))|\(work.modifiedAt.timeIntervalSince1970)|\(work.thumbnailURL != nil)|\(work.isPictureBehind)")
                 .modifier(Settling())
                 .frame(maxWidth: .infinity)
                 .frame(height: height)
@@ -77,7 +85,7 @@ struct ContinueHero: View {
                 .overlay(alignment: .bottomLeading) {
                     HStack(alignment: .bottom, spacing: Spacing.s) {
                         VStack(alignment: .leading, spacing: 4) {
-                            Text(work.isVideo ? "The video you left" : "The frame you left").aurumText(.body)
+                            Text(leftText).aurumText(.body)
                             Text(work.title).aurumText(.display).lineLimit(2).minimumScaleFactor(0.7).multilineTextAlignment(.leading)
                         }
                         Spacer(minLength: 0)
@@ -203,7 +211,7 @@ struct DraftTile: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            StoredPicture(url: work.thumbnailURL, maxPixelSize: 400, version: "\(work.modifiedAt.timeIntervalSince1970)")
+            StoredPicture(url: work.thumbnailURL, maxPixelSize: 400, version: "\(work.modifiedAt.timeIntervalSince1970)|\(work.isPictureBehind)")
                 .aspectRatio(0.8, contentMode: .fit)
                 .clipShape(RoundedRectangle(cornerRadius: Radius.thumbnail))
                 .overlay(RoundedRectangle(cornerRadius: Radius.thumbnail).stroke(AurumColor.hairline, lineWidth: 0.5))
