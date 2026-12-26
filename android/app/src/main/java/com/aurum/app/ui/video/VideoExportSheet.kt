@@ -5,6 +5,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateContentSize
@@ -14,6 +15,8 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -73,12 +76,17 @@ import com.aurum.core.VideoRenderPlan
 import java.io.File
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** The phases of a video export (iOS `VideoExportViewModel.Phase`). */
 private sealed interface Phase {
     data object Ready : Phase
     data class Rendering(val progress: Float) : Phase
+    data object Saving : Phase
     data object Saved : Phase
     data class ShareReady(val uri: Uri) : Phase
     data class Failed(val message: String) : Phase
@@ -90,6 +98,7 @@ private sealed interface Phase {
  * exports are capped at the free size and carry the small mark.
  */
 @androidx.annotation.OptIn(UnstableApi::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun VideoExportSheet(app: AppViewModel, editor: VideoEditorModel, onDismiss: () -> Unit) {
     val p = LocalPalette.current
@@ -102,6 +111,10 @@ fun VideoExportSheet(app: AppViewModel, editor: VideoEditorModel, onDismiss: () 
     var phase by remember { mutableStateOf<Phase>(Phase.Ready) }
     var withoutPremium by remember { mutableStateOf(false) }
     var showPaywall by remember { mutableStateOf(false) }
+    var job by remember { mutableStateOf<Job?>(null) }
+    /** The user cancelled and the export is being put away. */
+    var isStopping by remember { mutableStateOf(false) }
+    var wasStopped by remember { mutableStateOf(false) }
     var pendingToPhotos by remember { mutableStateOf(true) }
     val renderer = remember { VideoRenderer(context, container.catalog, content) }
     val original = editor.project
@@ -113,14 +126,16 @@ fun VideoExportSheet(app: AppViewModel, editor: VideoEditorModel, onDismiss: () 
     val decision = VideoExportRules.decision(project, entitlement, container.catalog, content.templates, content.bookends)
     val premiumItems = VideoExportRules.premiumItems(original, container.catalog, content.templates, content.bookends)
     val canExportWithout = VideoExportRules.canExportWithoutPremium(premiumItems)
-    val rendering = phase is Phase.Rendering
+    val isBusy = phase is Phase.Rendering || phase == Phase.Saving
     val noPermission = tr("AURUM needs permission to add videos. You can allow it in Settings.")
     val didntFinish = tr("The export didn't finish. Please try again.")
 
     fun export(toPhotos: Boolean) {
         if (decision.requiresMembership) { showPaywall = true; return }
         phase = Phase.Rendering(0f)
-        scope.launch {
+        isStopping = false
+        wasStopped = false
+        job = scope.launch {
             phase = try {
                 val dir = File(context.cacheDir, "VideoExport").apply { mkdirs() }
                 dir.listFiles()?.forEach { it.delete() }
@@ -135,15 +150,20 @@ fun VideoExportSheet(app: AppViewModel, editor: VideoEditorModel, onDismiss: () 
                     if (phase is Phase.Rendering) phase = Phase.Rendering(value.coerceIn(0f, 1f))
                 }
                 if (toPhotos) {
-                    val saved = VideoRenderer.saveToMovies(context, output)
-                    val size = VideoRenderPlan.renderSize(project.aspect, decision.maxPixelSize)
-                    container.videoPoster.render(project, PrintStore.THUMBNAIL_SIZE)?.let { poster ->
-                        val look = project.operations.firstNotNullOfOrNull { (it.kind as? OperationKind.Look)?.look?.lookID }
-                        val record = PrintRecord(
-                            kind = PrintRecord.VIDEO, documentID = original.id, lookID = look,
-                            assetID = saved.toString(), width = size.width, height = size.height,
-                        )
-                        container.prints.record(record, poster)
+                    ensureActive()
+                    phase = Phase.Saving
+                    // Quick, and either wholly done or not at all: from here there is nothing to cancel.
+                    withContext(NonCancellable) {
+                        val saved = VideoRenderer.saveToMovies(context, output)
+                        val size = VideoRenderPlan.renderSize(project.aspect, decision.maxPixelSize)
+                        container.videoPoster.render(project, PrintStore.THUMBNAIL_SIZE)?.let { poster ->
+                            val look = project.operations.firstNotNullOfOrNull { (it.kind as? OperationKind.Look)?.look?.lookID }
+                            val record = PrintRecord(
+                                kind = PrintRecord.VIDEO, documentID = original.id, lookID = look,
+                                assetID = saved.toString(), width = size.width, height = size.height,
+                            )
+                            container.prints.record(record, poster)
+                        }
                     }
                     haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                     Phase.Saved
@@ -151,6 +171,8 @@ fun VideoExportSheet(app: AppViewModel, editor: VideoEditorModel, onDismiss: () 
                     Phase.ShareReady(FileProvider.getUriForFile(context, context.packageName + ".files", output))
                 }
             } catch (e: CancellationException) {
+                phase = Phase.Ready
+                wasStopped = true
                 throw e
             } catch (e: SecurityException) {
                 Phase.Failed(noPermission)
@@ -159,6 +181,14 @@ fun VideoExportSheet(app: AppViewModel, editor: VideoEditorModel, onDismiss: () 
             }
         }
     }
+
+    fun cancel() {
+        if (phase !is Phase.Rendering || isStopping) return
+        isStopping = true
+        job?.cancel()
+    }
+
+    BackHandler { if (isBusy) cancel() else onDismiss() }
 
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) export(pendingToPhotos) else phase = Phase.Failed(noPermission)
@@ -180,7 +210,7 @@ fun VideoExportSheet(app: AppViewModel, editor: VideoEditorModel, onDismiss: () 
         Modifier
             .fillMaxSize()
             .background(p.background.copy(alpha = 0.6f))
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { if (!rendering) onDismiss() },
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { if (!isBusy) onDismiss() },
         contentAlignment = Alignment.BottomCenter,
     ) {
         Column(
@@ -197,15 +227,23 @@ fun VideoExportSheet(app: AppViewModel, editor: VideoEditorModel, onDismiss: () 
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(tr("Export video"), style = AurumType.title, color = p.textPrimary, modifier = Modifier.weight(1f).semantics { heading() })
-                IconAction(AurumIcons.close, tr("Close"), onDismiss, enabled = !rendering)
+                IconAction(AurumIcons.close, tr("Close"), onDismiss, enabled = !isBusy)
             }
             when (val s = phase) {
-                is Phase.Rendering -> {
+                is Phase.Rendering, Phase.Saving -> {
                     val progressLabel = tr("Export progress")
+                    // How far it is, while that is known.
+                    val progress = (s as? Phase.Rendering)?.progress?.takeUnless { isStopping }
                     Column(Modifier.fillMaxWidth().heightIn(min = 120.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
-                        GoldProgressRing(s.progress, size = 64.dp, modifier = Modifier.semantics { contentDescription = progressLabel })
-                        Text(tr("Finishing your video…"), style = AurumType.body, color = p.textSecondary, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-                        Text("${(s.progress * 100).roundToInt()}%", style = AurumType.caption, color = p.textTertiary)
+                        GoldProgressRing(progress, size = 64.dp, modifier = Modifier.semantics { contentDescription = progressLabel })
+                        Text(
+                            if (isStopping) tr("Cancelling…") else tr("Finishing your video…"),
+                            style = AurumType.body, color = p.textSecondary, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                        )
+                        if (progress != null) {
+                            Text("${(progress * 100).roundToInt()}%", style = AurumType.caption, color = p.textTertiary)
+                            OutlineButton(tr("Cancel export"), onClick = ::cancel)
+                        }
                     }
                 }
                 Phase.Saved -> Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
@@ -232,17 +270,21 @@ fun VideoExportSheet(app: AppViewModel, editor: VideoEditorModel, onDismiss: () 
                 Phase.Ready -> if (decision.requiresMembership) {
                     MembershipChoice(app, decision.premiumItems, canExportWithout, onJoin = { showPaywall = true }, onWithout = { withoutPremium = true })
                 } else {
+                    if (wasStopped) {
+                        Text(tr("Export cancelled. Nothing was saved."), style = AurumType.body, color = p.textSecondary, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                    }
                     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
                         GoldButton(tr("Save"), onClick = ::save, sheen = true, modifier = Modifier.weight(1f))
                         OutlineButton(tr("Share"), onClick = { pendingToPhotos = false; export(false) }, modifier = Modifier.weight(1f), icon = AurumIcons.share)
                     }
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                    // One line where it fits; the action drops below larger text.
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                         val summary = if (decision.watermark) {
                             tr("Free export: up to %lld px with a small %@ mark", decision.maxPixelSize, container.brand.watermarkText)
                         } else {
                             tr("Up to 4K, no watermark")
                         }
-                        Text(summary, style = AurumType.caption, color = p.textTertiary, modifier = Modifier.weight(1f, fill = false))
+                        Text(summary, style = AurumType.caption, color = p.textTertiary, modifier = Modifier.align(Alignment.CenterVertically))
                         if (entitlement == Entitlement.free) TextAction(tr("Remove mark"), { showPaywall = true })
                     }
                 }

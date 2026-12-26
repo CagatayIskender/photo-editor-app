@@ -10,6 +10,8 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import com.aurum.app.AppContainer
+import com.aurum.app.ui.common.LookPictures
+import com.aurum.app.video.PickedMedia
 import com.aurum.app.video.VideoContent
 import com.aurum.app.video.VideoRenderer
 import com.aurum.core.AnimatedEffect
@@ -22,6 +24,7 @@ import com.aurum.core.LookApplication
 import com.aurum.core.MusicSelection
 import com.aurum.core.MusicSource
 import com.aurum.core.MusicTrack
+import com.aurum.core.NormalizedPoint
 import com.aurum.core.OperationKind
 import com.aurum.core.Overlay
 import com.aurum.core.OverlayContent
@@ -50,10 +53,10 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.random.Random
 
-/** The tools on the video editor's rail, in rail order. Split and Reverse act at once; the others open a sheet. */
+/** The tools on the video editor's rail, most used first. Split and Reverse act at once; the others open a sheet. */
 enum class VideoTool(val titleKey: String) {
-    trim("Trim"), split("Split"), speed("Speed"), reverse("Reverse"), volume("Volume"), transition("Transition"),
-    music("Music"), text("Text"), effects("Effects"), look("Look"), bookends("Intro/Outro"), aspect("Aspect");
+    trim("Trim"), split("Split"), text("Text"), music("Music"), look("Look"), effects("Effects"), transition("Transition"),
+    speed("Speed"), volume("Volume"), aspect("Aspect"), bookends("Intro/Outro"), reverse("Reverse");
 
     val isAction: Boolean get() = this == split || this == reverse
     val needsClip: Boolean get() = this in setOf(trim, split, speed, reverse, volume, transition)
@@ -132,6 +135,8 @@ class VideoEditorModel(context: Context, val container: AppContainer, draft: Vid
     val player: ExoPlayer = ExoPlayer.Builder(app).build()
 
     private var isInteracting = false
+    /** True while words are being typed; they are one undo step together. */
+    private var isTyping = false
     private var rebuildJob: Job? = null
     private var tickJob: Job? = null
     private var builtKey: VideoProject? = null
@@ -140,6 +145,9 @@ class VideoEditorModel(context: Context, val container: AppContainer, draft: Vid
     private var isClosed = false
 
     val duration: Seconds get() = project.duration
+
+    /** The video's first frame in every look. */
+    val lookPictures = LookPictures(container.renderer, LOOK_INTENSITY)
 
     /** When the edit last changed. Undo brings back an older project, but is itself a change. */
     private var changedAt: Instant = initial.modifiedAt
@@ -165,7 +173,7 @@ class VideoEditorModel(context: Context, val container: AppContainer, draft: Vid
 
     // ---------------------------------------------------------------- draft
 
-    private fun draftNow() = VideoDraft(project.copy(modifiedAt = changedAt), playhead, selectedClipID)
+    private fun draftNow() = VideoDraft(project.withoutBlankLayers().copy(modifiedAt = changedAt), playhead, selectedClipID)
 
     /** Writes the draft now; the store finishes even when the editor closes meanwhile. */
     fun keep(withPoster: Boolean) {
@@ -189,7 +197,7 @@ class VideoEditorModel(context: Context, val container: AppContainer, draft: Vid
     // ---------------------------------------------------------------- editing
 
     /** Applies a change as one undo step (or as part of the open interaction). */
-    fun edit(change: (VideoProject) -> VideoProject) {
+    private fun edit(change: (VideoProject) -> VideoProject) {
         val p = change(project)
         if (p == project) return
         val stamped = p.copy(modifiedAt = Instant.now().wholeSeconds)
@@ -197,32 +205,39 @@ class VideoEditorModel(context: Context, val container: AppContainer, draft: Vid
         projectDidChange()
     }
 
+    /** Starts a continuous change. Words typed just before stay a step of their own. */
     fun beginInteraction() {
+        if (isTyping && selectedLayer?.overlay?.isBlank != true) endInteraction()
         if (isInteracting) return
         isInteracting = true
         history.beginTransaction()
     }
 
     fun endInteraction() {
-        if (!isInteracting) return
+        // What is done to a text before it has words belongs to adding it.
+        if (!isInteracting || (isTyping && selectedLayer?.overlay?.isBlank == true)) return
         isInteracting = false
+        isTyping = false
         history.commit(history.current)
         projectDidChange()
     }
 
     fun undo() {
+        if (isTyping && selectedLayer?.overlay?.isBlank == true) return dropInteraction()
+        endInteraction()
         history.undo() ?: return
         projectDidChange()
     }
 
     fun redo() {
+        settle()
         history.redo() ?: return
         projectDidChange()
     }
 
     private fun projectDidChange() {
         project = history.current
-        canUndo = history.canUndo
+        canUndo = history.canUndo || isTyping
         canRedo = history.canRedo
         if (selectedClipID != null && project.clips.none { it.id == selectedClipID }) selectedClipID = project.clips.firstOrNull()?.id
         if (selectedLayerID != null && project.layers.none { it.id == selectedLayerID }) selectedLayerID = null
@@ -237,6 +252,16 @@ class VideoEditorModel(context: Context, val container: AppContainer, draft: Vid
 
     val selectedClip: Clip? get() = selectedClipID?.let { id -> project.clips.firstOrNull { it.id == id } }
     val selectedClipIndex: Int? get() = selectedClipID?.let { id -> project.clips.indexOfFirst { it.id == id }.takeIf { it >= 0 } }
+
+    /** Adds [picked] after the last clip and shows the first of them, as one undo step. */
+    fun addClips(picked: List<PickedMedia>) {
+        if (picked.isEmpty()) return
+        settle()
+        val added = picked.map { it.clip }
+        edit { it.copy(clips = it.clips + added) }
+        selectedClipID = added.first().id
+        seek(project.clipStartTimes[project.clips.size - added.size])
+    }
 
     /** Sets the selected clip's in and out points, in source seconds. */
     fun trimSelected(start: Seconds, end: Seconds) {
@@ -337,28 +362,106 @@ class VideoEditorModel(context: Context, val container: AppContainer, draft: Vid
 
     val selectedLayer: TimedLayer? get() = selectedLayerID?.let { id -> project.layers.firstOrNull { it.id == id } }
 
-    /** Adds a text layer at the playhead, shown for three seconds. */
-    fun addText(text: String): UUID {
-        val start = min(playhead, max(0.0, duration - Clip.MINIMUM_DURATION))
-        val end = min(start + 3, max(duration, start + Clip.MINIMUM_DURATION))
-        val layer = TimedLayer.of(Overlay(content = OverlayContent.Text(TextOverlay(text = text))), start, end, LayerAnimation.rise, LayerAnimation.fade)
+    /** Adds an empty text at the playhead, shown for three seconds. It stays only if words are typed. */
+    fun addText() {
+        settle()
+        pause()
+        val start = min(playhead, max(0.0, duration - TEXT_LENGTH))
+        val end = max(min(start + TEXT_LENGTH, duration), start + Clip.MINIMUM_DURATION)
+        val layer = TimedLayer.of(Overlay(content = OverlayContent.Text(TextOverlay(text = ""))), start, end, LayerAnimation.rise, LayerAnimation.fade)
+        startTyping()
         edit { it.copy(layers = it.layers + layer) }
         selectedLayerID = layer.id
-        return layer.id
     }
 
-    fun updateSelectedLayer(change: (TimedLayer) -> TimedLayer) {
+    /** Takes up a text to change it, at a moment it can be seen. */
+    fun selectText(id: UUID) {
+        if (selectedLayerID != id) settle()
+        val layer = project.layers.firstOrNull { it.id == id } ?: return
+        pause()
+        selectedLayerID = id
+        activeTool = VideoTool.text
+        if (!layer.isVisible(playhead)) seek(layer.start)
+    }
+
+    /** Lets go of the selected text. One without words is taken away. */
+    fun putDownText() {
+        settle()
+        selectedLayerID = null
+    }
+
+    /** Sets the selected text's words. A run of typing is one undo step. */
+    fun type(words: String) {
+        startTyping()
+        updateSelectedText { it.copy(text = words) }
+    }
+
+    private fun startTyping() {
+        if (isTyping) return
+        beginInteraction()
+        isTyping = true
+    }
+
+    /** Goes back to how the edit was before the open change. */
+    private fun dropInteraction() {
+        history.cancelTransaction()
+        isInteracting = false
+        isTyping = false
+        projectDidChange()
+    }
+
+    /** Ends what is open before something else changes: typing becomes a step, an empty text goes. */
+    private fun settle() {
+        val layer = selectedLayer
+        if (layer == null || !layer.overlay.isBlank) return endInteraction()
+        if (isInteracting && history.beforeTransaction?.layers.orEmpty().none { it.id == layer.id }) {
+            // Added and never written: as if it had not been.
+            dropInteraction()
+        } else {
+            edit { p -> p.copy(layers = p.layers.filter { it.id != layer.id }) }
+            endInteraction()
+        }
+    }
+
+    /** Moves, scales and turns the selected text in the picture: [dx] and [dy] are fractions of it. */
+    fun placeSelectedText(dx: Double, dy: Double, zoom: Double, rotation: Double) = updateSelectedLayer { layer ->
+        val o = layer.overlay
+        layer.copy(
+            overlay = o.copy(
+                center = NormalizedPoint((o.center.x + dx).coerceIn(0.0, 1.0), (o.center.y + dy).coerceIn(0.0, 1.0)),
+                scale = (o.scale * zoom).coerceIn(TEXT_SCALES.start, TEXT_SCALES.endInclusive),
+                rotationDegrees = o.rotationDegrees + rotation,
+            ),
+        )
+    }
+
+    fun setTextScale(value: Double) = updateSelectedLayer { it.copy(overlay = it.overlay.copy(scale = value)) }
+
+    /** Changes how the selected text looks, apart from its words. */
+    fun restyleText(change: TextOverlay) {
+        endInteraction()
+        updateSelectedText { change.copy(text = it.text) }
+    }
+
+    private fun updateSelectedLayer(change: (TimedLayer) -> TimedLayer) {
         val id = selectedLayerID ?: return
         edit { p -> p.copy(layers = p.layers.map { if (it.id == id) change(it) else it }) }
     }
 
-    fun updateSelectedText(change: (TextOverlay) -> TextOverlay) = updateSelectedLayer { layer ->
+    private fun updateSelectedText(change: (TextOverlay) -> TextOverlay) = updateSelectedLayer { layer ->
         val c = layer.overlay.content as? OverlayContent.Text ?: return@updateSelectedLayer layer
         layer.copy(overlay = layer.overlay.copy(content = OverlayContent.Text(change(c.text))))
     }
 
+    /** How the selected text comes in and leaves. */
+    fun setTextAnimation(animation: LayerAnimation, isIn: Boolean) {
+        endInteraction()
+        updateSelectedLayer { if (isIn) it.copy(animationIn = animation) else it.copy(animationOut = animation) }
+    }
+
     /** Starts or ends the selected layer at the playhead. */
     fun setSelectedLayerBound(isStart: Boolean) {
+        endInteraction()
         val t = playhead
         updateSelectedLayer { layer ->
             if (isStart) layer.copy(start = min(t, layer.end - Clip.MINIMUM_DURATION))
@@ -368,6 +471,7 @@ class VideoEditorModel(context: Context, val container: AppContainer, draft: Vid
 
     fun removeSelectedLayer() {
         val id = selectedLayerID ?: return
+        settle()
         edit { p -> p.copy(layers = p.layers.filter { it.id != id }) }
         selectedLayerID = null
     }
@@ -406,7 +510,7 @@ class VideoEditorModel(context: Context, val container: AppContainer, draft: Vid
             edit { p -> p.copy(operations = p.operations.filterNot { it.kind is OperationKind.Look }) }
             return
         }
-        val intensity = current?.intensity ?: 0.8
+        val intensity = current?.intensity ?: LOOK_INTENSITY
         edit { p ->
             p.copy(operations = listOf(EditOperation(kind = OperationKind.Look(LookApplication.of(lookID, intensity)))) + p.operations.filterNot { it.kind is OperationKind.Look })
         }
@@ -425,6 +529,7 @@ class VideoEditorModel(context: Context, val container: AppContainer, draft: Vid
 
     /** Returns false when an action tool couldn't act (split too close to an end). */
     fun toolTapped(tool: VideoTool): Boolean {
+        putDownText()
         when (tool) {
             VideoTool.split -> {
                 activeTool = null
@@ -436,7 +541,6 @@ class VideoEditorModel(context: Context, val container: AppContainer, draft: Vid
             }
             else -> {
                 activeTool = if (activeTool == tool) null else tool
-                if (tool != VideoTool.text) selectedLayerID = null
             }
         }
         return true
@@ -453,15 +557,21 @@ class VideoEditorModel(context: Context, val container: AppContainer, draft: Vid
     fun togglePlay() {
         if (!hasPreview) return
         if (isPlaying) {
-            player.pause()
-            isPlaying = false
-            tickJob?.cancel()
+            pause()
         } else {
+            if (selectedLayer?.overlay?.isBlank == true) putDownText() else endInteraction()
             if (playhead >= duration - 0.05) seek(0.0)
             player.play()
             isPlaying = true
             startTicking()
         }
+    }
+
+    fun pause() {
+        if (!isPlaying) return
+        player.pause()
+        isPlaying = false
+        tickJob?.cancel()
     }
 
     private fun startTicking() {
@@ -478,11 +588,7 @@ class VideoEditorModel(context: Context, val container: AppContainer, draft: Vid
     fun seek(t: Seconds) {
         val clamped = t.coerceIn(0.0, max(0.0, duration - 0.01))
         playhead = clamped
-        if (isPlaying) {
-            player.pause()
-            isPlaying = false
-            tickJob?.cancel()
-        }
+        pause()
         if (hasPreview) player.seekTo((clamped * 1000).toLong())
     }
 
@@ -536,6 +642,7 @@ class VideoEditorModel(context: Context, val container: AppContainer, draft: Vid
     /** Stops playback and releases the player. Call when the editor closes. */
     fun close() {
         if (isClosed) return
+        settle()
         isClosed = true
         keep(withPoster = true)
         scope.cancel()
@@ -547,7 +654,8 @@ class VideoEditorModel(context: Context, val container: AppContainer, draft: Vid
     // ---------------------------------------------------------------- export
 
     fun presentExport() {
-        if (isPlaying) togglePlay()
+        pause()
+        putDownText()
         isExportPresented = true
     }
 
@@ -558,6 +666,12 @@ class VideoEditorModel(context: Context, val container: AppContainer, draft: Vid
         const val REBUILD_DELAY_MS = 350L
         /** Wait after the last edit before writing the draft. */
         const val SAVE_DELAY_MS = 600L
+        /** How long a new text is shown, seconds. */
+        const val TEXT_LENGTH: Seconds = 3.0
+        /** How small and how large a text can be made, the photo's own limits. */
+        val TEXT_SCALES = 0.1..12.0
+        /** The strength a look starts with. */
+        const val LOOK_INTENSITY = 0.8
         /** Aspects offered for video; free and original don't apply to a timeline. */
         val aspects = listOf(AspectPreset.story, AspectPreset.portrait, AspectPreset.square, AspectPreset.landscape)
     }

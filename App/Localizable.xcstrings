@@ -3016,7 +3016,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sona al"
+            "value" : "Geriye al"
           }
         }
       }
@@ -5706,7 +5706,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bazı kareler artık bu telefonda yok. Videonun kalanı burada."
+            "value" : "Bazı fotoğraf veya klipler artık bu telefonda yok. Videonun kalanı burada."
           }
         }
       }
@@ -6067,6 +6067,126 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Üyeliği gör"
+          }
+        }
+      }
+    },
+    "Add photos or clips" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fotoğraf veya klip ekle"
+          }
+        }
+      }
+    },
+    "Some photos or clips couldn't be added." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bazı fotoğraf veya klipler eklenemedi."
+          }
+        }
+      }
+    },
+    "Dismiss message" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mesajı kapat"
+          }
+        }
+      }
+    },
+    "Text shows for three seconds from the playhead. Tap it on the video to change it, drag it to move it, pinch to resize it." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yazı, oynatma imlecinden başlayarak üç saniye görünür. Değiştirmek için videoda üstüne dokun, taşımak için sürükle, boyutu için iki parmağını kullan."
+          }
+        }
+      }
+    },
+    "Font" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yazı tipi"
+          }
+        }
+      }
+    },
+    "Colour" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Renk"
+          }
+        }
+      }
+    },
+    "Style" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stil"
+          }
+        }
+      }
+    },
+    "Size" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boyut"
+          }
+        }
+      }
+    },
+    "Timing" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zaman"
+          }
+        }
+      }
+    },
+    "Cancel export" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İptal"
+          }
+        }
+      }
+    },
+    "Cancelling…" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İptal ediliyor…"
+          }
+        }
+      }
+    },
+    "Export cancelled. Nothing was saved." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İptal edildi. Hiçbir şey kaydedilmedi."
           }
         }
       }
