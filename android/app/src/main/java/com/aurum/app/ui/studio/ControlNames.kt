@@ -63,7 +63,7 @@ fun ControlNames(names: List<String>, selected: Int, isChanged: (Int) -> Boolean
                 }
                 Box(
                     Modifier
-                        .heightIn(min = 40.dp)
+                        .heightIn(min = 48.dp)
                         .clip(RoundedCornerShape(8.dp))
                         .clickable(role = Role.Tab) {
                             if (!isSelected) touch.tick()
@@ -73,7 +73,7 @@ fun ControlNames(names: List<String>, selected: Int, isChanged: (Int) -> Boolean
                             this.selected = isSelected
                             if (changed) stateDescription = changedLabel
                         }
-                        .drawBehind { if (changed) drawCircle(p.accent, 2.dp.toPx(), Offset(size.width / 2, 5.dp.toPx())) }
+                        .drawBehind { if (changed) drawCircle(p.accent, 2.dp.toPx(), Offset(size.width / 2, 9.dp.toPx())) }
                         .padding(horizontal = 10.dp),
                     contentAlignment = Alignment.Center,
                 ) { Text(names[i], style = AurumType.caption, color = ink, maxLines = 1) }

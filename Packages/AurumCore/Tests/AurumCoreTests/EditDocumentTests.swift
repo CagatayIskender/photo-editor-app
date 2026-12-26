@@ -34,6 +34,14 @@ final class EditDocumentTests: XCTestCase {
         XCTAssertEqual(doc.lookApplications.map(\.lookID), ["film.a", "film.b"])
     }
 
+    func testOnlyTextWithoutWordsIsBlank() {
+        func text(_ words: String) -> Overlay { Overlay(content: .text(TextOverlay(text: words))) }
+        XCTAssertTrue(text("").isBlank)
+        XCTAssertTrue(text(" \n").isBlank)
+        XCTAssertFalse(text("Bonjour").isBlank)
+        XCTAssertFalse(Overlay(content: .sticker(StickerOverlay(stickerID: "star"))).isBlank)
+    }
+
     func testNeutralAdjustmentsDoNotAddAnOperation() {
         var doc = TestSupport.document()
         doc.adjustments = AdjustmentSet()

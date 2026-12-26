@@ -33,6 +33,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,6 +42,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -77,7 +79,7 @@ fun GoldButton(
     val background by animateColorAsState(if (enabled) p.accent else p.accent.copy(alpha = 0.4f), motion(), label = "goldButton")
     Box(
         modifier
-            .then(if (compact) Modifier else Modifier.fillMaxWidth())
+            .then(if (compact) Modifier.minimumInteractiveComponentSize() else Modifier.fillMaxWidth())
             .heightIn(min = if (compact) 40.dp else 52.dp)
             .pressable(interaction, 0.975f)
             .clip(RoundedCornerShape(26.dp))
@@ -121,7 +123,7 @@ fun OutlineButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifi
 }
 
 @Composable
-fun TextAction(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, color: Color? = null, maxLines: Int = 1) {
+fun TextAction(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, color: Color? = null, maxLines: Int = 2) {
     val p = LocalPalette.current
     Text(
         text,
@@ -129,20 +131,22 @@ fun TextAction(text: String, onClick: () -> Unit, modifier: Modifier = Modifier,
         color = (color ?: p.accent).copy(alpha = if (enabled) 1f else 0.4f),
         maxLines = maxLines,
         softWrap = maxLines > 1,
+        textAlign = TextAlign.Center,
         modifier = modifier
+            .minimumInteractiveComponentSize()
             .clip(RoundedCornerShape(8.dp))
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .heightIn(min = 44.dp)
             .padding(horizontal = 10.dp, vertical = 12.dp),
     )
 }
 
-/** A 44 dp tappable icon with a spoken label. */
+/** A tappable icon with a spoken label: 44 dp to look at, 48 dp to hit. */
 @Composable
 fun IconAction(icon: ImageVector, label: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, tint: Color? = null) {
     val p = LocalPalette.current
     Box(
         modifier
+            .minimumInteractiveComponentSize()
             .size(44.dp)
             .clip(CircleShape)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
@@ -161,6 +165,7 @@ fun Chip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifie
     val foreground by animateColorAsState(if (selected) p.onAccent else p.textPrimary, motion(), label = "chipText")
     Box(
         modifier
+            .minimumInteractiveComponentSize()
             .heightIn(min = 36.dp)
             .pressClickable(role = Role.Tab, scale = 0.94f, onClick = onClick)
             .clip(RoundedCornerShape(18.dp))
@@ -227,11 +232,15 @@ fun LookThumbnail(
             }
         }
         Spacer(Modifier.height(nameSpacing))
+        // Large text gets a second line, on every name alike so a row stays level.
+        val lines = if (LocalDensity.current.fontScale > 1.15f) 2 else 1
         Text(
             name,
             style = AurumType.caption,
             color = if (selected) p.accent else p.textSecondary,
-            maxLines = 1,
+            textAlign = TextAlign.Center,
+            minLines = lines,
+            maxLines = lines,
             overflow = TextOverflow.Ellipsis,
         )
     }

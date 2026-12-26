@@ -12,16 +12,20 @@ public struct GoldButtonStyle: ButtonStyle {
         configuration.label
             .font(AurumTextStyle.headline.font)
             .tracking(0.4)
+            .multilineTextAlignment(.center)
             .foregroundColor(AurumColor.onAccent)
             .padding(.horizontal, compact ? 18 : Spacing.l)
+            .padding(.vertical, compact ? 6 : Spacing.xs)
             .frame(maxWidth: compact ? nil : .infinity)
-            .frame(height: compact ? 36 : Size.primaryButtonHeight)
+            .frame(minHeight: compact ? 36 : Size.primaryButtonHeight)
             .background(Capsule().fill(AurumColor.accent))
             .contentShape(.hoverEffect, Capsule())
             .hoverEffect(.lift)
             .opacity(configuration.isPressed ? 0.82 : 1)
             .scaleEffect(configuration.isPressed ? 0.98 : 1)
             .animation(Motion.respectingReduceMotion(Motion.velvet), value: configuration.isPressed)
+            .reachable()
+            .dimmedWhenDisabled()
     }
 }
 
@@ -32,12 +36,15 @@ public struct GlassButtonStyle: ButtonStyle {
         configuration.label
             .font(AurumTextStyle.body.font.weight(.medium))
             .foregroundColor(AurumColor.textPrimary)
+            .multilineTextAlignment(.center)
             .padding(.horizontal, Spacing.l)
+            .padding(.vertical, Spacing.xs)
             .frame(maxWidth: .infinity)
-            .frame(height: Size.primaryButtonHeight)
+            .frame(minHeight: Size.primaryButtonHeight)
             .background(Capsule().fill(.ultraThinMaterial))
             .overlay(Capsule().stroke(AurumColor.textPrimary.opacity(0.18), lineWidth: 1))
             .opacity(configuration.isPressed ? 0.7 : 1)
+            .dimmedWhenDisabled()
     }
 }
 
@@ -47,8 +54,30 @@ public struct TextActionButtonStyle: ButtonStyle {
     public func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .aurumText(.label, color: AurumColor.accent)
-            .frame(minHeight: Size.touch)
+            .multilineTextAlignment(.center)
+            .reachable()
             .opacity(configuration.isPressed ? 0.6 : 1)
+            .dimmedWhenDisabled()
+    }
+}
+
+extension View {
+    /// Gives a control that is drawn smaller the 44 pt a finger needs, without changing how it looks.
+    public func reachable() -> some View {
+        frame(minWidth: Size.touch, minHeight: Size.touch).contentShape(Rectangle())
+    }
+
+    /// Fades a control that can't be used right now.
+    func dimmedWhenDisabled() -> some View { modifier(DimmedWhenDisabled()) }
+}
+
+/// Reads the environment as a modifier: a button style itself does not always see `isEnabled`.
+private struct DimmedWhenDisabled: ViewModifier {
+    @Environment(\.isEnabled) private var isEnabled
+    func body(content: Content) -> some View {
+        content
+            .opacity(isEnabled ? 1 : 0.4)
+            .animation(Motion.respectingReduceMotion(Motion.velvet), value: isEnabled)
     }
 }
 
@@ -129,6 +158,7 @@ public struct Chip: View {
             )
             .contentShape(.hoverEffect, RoundedRectangle(cornerRadius: Radius.chip))
             .animation(Motion.respectingReduceMotion(.spring(response: 0.3, dampingFraction: 0.8)), value: isSelected)
+            .reachable()
         }
         .buttonStyle(PressableStyle(scale: 0.95))
         .hoverEffect(.highlight)
@@ -329,12 +359,19 @@ public struct ToolRailItem: View {
             .animation(Motion.respectingReduceMotion(.spring(response: 0.35, dampingFraction: 0.7)), value: isActive)
             .frame(minWidth: minWidth, idealWidth: minWidth, maxWidth: 64)
             .frame(height: 64)
+            // Like a tab bar: the name grows only as far as the rail has room, and
+            // holding it shows it large.
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             .foregroundColor(isActive ? AurumColor.accent : (isAvailable ? AurumColor.textSecondary : AurumColor.textTertiary.opacity(0.6)))
             .contentShape(Rectangle())
         }
         .buttonStyle(PressableStyle(scale: 0.92))
         .hoverEffect(.highlight)
         .disabled(!isAvailable)
+        .accessibilityShowsLargeContentViewer {
+            IconView(icon, size: 24)
+            Text(title)
+        }
         .accessibilityLabel(isAvailable ? title : "\(title), coming soon")
         .accessibilityAddTraits(isActive ? .isSelected : [])
     }
