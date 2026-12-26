@@ -55,6 +55,7 @@
     <string name="s_actual_size">Actual size</string>
     <string name="s_add_a_photo">Add a photo</string>
     <string name="s_add_photos">Add photos</string>
+    <string name="s_add_photos_or_clips">Add photos or clips</string>
     <string name="s_add_text">Add text</string>
     <string name="s_adds_the_effect">Adds the effect</string>
     <string name="s_adjust">Adjust</string>
@@ -98,6 +99,8 @@
     <string name="s_camera_preview">Camera preview</string>
     <string name="s_camera_preview_with_the_look">Camera preview, with the %s look</string>
     <string name="s_cancel">Cancel</string>
+    <string name="s_cancel_export">Cancel export</string>
+    <string name="s_cancelling">Cancelling…</string>
     <string name="s_carousel">Carousel</string>
     <string name="s_carry_on_in_the_same_look">Carry on in the same look</string>
     <string name="s_cascade">Cascade</string>
@@ -132,7 +135,8 @@
     <string name="s_collage">Collage</string>
     <string name="s_collections">Collections</string>
     <string name="s_collections_for_the_calendar_s_best_days">Collections for the calendar\'s best days.</string>
-    <string name="s_colour">Colour %s</string>
+    <string name="s_colour">Colour</string>
+    <string name="s_colour_f95138">Colour %s</string>
     <string name="s_coming_to_android">Coming to Android</string>
     <string name="s_constellation">Constellation</string>
     <string name="s_contact_sheet">Contact Sheet</string>
@@ -162,6 +166,7 @@
     <string name="s_depth">Depth</string>
     <string name="s_depth_for_a_still">Depth for a still</string>
     <string name="s_dip_to_black">Dip to black</string>
+    <string name="s_dismiss_message">Dismiss message</string>
     <string name="s_dissolve">Dissolve</string>
     <string name="s_dolly">Dolly</string>
     <string name="s_done">Done</string>
@@ -191,6 +196,7 @@
     <string name="s_everything_catches_the_light">Everything catches the light.</string>
     <string name="s_everything_opens_nothing_is_charged">Everything opens. Nothing is charged.</string>
     <string name="s_export">Export</string>
+    <string name="s_export_cancelled_nothing_was_saved">Export cancelled. Nothing was saved.</string>
     <string name="s_export_progress">Export progress</string>
     <string name="s_export_video">Export video</string>
     <string name="s_export_without_them">Export without them</string>
@@ -228,7 +234,8 @@
     <string name="s_flicker">Flicker</string>
     <string name="s_flip_horizontally">Flip horizontally</string>
     <string name="s_float">Float</string>
-    <string name="s_font">Font %s</string>
+    <string name="s_font">Font</string>
+    <string name="s_font_214d5d">Font %s</string>
     <string name="s_for_members">For members</string>
     <string name="s_forehead">Forehead</string>
     <string name="s_frame_lld">Frame %d</string>
@@ -484,6 +491,7 @@
     <string name="s_six_frames">Six frames</string>
     <string name="s_six_frames_of_this_photo">Six frames of this photo</string>
     <string name="s_six_more">Six more</string>
+    <string name="s_size">Size</string>
     <string name="s_skin">Skin</string>
     <string name="s_slide">Slide</string>
     <string name="s_slide_the_gold_frame_to_choose_the_part_to_cut">Slide the gold frame to choose the part to cut.</string>
@@ -495,6 +503,7 @@
     <string name="s_soft_studio">Soft Studio</string>
     <string name="s_some_photos_are_no_longer_on_this_phone_the_rest">Some photos are no longer on this phone. The rest of the collage is here.</string>
     <string name="s_some_photos_or_clips_are_no_longer_on_this_phone">Some photos or clips are no longer on this phone. The rest of the video is here.</string>
+    <string name="s_some_photos_or_clips_couldn_t_be_added">Some photos or clips couldn\'t be added.</string>
     <string name="s_spacing">Spacing</string>
     <string name="s_sparkle">Sparkle</string>
     <string name="s_speed">Speed</string>
@@ -512,6 +521,7 @@
     <string name="s_straighten">Straighten</string>
     <string name="s_straighten_883786">Straighten %s°</string>
     <string name="s_structure">Structure</string>
+    <string name="s_style">Style</string>
     <string name="s_suggest_photos_from_the_same_day">Suggest photos from the same day</string>
     <string name="s_sun_on_stone_salt_in_the_air">Sun on stone, salt in the air.</string>
     <string name="s_sunburst">Sunburst</string>
@@ -538,6 +548,7 @@
     <string name="s_terms">Terms</string>
     <string name="s_text">Text</string>
     <string name="s_text_appears_at_the_playhead_for_three_seconds_t">Text appears at the playhead for three seconds. Tap its bar under the timeline to edit it.</string>
+    <string name="s_text_shows_for_three_seconds_from_the_playhead_t">Text shows for three seconds from the playhead. Tap it on the video to change it, drag it to move it, pinch to resize it.</string>
     <string name="s_text_44216e">Text: %s</string>
     <string name="s_that_didn_t_work_on_this_photo_please_try_anothe">That didn\'t work on this photo. Please try another.</string>
     <string name="s_that_link_isn_t_a_preset_aurum_can_open">That link isn\'t a preset AURUM can open.</string>
@@ -572,6 +583,7 @@
     <string name="s_this_video_uses_member_items">This video uses member items</string>
     <string name="s_those_photos_couldn_t_be_printed">Those photos couldn\'t be printed</string>
     <string name="s_timer_off">Timer off</string>
+    <string name="s_timing">Timing</string>
     <string name="s_tint">Tint</string>
     <string name="s_title_card">Title Card</string>
     <string name="s_to_shoot_with_a_look_applied_allow_aurum_to_use">To shoot with a look applied, allow AURUM to use the camera in Settings. Your photos stay on your iPhone.</string>

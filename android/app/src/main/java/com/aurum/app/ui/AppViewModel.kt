@@ -91,6 +91,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     /** A short, already localised notice shown at the bottom of the shell. */
     var notice by mutableStateOf<String?>(null)
 
+    /** A message about the open video, shown above it until it is closed. */
+    var videoNotice by mutableStateOf<String?>(null)
+
     /** Like [notice], with a button. */
     var offer by mutableStateOf<Offer?>(null)
 
@@ -144,7 +147,10 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun startVideo() { screen = Screen.Video(draft = null) }
-    fun openVideo(project: VideoProject) { screen = Screen.Video(VideoDraft(project)) }
+    fun openVideo(project: VideoProject) {
+        videoNotice = null
+        screen = Screen.Video(VideoDraft(project))
+    }
     fun openTemplates() { screen = Screen.Templates }
     fun openCamera() { screen = Screen.Camera }
     fun openDepthMotion() { screen = Screen.DepthMotion(DepthMotionModel(getApplication(), container, viewModelScope)) }
@@ -266,7 +272,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 offerToRemove(id)
                 return@launch
             }
-            if (missing.isNotEmpty()) notice = app.tr("Some photos or clips are no longer on this phone. The rest of the video is here.")
+            videoNotice = if (missing.isEmpty()) null else app.tr("Some photos or clips are no longer on this phone. The rest of the video is here.")
             container.videoDrafts.note(readable)
             screen = Screen.Video(readable)
         }
