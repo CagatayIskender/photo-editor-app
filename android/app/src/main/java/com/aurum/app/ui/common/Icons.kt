@@ -43,6 +43,13 @@ object AurumIcons {
     val sound = icon("sound", "M4,9.5 H8 L13,5.5 V18.5 L8,14.5 H4 Z M16,9 a4.2,4.2 0 0,1 0,6 M18.5,6.5 a7.8,7.8 0 0,1 0,11")
     val soundOff = icon("soundOff", "M4,9.5 H8 L13,5.5 V18.5 L8,14.5 H4 Z M16.5,9.5 L21,14.5 M21,9.5 L16.5,14.5")
     val trash = icon("trash", "M5,7 H19 M10,7 V4 H14 V7 M7,7 L8,20 H16 L17,7")
+    // The tabs, and the ways to make something. No two may look alike.
+    val salon = icon("salon", "M4,20 V9 L12,4 L20,9 V20 M9,20 V14 H15 V20")
+    val vault = icon("vault", "M6,5 H18 a2,2 0 0,1 2,2 V18 a2,2 0 0,1 -2,2 H6 a2,2 0 0,1 -2,-2 V7 a2,2 0 0,1 2,-2 Z M12,9.5 a3,3 0 1,0 0.01,0 Z")
+    val video = icon("video", "M3,6 H21 V18 H3 Z M10,9.2 L15,12 L10,14.8 Z")
+    val clapper = icon("clapper", "M4,10 H20 V20 H4 Z M4,10 L3.4,6.6 L18.8,3.9 L19.4,7.3 L4,10 M8.4,5.7 L10.6,8.8 M13.4,4.9 L15.6,7.9")
+    val collage = icon("collage", "M4,4 H20 V20 H4 Z M13,4 V20 M13,11 H20")
+    val cube = icon("cube", "M12,3 L20,7.5 V16.5 L12,21 L4,16.5 V7.5 Z M12,12 L20,7.5 M12,12 V21 M12,12 L4,7.5")
     /** One picture cut into three. */
     val panels = icon("panels", "M3,6 H21 V18 H3 Z M9,6 V18 M15,6 V18")
     val rotate = icon("rotate", "M20,12 a8,8 0 1,1 -2.5,-5.8 M20,4 V9 H15")

@@ -101,7 +101,7 @@
     <string name="s_camera_preview">Kamera önizlemesi</string>
     <string name="s_camera_preview_with_the_look">Kamera önizlemesi, %s görünümüyle</string>
     <string name="s_cancel">Vazgeç</string>
-    <string name="s_carousel">Kaydırmalı</string>
+    <string name="s_carousel">Kaydırmalı gönderi</string>
     <string name="s_carry_on_in_the_same_look">Aynı görünümle devam et</string>
     <string name="s_cascade">Çağlayan</string>
     <string name="s_celestial">Göksel</string>
@@ -371,6 +371,7 @@
     <string name="s_oval_frame">Oval Çerçeve</string>
     <string name="s_panel_lld_of_lld">Panel %1$d / %2$d</string>
     <string name="s_panels">Paneller</string>
+    <string name="s_part_of_the_photo_to_cut">Fotoğrafın kesilecek bölümü</string>
     <string name="s_pause">Duraklat</string>
     <string name="s_pause_the_reel">Makarayı durdur</string>
     <string name="s_pearl_string">İnci Dizisi</string>
@@ -459,6 +460,7 @@
     <string name="s_seasonal">Mevsimlik</string>
     <string name="s_seasons">Mevsimler</string>
     <string name="s_see_it_and_share_it">Gör ve paylaş</string>
+    <string name="s_see_membership">Üyeliği gör</string>
     <string name="s_see_the_templates">Şablonları gör</string>
     <string name="s_select_then_select_another_photo_to_swap">Seç, ardından yer değiştirmek için başka bir fotoğraf seç</string>
     <string name="s_selected">Seçili</string>
@@ -482,12 +484,14 @@
     <string name="s_six_more">6 kare daha</string>
     <string name="s_skin">Cilt</string>
     <string name="s_slide">Kaydırma</string>
+    <string name="s_slide_the_gold_frame_to_choose_the_part_to_cut">Kesilecek bölümü seçmek için altın çerçeveyi kaydır.</string>
     <string name="s_slower_clips_last_longer_on_the_timeline">Yavaşlatılan klipler zaman çizelgesinde daha uzun sürer.</string>
     <string name="s_smooth_skin">Pürüzsüz cilt</string>
     <string name="s_snowflake">Kar Tanesi</string>
     <string name="s_soft_focus">Yumuşak Odak</string>
     <string name="s_soft_haze">Yumuşak Pus</string>
     <string name="s_soft_studio">Yumuşak Stüdyo</string>
+    <string name="s_some_photos_are_no_longer_on_this_phone_the_rest">Bazı fotoğraflar artık bu telefonda yok. Kolajın kalanı burada.</string>
     <string name="s_some_photos_or_clips_are_no_longer_on_this_phone">Bazı kareler artık bu telefonda yok. Videonun kalanı burada.</string>
     <string name="s_spacing">Aralık</string>
     <string name="s_sparkle">Işıltı</string>
@@ -551,6 +555,7 @@
     <string name="s_the_whole_atelier_unlocked">Tüm atölye, artık açık.</string>
     <string name="s_the_whole_roll_at_once">Bütün rulo tek seferde.</string>
     <string name="s_the_whole_roll_in">Bütün rulo %s olsun.</string>
+    <string name="s_the_work_you_left">Yarım bıraktığın çalışma</string>
     <string name="s_they_are_all_in_the_aurum_album">Hepsi AURUM albümünde.</string>
     <string name="s_this_draft_could_not_be_opened">Bu taslak açılamadı.</string>
     <string name="s_this_edit_uses_member_items">Bu düzenleme üye öğeleri kullanıyor</string>
@@ -576,6 +581,7 @@
     <string name="s_trim">Kısalt</string>
     <string name="s_triptych">Triptik</string>
     <string name="s_try_again">Tekrar dene</string>
+    <string name="s_try_it_anyway">Yine de dene</string>
     <string name="s_turn_dial_sound_off">Kadran sesini kapat</string>
     <string name="s_turn_dial_sound_on">Kadran sesini aç</string>
     <string name="s_turn_on_notifications">Bildirimleri aç</string>
@@ -629,5 +635,6 @@
     <string name="s_your_words">Sözlerin</string>
     <string name="s_zoom">Yakınlaştırma</string>
     <string name="s_picked_lld">%d. seçim</string>
+    <string name="s_is_for_members_try_it_freely_membership_is_asked">“%s” üyelere özel. Dilediğince dene; üyelik yalnızca kaydederken istenir.</string>
     <string name="s_is_ready_pick_a_photo_to_use_it">“%s” hazır. Kullanmak için bir fotoğraf seç.</string>
 </resources>

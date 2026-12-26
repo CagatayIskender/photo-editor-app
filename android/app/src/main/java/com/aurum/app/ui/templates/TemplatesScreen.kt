@@ -5,8 +5,13 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,7 +19,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -28,6 +33,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -39,11 +45,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.aurum.app.l10n.tr
@@ -52,9 +61,15 @@ import com.aurum.app.ui.AppViewModel
 import com.aurum.app.ui.common.AurumIcons
 import com.aurum.app.ui.common.BusyVeil
 import com.aurum.app.ui.common.CrownBadge
+import com.aurum.app.ui.common.FlowHeader
+import com.aurum.app.ui.common.GoldButton
 import com.aurum.app.ui.common.TextAction
 import com.aurum.app.ui.common.aurumEntrance
+import com.aurum.app.ui.common.aurumSheetIn
+import com.aurum.app.ui.common.aurumSheetOut
+import com.aurum.app.ui.common.motion
 import com.aurum.app.ui.common.pressClickable
+import com.aurum.app.ui.paywall.PaywallScreen
 import com.aurum.app.ui.theme.AurumType
 import com.aurum.app.ui.theme.LocalPalette
 import com.aurum.app.ui.theme.Spacing
@@ -62,6 +77,7 @@ import com.aurum.app.ui.video.timecode
 import com.aurum.app.video.MediaProbe
 import com.aurum.app.video.VideoContent
 import com.aurum.core.BeatGrid
+import com.aurum.core.Entitlement
 import com.aurum.core.MusicSelection
 import com.aurum.core.MusicSource
 import com.aurum.core.Seconds
@@ -91,7 +107,18 @@ fun TemplatesScreen(model: AppViewModel) {
     val clock = rememberPreviewClock()
     val pickAtLeastOne = tr("Pick at least one photo or clip.")
 
-    BackHandler { model.closeFlow() }
+    val entitlement by model.container.membership.entitlement.collectAsState()
+    /** A members' template a free user has opened, until they choose how to go on. */
+    var offered by remember { mutableStateOf<TemplateDefinition?>(null) }
+    var showsMembership by remember { mutableStateOf(false) }
+
+    BackHandler {
+        when {
+            showsMembership -> showsMembership = false
+            offered != null -> offered = null
+            else -> model.closeFlow()
+        }
+    }
 
     /** The template's default track, if it ships with the app. */
     fun music(template: TemplateDefinition): MusicSelection? {
@@ -124,12 +151,15 @@ fun TemplatesScreen(model: AppViewModel) {
         if (template.mediaCount <= 1) one.launch(request) else many.launch(request)
     }
 
+    fun pickMedia(template: TemplateDefinition) {
+        offered = null
+        chosen = template
+        pickRequest++
+    }
+
     Box(Modifier.fillMaxSize().background(p.background)) {
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
-            Box(Modifier.fillMaxWidth().height(52.dp).padding(horizontal = Spacing.xs)) {
-                TextAction(tr("Close"), { model.closeFlow() }, modifier = Modifier.align(Alignment.CenterStart), color = p.textSecondary)
-                Text(tr("Templates"), style = AurumType.headline, color = p.textPrimary, modifier = Modifier.align(Alignment.Center).semantics { heading() })
-            }
+            FlowHeader(tr("Templates"), onClose = model::closeFlow)
             LazyVerticalGrid(
                 columns = GridCells.Adaptive(minSize = 160.dp),
                 modifier = Modifier.fillMaxSize(),
@@ -157,14 +187,38 @@ fun TemplatesScreen(model: AppViewModel) {
                         template,
                         preview = { TemplatePreviewPicture(template, model.container.gallery, previewPhotos(index), swatch, clock, it) },
                         Modifier.aurumEntrance(index + 1, distance = 16.dp).pressClickable(enabled = !building) {
-                            chosen = template
-                            pickRequest++
+                            // Said before any work goes into it, not when the video is done.
+                            if (template.tier == Tier.member && entitlement == Entitlement.free) offered = template else pickMedia(template)
                         },
                     )
                 }
             }
         }
+        // Kept while it slides away, after the choice is made.
+        val lastOffered = remember { arrayOfNulls<TemplateDefinition>(1) }
+        offered?.let { lastOffered[0] = it }
+        AnimatedVisibility(offered != null, enter = fadeIn(motion()), exit = fadeOut(motion())) {
+            Box(
+                Modifier.fillMaxSize().background(p.background.copy(alpha = 0.72f))
+                    .clickable(interactionSource = null, indication = null, onClickLabel = tr("Close")) { offered = null },
+            )
+        }
+        AnimatedVisibility(offered != null, Modifier.align(Alignment.BottomCenter), enter = aurumSheetIn(), exit = aurumSheetOut()) {
+            lastOffered[0]?.let { template ->
+                MemberTemplateNote(trDynamic(template.name), onTry = { pickMedia(template) }, onMembership = { showsMembership = true })
+            }
+        }
         if (building) BusyVeil(null)
+        AnimatedVisibility(showsMembership, enter = aurumSheetIn(), exit = aurumSheetOut()) {
+            PaywallScreen(
+                model.container,
+                onClose = { showsMembership = false },
+                onMember = {
+                    showsMembership = false
+                    offered?.let(::pickMedia)
+                },
+            )
+        }
     }
 
     failure?.let { message ->
@@ -175,6 +229,31 @@ fun TemplatesScreen(model: AppViewModel) {
             text = { Text(message, style = AurumType.body, color = p.textSecondary) },
             confirmButton = { TextAction(tr("Done"), { failure = null }) },
         )
+    }
+}
+
+/** Says in one sentence that a template is for members, and lets the user go on either way. */
+@Composable
+private fun MemberTemplateNote(name: String, onTry: () -> Unit, onMembership: () -> Unit) {
+    val p = LocalPalette.current
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp))
+            .background(p.surface)
+            .pointerInput(Unit) { detectTapGestures { } }
+            .navigationBarsPadding()
+            .padding(horizontal = Spacing.l, vertical = Spacing.l),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.s),
+    ) {
+        CrownBadge(22.dp)
+        Text(
+            tr("“%@” is for members. Try it freely; membership is asked for only when you save.", name),
+            style = AurumType.editorial, color = p.textPrimary, textAlign = TextAlign.Center,
+            modifier = Modifier.padding(bottom = Spacing.xs).semantics { liveRegion = LiveRegionMode.Polite },
+        )
+        GoldButton(tr("Try it anyway"), onClick = onTry)
+        TextAction(tr("See membership"), onMembership)
     }
 }
 

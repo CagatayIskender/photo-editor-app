@@ -9,15 +9,19 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.aurum.app.collage.CarouselSession
+import com.aurum.app.collage.CollageSession
 import com.aurum.app.container
 import com.aurum.app.data.PrintSummary
 import com.aurum.app.data.Removal
 import com.aurum.app.imaging.ImageLoader
 import com.aurum.app.l10n.tr
 import com.aurum.app.video.MediaKeeper
+import com.aurum.app.ui.depthmotion.DepthMotionModel
 import com.aurum.app.ui.shell.UnfinishedWork
 import com.aurum.app.ui.shell.unfinishedWork
 import com.aurum.app.ui.studio.StudioSession
+import com.aurum.core.AtelierDraft
 import com.aurum.core.EditDocument
 import com.aurum.core.Preset
 import com.aurum.core.PresetLinkCodec
@@ -46,9 +50,9 @@ sealed interface Screen {
     data class Video(val draft: VideoDraft?) : Screen
     data object Templates : Screen
     data object Camera : Screen
-    data object DepthMotion : Screen
-    data object Collage : Screen
-    data object Carousel : Screen
+    data class DepthMotion(val session: DepthMotionModel) : Screen
+    data class Collage(val session: CollageSession) : Screen
+    data class Carousel(val session: CarouselSession) : Screen
 }
 
 /** Something that went wrong or was just done, with one thing the user can do about it. All texts are localised. */
@@ -111,6 +115,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             container.drafts.refresh()
             container.videoDrafts.refresh()
+            container.atelierDrafts.refresh()
             container.prints.refresh()
             container.presets.refresh()
             // Deleted just before the app was closed: the choice to take it back is still theirs.
@@ -142,12 +147,23 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     fun openVideo(project: VideoProject) { screen = Screen.Video(VideoDraft(project)) }
     fun openTemplates() { screen = Screen.Templates }
     fun openCamera() { screen = Screen.Camera }
-    fun openDepthMotion() { screen = Screen.DepthMotion }
-    fun openCollage() { screen = Screen.Collage }
-    fun openCarousel() { screen = Screen.Carousel }
+    fun openDepthMotion() { screen = Screen.DepthMotion(DepthMotionModel(getApplication(), container, viewModelScope)) }
+    fun openCollage() { screen = Screen.Collage(CollageSession(getApplication(), container, viewModelScope)) }
+    fun openCarousel() { screen = Screen.Carousel(CarouselSession(getApplication(), container, viewModelScope)) }
 
     /** Closes any full-screen flow (video, camera, 3D Motion…) and returns to the shell. */
-    fun closeFlow() { screen = Screen.Shell }
+    fun closeFlow() {
+        closeAtelier()
+        screen = Screen.Shell
+    }
+
+    /** Keeps the collage, carousel or 3D move on screen, if there is one, before another screen takes its place. */
+    private fun closeAtelier() = when (val s = screen) {
+        is Screen.Collage -> s.session.close()
+        is Screen.Carousel -> s.session.close()
+        is Screen.DepthMotion -> s.session.close()
+        else -> Unit
+    }
 
     fun back() {
         when (val s = screen) {
@@ -211,7 +227,33 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /** Takes up something unfinished exactly where it was left. */
-    fun open(work: UnfinishedWork) = if (work.isVideo) openVideoDraft(work.id) else openDraft(work.id)
+    fun open(work: UnfinishedWork) = openEdit(work.id)
+
+    /** Opens whatever was saved under [id]; ids never repeat between the kinds of work. */
+    private fun openEdit(id: UUID) = when {
+        container.atelierDrafts.contains(id) -> openAtelierDraft(id)
+        container.videoDrafts.contains(id) -> openVideoDraft(id)
+        else -> openDraft(id)
+    }
+
+    /** Reopens a collage, carousel or 3D move as it was left. A collage goes on without the photos that are gone from the phone. */
+    private fun openAtelierDraft(id: UUID) {
+        val app = getApplication<Application>()
+        viewModelScope.launch {
+            val draft = container.atelierDrafts.load(id)
+            val missing = withContext(Dispatchers.IO) { draft?.mediaIdentifiers.orEmpty().filterNotTo(mutableSetOf()) { MediaKeeper.isReadable(app, it) } }
+            val readable = draft?.without(missing)
+            if (readable == null) {
+                offerToRemove(id)
+                return@launch
+            }
+            screen = when (readable.kind) {
+                AtelierDraft.Kind.collage -> Screen.Collage(CollageSession(app, container, viewModelScope, readable, hasLostPhotos = missing.isNotEmpty()))
+                AtelierDraft.Kind.carousel -> Screen.Carousel(CarouselSession(app, container, viewModelScope, readable))
+                AtelierDraft.Kind.depthMotion -> Screen.DepthMotion(DepthMotionModel(app, container, viewModelScope, readable))
+            }
+        }
+    }
 
     /** Reopens a video as it was left. Clips whose file is gone from the phone are left out, and the user is told. */
     private fun openVideoDraft(id: UUID) {
@@ -239,7 +281,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     /** Goes back to the edit a print was made from. */
     fun editPrint(record: PrintRecord) {
         openPrint = null
-        record.documentID?.let { if (record.kind == PrintRecord.VIDEO) openVideoDraft(it) else openDraft(it) }
+        record.documentID?.let(::openEdit)
     }
 
     /**
@@ -252,7 +294,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         val prints = container.prints.prints.value.filter { it.record.id !in hidden }
         val edit = prints.firstOrNull { it.record.id == id }?.record?.documentID
         val otherPrint = prints.any { it.record.id != id && it.record.documentID == edit }
-        val isUnfinished = unfinishedWork(container.drafts.drafts.value, container.videoDrafts.drafts.value, prints).any { it.id == edit }
+        val isUnfinished = unfinishedWork(container.drafts.drafts.value, container.videoDrafts.drafts.value, container.atelierDrafts.drafts.value, prints).any { it.id == edit }
         remove(Removal(Removal.Kind.print, id, edit?.takeIf { !otherPrint && !isUnfinished }))
     }
 
@@ -305,7 +347,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun exists(removal: Removal): Boolean = when (removal.kind) {
-        Removal.Kind.draft -> container.videoDrafts.contains(removal.id) || container.drafts.drafts.value.any { it.id == removal.id }
+        Removal.Kind.draft -> container.atelierDrafts.contains(removal.id) || container.videoDrafts.contains(removal.id) || container.drafts.drafts.value.any { it.id == removal.id }
         Removal.Kind.preset -> container.presets.presets.value.any { it.id == removal.id }
         Removal.Kind.print -> container.prints.prints.value.any { it.record.id == removal.id }
     }
@@ -338,6 +380,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         val session = StudioSession(getApplication(), container, uri, doc, isNew, viewModelScope)
         session.load(chooseLook = chooseLook, queuedLookID = queuedLook)
         container.prefs.hasCompletedOnboarding = true
+        closeAtelier()
         screen = Screen.Studio(session)
     }
 
@@ -346,9 +389,11 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         session.close()
     }
 
-    /** Deletes a photo or video draft; ids never repeat between the two. */
-    private suspend fun deleteDraft(id: UUID) {
-        if (container.videoDrafts.contains(id)) container.videoDrafts.delete(id) else container.drafts.delete(id)
+    /** Deletes a draft of any kind; ids never repeat between them. */
+    private suspend fun deleteDraft(id: UUID) = when {
+        container.atelierDrafts.contains(id) -> container.atelierDrafts.delete(id)
+        container.videoDrafts.contains(id) -> container.videoDrafts.delete(id)
+        else -> container.drafts.delete(id)
     }
 
     fun presetLink(preset: Preset): String = linkCodec.link(preset)
