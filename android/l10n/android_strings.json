@@ -115,5 +115,9 @@
   "The largest size this phone can make, no watermark": {
     "en": "The largest size this phone can make, no watermark",
     "tr": "Bu telefonun çıkarabildiği en büyük boyut, filigransız"
+  },
+  "They are all in the AURUM album.": {
+    "en": "They are all in the AURUM album.",
+    "tr": "Hepsi AURUM albümünde."
   }
 }

@@ -14,10 +14,14 @@
     <string name="s_per_year_renews_automatically_cancel_anytime_in_bd9d10">%s per year. Renews automatically. Cancel anytime in Settings.</string>
     <string name="s_s">%s s</string>
     <string name="s_members_only">%s, members only</string>
+    <string name="s_lld_couldn_t_be_opened_or_saved_the_others_are_s">%d couldn\'t be opened or saved. The others are safe.</string>
     <string name="s_lld_days_in_a_row">%d days in a row</string>
+    <string name="s_lld_frames_free_no_limit_with_membership">%d frames free, no limit with membership</string>
     <string name="s_lld_looks">%d looks</string>
     <string name="s_lld_member_items_in_this_edit">%d member items in this edit</string>
     <string name="s_lld_member_items_in_this_video">%d member items in this video</string>
+    <string name="s_lld_more_in_the_same_look">%d more in the same look</string>
+    <string name="s_lld_more_saved_to_photos">%d more saved to Photos</string>
     <string name="s_lld_of_lld_picked">%1$d of %2$d picked</string>
     <string name="s_lld_panels_saved_to_photos_in_order">%d panels saved to Photos, in order.</string>
     <string name="s_lld_photos_or_clips">%d photos or clips</string>
@@ -94,6 +98,7 @@
     <string name="s_camera_preview_with_the_look">Camera preview, with the %s look</string>
     <string name="s_cancel">Cancel</string>
     <string name="s_carousel">Carousel</string>
+    <string name="s_carry_on_in_the_same_look">Carry on in the same look</string>
     <string name="s_cascade">Cascade</string>
     <string name="s_celestial">Celestial</string>
     <string name="s_champagne">Champagne</string>
@@ -111,6 +116,8 @@
     <string name="s_choose_photos">Choose photos</string>
     <string name="s_choose_photos_and_clips">Choose photos and clips</string>
     <string name="s_choose_the_photo_to_put_behind">Choose the photo to put behind.</string>
+    <string name="s_choose_the_rest_of_the_roll_and_it_all_gets_the">Choose the rest of the roll and it all gets the same settings.</string>
+    <string name="s_choose_the_rest_of_the_roll_and_it_all_turns">Choose the rest of the roll and it all turns %s.</string>
     <string name="s_clarity">Clarity</string>
     <string name="s_clear">Clear</string>
     <string name="s_clip_lld">Clip %d</string>
@@ -188,6 +195,8 @@
     <string name="s_fewer_panels">Fewer panels</string>
     <string name="s_film">Film</string>
     <string name="s_finding_depth">Finding depth…</string>
+    <string name="s_finished_prints_are_already_in_photos">Finished prints are already in Photos.</string>
+    <string name="s_finishing_this_frame">Finishing this frame…</string>
     <string name="s_finishing_your_collage">Finishing your collage…</string>
     <string name="s_finishing_your_photo">Finishing your photo…</string>
     <string name="s_finishing_your_video">Finishing your video…</string>
@@ -203,6 +212,7 @@
     <string name="s_font">Font %s</string>
     <string name="s_for_members">For members</string>
     <string name="s_forehead">Forehead</string>
+    <string name="s_frame_lld">Frame %d</string>
     <string name="s_frames">Frames</string>
     <string name="s_free">Free</string>
     <string name="s_free_and_members_looks">Free and members\' looks</string>
@@ -312,6 +322,8 @@
     <string name="s_none">None</string>
     <string name="s_nose">Nose</string>
     <string name="s_not_now">Not now</string>
+    <string name="s_not_saved">Not saved</string>
+    <string name="s_not_selected">Not selected</string>
     <string name="s_notes">Notes</string>
     <string name="s_nothing_brushed_yet">Nothing brushed yet</string>
     <string name="s_nothing_here_yet">Nothing here yet.</string>
@@ -369,7 +381,10 @@
     <string name="s_preview_it_as_often_as_you_like_membership_is_ne">Preview it as often as you like. Membership is needed only to keep the result.</string>
     <string name="s_preview_of_your_photo_with_the_move">Preview of your photo with the %s move</string>
     <string name="s_previous_look">Previous look</string>
+    <string name="s_print_lld">Print %d</string>
     <string name="s_print">Print, %s</string>
+    <string name="s_printing">Printing</string>
+    <string name="s_printing_lld_of_lld">Printing %1$d of %2$d</string>
     <string name="s_prints">Prints</string>
     <string name="s_privacy">Privacy</string>
     <string name="s_pulse">Pulse</string>
@@ -428,6 +443,7 @@
     <string name="s_see_it_and_share_it">See it and share it</string>
     <string name="s_see_the_templates">See the templates</string>
     <string name="s_select_then_select_another_photo_to_swap">Select, then select another photo to swap</string>
+    <string name="s_selected">Selected</string>
     <string name="s_selects_the_effect_tap_again_to_remove_it">Selects the effect; tap again to remove it</string>
     <string name="s_self_timer">Self-timer</string>
     <string name="s_shadow">Shadow</string>
@@ -466,6 +482,7 @@
     <string name="s_sticker">Sticker</string>
     <string name="s_sticker_0ab6a1">Sticker: %s</string>
     <string name="s_stickers">Stickers</string>
+    <string name="s_stop">Stop</string>
     <string name="s_stop_recording">Stop recording</string>
     <string name="s_straighten">Straighten</string>
     <string name="s_straighten_883786">Straighten %s°</string>
@@ -508,6 +525,9 @@
     <string name="s_the_purchase_didn_t_go_through_you_haven_t_been">The purchase didn\'t go through. You haven\'t been charged.</string>
     <string name="s_the_video_couldn_t_be_saved_please_try_again">The video couldn\'t be saved. Please try again.</string>
     <string name="s_the_whole_atelier_unlocked">The whole atelier, unlocked.</string>
+    <string name="s_the_whole_roll_at_once">The whole roll at once.</string>
+    <string name="s_the_whole_roll_in">The whole roll in %s.</string>
+    <string name="s_they_are_all_in_the_aurum_album">They are all in the AURUM album.</string>
     <string name="s_this_draft_could_not_be_opened">This draft could not be opened.</string>
     <string name="s_this_edit_uses_member_items">This edit uses member items</string>
     <string name="s_this_image_couldn_t_be_opened">This image couldn\'t be opened.</string>
@@ -516,6 +536,7 @@
     <string name="s_this_template_is_for_members_so_it_can_t_be_expo">This template is for members, so it can\'t be exported without membership.</string>
     <string name="s_this_video_couldn_t_be_previewed">This video couldn\'t be previewed.</string>
     <string name="s_this_video_uses_member_items">This video uses member items</string>
+    <string name="s_those_photos_couldn_t_be_printed">Those photos couldn\'t be printed</string>
     <string name="s_timer_off">Timer off</string>
     <string name="s_tint">Tint</string>
     <string name="s_to_edit_a_photo_allow_aurum_to_access_your_photo">To edit a photo, allow AURUM to access your photos in Settings.</string>
@@ -552,6 +573,7 @@
     <string name="s_vignette">Vignette</string>
     <string name="s_vitrine">Vitrine</string>
     <string name="s_volume">Volume</string>
+    <string name="s_waiting">Waiting</string>
     <string name="s_warm_film_noir">Warm, film, noir…</string>
     <string name="s_warmth">Warmth</string>
     <string name="s_wax_seal">Wax Seal</string>

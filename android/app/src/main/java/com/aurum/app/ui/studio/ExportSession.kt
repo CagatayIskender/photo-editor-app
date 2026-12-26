@@ -23,13 +23,14 @@ class ExportSession(val studio: StudioSession, private val scope: CoroutineScope
     sealed interface State {
         data object Ready : State
         data object Working : State
-        data class Saved(val print: PhotoExporter.FinishedPrint, val document: EditDocument) : State
+        /** The print, and the rest of the roll that may follow it. */
+        class Saved(val print: PhotoExporter.FinishedPrint, val roll: RollSession) : State
         data object Failed : State
         data object PermissionDenied : State
     }
 
     /** Why the membership page is open. */
-    enum class Paywall { look, mark }
+    enum class Paywall { look, mark, roll }
 
     private val container = studio.container
     val exporter = PhotoExporter(studio.appContext, container.renderer, studio.painter, container.brand.watermarkText)
@@ -66,6 +67,9 @@ class ExportSession(val studio: StudioSession, private val scope: CoroutineScope
     private fun decide(document: EditDocument) =
         ExportGate.decision(document, container.membership.entitlement.value, container.catalog)
 
+    /** Printing can be stopped but not left behind. */
+    val isBusy: Boolean get() = state == State.Working || (state as? State.Saved)?.roll?.isPrinting == true
+
     fun joined() {
         paywall = null
         decision = decide(document)
@@ -85,7 +89,7 @@ class ExportSession(val studio: StudioSession, private val scope: CoroutineScope
             state = try {
                 val print = exporter.export(edit, studio.sourceUri, allowed)
                 studio.didPrint(print, edit)
-                State.Saved(print, edit)
+                State.Saved(print, RollSession(edit, studio.sourceUri, exporter, container, scope))
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {

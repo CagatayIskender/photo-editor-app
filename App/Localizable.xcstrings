@@ -5510,6 +5510,216 @@
           }
         }
       }
+    },
+    "Print %lld" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld kareyi bas"
+          }
+        }
+      }
+    },
+    "Stop" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Durdur"
+          }
+        }
+      }
+    },
+    "Finishing this frame…" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu kare bitiyor…"
+          }
+        }
+      }
+    },
+    "Printing %lld of %lld" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld / %lld basılıyor"
+          }
+        }
+      }
+    },
+    "%lld more saved to Photos" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld kare daha Fotoğraflar'da"
+          }
+        }
+      }
+    },
+    "Those photos couldn't be printed" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu fotoğraflar basılamadı"
+          }
+        }
+      }
+    },
+    "%lld more in the same look" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aynı görünümle %lld kare daha"
+          }
+        }
+      }
+    },
+    "%lld couldn't be opened or saved. The others are safe." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld kare açılamadı veya kaydedilemedi. Diğerleri güvende."
+          }
+        }
+      }
+    },
+    "Choose the rest of the roll and it all turns %@." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rulonun kalanını seç, hepsi %@ olsun."
+          }
+        }
+      }
+    },
+    "Choose the rest of the roll and it all gets the same settings." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rulonun kalanını seç, hepsi aynı ayarları alsın."
+          }
+        }
+      }
+    },
+    "The whole roll in %@." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bütün rulo %@ olsun."
+          }
+        }
+      }
+    },
+    "The whole roll at once." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bütün rulo tek seferde."
+          }
+        }
+      }
+    },
+    "Frame %lld" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld. kare"
+          }
+        }
+      }
+    },
+    "Selected" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seçili"
+          }
+        }
+      }
+    },
+    "Not selected" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seçili değil"
+          }
+        }
+      }
+    },
+    "Waiting" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bekliyor"
+          }
+        }
+      }
+    },
+    "Printing" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Basılıyor"
+          }
+        }
+      }
+    },
+    "Not saved" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kaydedilemedi"
+          }
+        }
+      }
+    },
+    "Carry on in the same look" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aynı görünümle devam et"
+          }
+        }
+      }
+    },
+    "%lld frames free, no limit with membership" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld kare ücretsiz, üyelikle sınırsız"
+          }
+        }
+      }
+    },
+    "Finished prints are already in Photos." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Biten baskılar Fotoğraflar'da."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
