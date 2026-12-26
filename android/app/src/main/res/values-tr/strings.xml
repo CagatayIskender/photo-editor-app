@@ -46,8 +46,6 @@
     <string name="s_a_soft_blurred_background_behind_people">Kişilerin arkasında yumuşak, bulanık bir arka plan</string>
     <string name="s_aurum_can_see_only_the_photos_you_pick_nothing_i">AURUM yalnızca seçtiğin fotoğrafları görebilir. Hiçbir şey yüklenmez.</string>
     <string name="s_aurum_can_see_only_the_photos_you_selected_you_c">AURUM yalnızca seçtiğin fotoğrafları görebilir. Bunu Ayarlar\'dan değiştirebilirsin.</string>
-    <string name="s_aurum_edits_on_your_iphone_and_your_photos_are_n">AURUM düzenlemeleri iPhone\'unda yapar ve fotoğrafların asla yüklenmez. Yalnızca bazı fotoğrafları paylaşmayı seçebilirsin.</string>
-    <string name="s_aurum_edits_on_your_phone_your_photos_are_never">AURUM telefonunda düzenler. Fotoğrafların hiçbir zaman yüklenmez. AURUM\'un hangi fotoğrafları görebileceğini sen seçersin.</string>
     <string name="s_aurum_needs_permission_to_add_photos_you_can_all">AURUM\'un fotoğraf ekleyebilmesi için izne ihtiyacı var. Ayarlar\'dan izin verebilirsin.</string>
     <string name="s_aurum_needs_permission_to_add_videos_you_can_all">AURUM\'un video ekleyebilmesi için izin gerekiyor. Bunu Ayarlar\'dan verebilirsin.</string>
     <string name="s_above">Yukarıdan</string>
@@ -62,7 +60,6 @@
     <string name="s_all_lld_looks_without_the_2048_px_limit_or_the_m">%d görünümün tamamı. 2048 piksel sınırı yok, filigran yok.</string>
     <string name="s_all_faces">Tüm yüzler</string>
     <string name="s_allow_camera">Kameraya izin ver</string>
-    <string name="s_allow_photo_access">Fotoğraf erişimine izin ver</string>
     <string name="s_also_waiting">Bekleyen diğer kareler</string>
     <string name="s_applies_a_light_natural_retouch">Hafif, doğal bir rötuş uygular</string>
     <string name="s_aspect">En-boy</string>
@@ -76,7 +73,6 @@
     <string name="s_background_colour">Arka plan rengi</string>
     <string name="s_balance_colour">Rengi dengele</string>
     <string name="s_before_and_after">Önce ve sonra</string>
-    <string name="s_begin">Başla</string>
     <string name="s_blacks">Siyahlar</string>
     <string name="s_blemishes">Lekeler</string>
     <string name="s_blur">Bulanıklık</string>
@@ -115,7 +111,6 @@
     <string name="s_choose_photos">Fotoğrafları seç</string>
     <string name="s_choose_photos_and_clips">Fotoğraf ve klip seç</string>
     <string name="s_choose_the_photo_to_put_behind">Arkaya konacak fotoğrafı seç.</string>
-    <string name="s_choose_your_aesthetic">Estetiğini seç</string>
     <string name="s_clarity">Netlik</string>
     <string name="s_clear">Temizle</string>
     <string name="s_clip_lld">Klip %d</string>
@@ -140,8 +135,6 @@
     <string name="s_couldn_t_reach_the_app_store_check_your_connecti">App Store\'a ulaşılamadı. Bağlantını kontrol edip tekrar dene.</string>
     <string name="s_couldn_t_restore_purchases_please_try_again">Satın alımlar geri yüklenemedi. Lütfen tekrar dene.</string>
     <string name="s_create">Oluştur</string>
-    <string name="s_create_something_today_to_keep_your_lld_day_stre">%d günlük serini sürdürmek için bugün bir şey oluştur.</string>
-    <string name="s_create_something_today_to_keep_your_streak">Serini sürdürmek için bugün bir şey oluştur.</string>
     <string name="s_crescent">Hilal</string>
     <string name="s_crop">Kırp</string>
     <string name="s_curated_looks_made_for_faces">Yüzler için seçilmiş görünümler</string>
@@ -230,6 +223,7 @@
     <string name="s_gallery">Galeri</string>
     <string name="s_gallery_frame">Galeri Çerçevesi</string>
     <string name="s_gilded">Yaldızlı</string>
+    <string name="s_give_us_a_photo_we_ll_put_it_on_film">Bir fotoğrafını ver,\nfilme basalım.</string>
     <string name="s_glitter">Simli</string>
     <string name="s_glow">Parıltı</string>
     <string name="s_golden">Altın</string>
@@ -273,9 +267,9 @@
     <string name="s_light_leak_3ba663">Işık sızıntısı</string>
     <string name="s_lips">Dudaklar</string>
     <string name="s_look">Görünüm</string>
+    <string name="s_look_around_first">Önce gezineyim</string>
     <string name="s_looking_at_your_photo">Fotoğrafına bakılıyor…</string>
     <string name="s_looks">Görünümler</string>
-    <string name="s_make_every_photo_look_considered">Her fotoğraf\nözenle hazırlanmış görünsün.</string>
     <string name="s_manage_membership">Üyeliği yönet</string>
     <string name="s_marquee">Afiş</string>
     <string name="s_matte_film">Mat Film</string>
@@ -342,7 +336,6 @@
     <string name="s_outline">Çerçeve</string>
     <string name="s_outro">Kapanış</string>
     <string name="s_oval_frame">Oval Çerçeve</string>
-    <string name="s_page_lld_of_3">Sayfa %d / 3</string>
     <string name="s_paint">Boya</string>
     <string name="s_panel_lld_of_lld">Pano %1$d / %2$d</string>
     <string name="s_panels">Panolar</string>
@@ -360,9 +353,7 @@
     <string name="s_photos_composed">Fotoğraflar, bir arada</string>
     <string name="s_pick_a_photo_to_edit">Düzenlemek için bir fotoğraf seç</string>
     <string name="s_pick_a_photo_to_edit_with_this_look">Bu görünümle düzenlemek için bir fotoğraf seç</string>
-    <string name="s_pick_a_photo_choose_a_look_export_most_edits_tak">Bir fotoğraf seç, bir görünüm belirle, dışa aktar. Çoğu düzenleme on saniyeden kısa sürer.</string>
     <string name="s_pick_at_least_one_photo_or_clip">En az bir fotoğraf veya klip seç.</string>
-    <string name="s_pick_up_to_three_we_ll_start_your_edits_from_the">En fazla üç tane seç. Düzenlemelerine bunlarla başlayacağız.</string>
     <string name="s_plain">Düz</string>
     <string name="s_play">Oynat</string>
     <string name="s_play_the_reel">Makarayı oynat</string>
@@ -457,7 +448,6 @@
     <string name="s_six_more">6 kare daha</string>
     <string name="s_skin">Cilt</string>
     <string name="s_skin_retouch">Cilt Rötuşu</string>
-    <string name="s_skip_for_now">Şimdilik geç</string>
     <string name="s_slide">Kaydırma</string>
     <string name="s_slower_clips_last_longer_on_the_timeline">Yavaşlatılan klipler zaman çizelgesinde daha uzun sürer.</string>
     <string name="s_smooth_skin">Pürüzsüz cilt</string>
@@ -578,13 +568,14 @@
     <string name="s_working_13b7bf">Çalışıyor…</string>
     <string name="s_works_best_on_small_things_against_plain_or_repe">En iyi sonucu gökyüzü, kum, duvar ya da çimen gibi düz veya tekrar eden arka planların önündeki küçük nesnelerde verir.</string>
     <string name="s_yearly">Yıllık</string>
+    <string name="s_you_ll_see_six_frames_pick_one_and_you_re_done">Altı kare göreceksin. Birini seç, bitti.</string>
     <string name="s_your_print_is_ready">%s baskın hazır</string>
     <string name="s_your_free_trial_ends_on">Ücretsiz denemen %s tarihinde bitiyor</string>
     <string name="s_your_latest_print">Son baskın</string>
     <string name="s_your_photo">Fotoğrafın</string>
+    <string name="s_your_photo_never_leaves_your_phone">Fotoğrafın telefonundan çıkmaz.</string>
     <string name="s_your_photo_with_the_look">Fotoğrafın, %s görünümüyle</string>
     <string name="s_your_photo_drag_to_brush_over_what_should_be_rem">Fotoğrafın. Kaldırılacak şeyin üzerini fırçalamak için sürükle.</string>
-    <string name="s_your_photos_stay_yours">Fotoğrafların sana ait kalır</string>
     <string name="s_your_purchase_is_waiting_for_approval_we_ll_unlo">Satın alımın onay bekliyor. Onaylanır onaylanmaz üyeliğini açacağız.</string>
     <string name="s_your_words">Sözlerin</string>
     <string name="s_zoom">Yakınlaştırma</string>

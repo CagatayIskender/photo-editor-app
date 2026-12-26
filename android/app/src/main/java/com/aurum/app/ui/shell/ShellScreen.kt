@@ -59,7 +59,7 @@ import com.aurum.app.ui.theme.LocalPalette
 import com.aurum.app.ui.theme.Spacing
 import kotlinx.coroutines.delay
 
-/** Salon and Vault around the button that starts a new photo, with a quiet notice line for links and errors. */
+/** Salon and Vault around the button that starts a new photo. */
 @Composable
 fun ShellScreen(model: AppViewModel) {
     val p = LocalPalette.current
@@ -72,30 +72,7 @@ fun ShellScreen(model: AppViewModel) {
                     Tab.vault -> VaultScreen(model)
                 }
             }
-            val notice = model.notice
-            // Keeps the last text on screen while the notice animates out.
-            var shown by remember { mutableStateOf("") }
-            if (notice != null) {
-                shown = notice
-                LaunchedEffect(notice) {
-                    delay(4000)
-                    model.notice = null
-                }
-            }
-            androidx.compose.animation.AnimatedVisibility(notice != null, Modifier.align(Alignment.BottomCenter), enter = aurumRiseIn(), exit = aurumRiseOut()) {
-                Text(
-                    shown,
-                    style = AurumType.body,
-                    color = p.textPrimary,
-                    modifier = Modifier
-                        .padding(Spacing.m)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(p.surfaceRaised)
-                        .clickable { model.notice = null }
-                        .padding(Spacing.m)
-                        .semantics { liveRegion = LiveRegionMode.Polite },
-                )
-            }
+            NoticeLine(model, Modifier.align(Alignment.BottomCenter))
         }
         HorizontalDivider(color = p.hairline, thickness = 0.5.dp)
         Row(
@@ -115,6 +92,36 @@ fun ShellScreen(model: AppViewModel) {
         val prints by model.container.prints.prints.collectAsState()
         val sheet = remember(prints, month) { MonthlySheet.of(prints.map { it.record }, month, ZoneId.systemDefault()) }
         if (sheet != null) MonthlySheetScreen(sheet, prints, onClose = model::closeMonth)
+    }
+}
+
+/** A quiet line for links and errors. It leaves by itself or with a tap. */
+@Composable
+fun NoticeLine(model: AppViewModel, modifier: Modifier = Modifier) {
+    val p = LocalPalette.current
+    val notice = model.notice
+    // Keeps the last text on screen while the notice animates out.
+    var shown by remember { mutableStateOf("") }
+    if (notice != null) {
+        shown = notice
+        LaunchedEffect(notice) {
+            delay(4000)
+            model.notice = null
+        }
+    }
+    AnimatedVisibility(notice != null, modifier, enter = aurumRiseIn(), exit = aurumRiseOut()) {
+        Text(
+            shown,
+            style = AurumType.body,
+            color = p.textPrimary,
+            modifier = Modifier
+                .padding(Spacing.m)
+                .clip(RoundedCornerShape(12.dp))
+                .background(p.surfaceRaised)
+                .clickable { model.notice = null }
+                .padding(Spacing.m)
+                .semantics { liveRegion = LiveRegionMode.Polite },
+        )
     }
 }
 

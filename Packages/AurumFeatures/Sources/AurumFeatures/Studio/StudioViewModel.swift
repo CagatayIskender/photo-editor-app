@@ -160,6 +160,7 @@ public final class StudioViewModel: ObservableObject, Identifiable {
     public func keepLook(_ look: LookRecipe) {
         edit { $0.applyLook(look.id, intensity: LookPicks.startingIntensity(of: look)) }
         selectedCollectionID = look.collection
+        deps.preferences.learnTaste(look.collection)
         deps.analytics.track(.lookApplied(lookID: look.id, premium: look.tier == .member))
         closeLookSheet()
     }

@@ -96,8 +96,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun completeOnboarding(vibes: List<String>) {
-        container.prefs.vibes = vibes
+    /** Leaves the first screen for the Salon. Opening a first photo also counts, see [openStudio]. */
+    fun completeOnboarding() {
         container.prefs.hasCompletedOnboarding = true
         screen = Screen.Shell
     }
@@ -228,6 +228,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     private fun openStudio(doc: EditDocument, uri: Uri, chooseLook: Boolean, queuedLook: String?) {
         val session = StudioSession(getApplication(), container, uri, doc, viewModelScope)
         session.load(chooseLook = chooseLook, queuedLookID = queuedLook)
+        container.prefs.hasCompletedOnboarding = true
         screen = Screen.Studio(session)
     }
 
@@ -252,7 +253,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             return
         }
         viewModelScope.launch { container.presets.add(preset) }
-        if (screen == Screen.Onboarding) completeOnboarding(emptyList())
+        if (screen == Screen.Onboarding) completeOnboarding()
         if (screen !is Screen.Studio) {
             showVault(VaultSection.presets)
             notice = app.tr("“%@” is ready. Pick a photo to use it.", preset.name)

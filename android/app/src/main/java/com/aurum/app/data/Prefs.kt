@@ -15,10 +15,15 @@ class Prefs(context: Context) {
         get() = sp.getBoolean(KEY_ONBOARDED, false)
         set(value) = sp.edit().putBoolean(KEY_ONBOARDED, value).apply()
 
-    /** Collection ids picked in onboarding, in order. */
+    /** The collections of the looks kept on the six frames, the latest first. */
     var vibes: List<String>
         get() = sp.getString(KEY_VIBES, "")!!.split(',').filter { it.isNotEmpty() }
         set(value) = sp.edit().putString(KEY_VIBES, value.joinToString(",")).apply()
+
+    /** Remembers the collection of a look the person kept, so the next photo's frames start from it. */
+    fun learnTaste(collectionID: String) {
+        vibes = (listOf(collectionID) + (vibes - collectionID)).take(MAX_VIBES)
+    }
 
     var favouriteLookIDs: Set<String>
         get() = sp.getStringSet(KEY_FAVOURITES, emptySet())!!.toSet()
@@ -73,6 +78,7 @@ class Prefs(context: Context) {
         const val KEY_DEBUG_TRIAL = "aurum.debug.trialEndsAt"
         const val KEY_TRIAL_DAYS = "aurum.trialDays."
         const val KEY_ASKED_NOTIFICATIONS = "aurum.askedNotifications"
+        const val MAX_VIBES = 3
         const val KEY_ONBOARDED = "aurum.onboarded"
         const val KEY_VIBES = "aurum.vibes"
         const val KEY_FAVOURITES = "aurum.favouriteLooks"
