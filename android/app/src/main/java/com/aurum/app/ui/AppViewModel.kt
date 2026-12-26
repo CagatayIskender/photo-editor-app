@@ -12,6 +12,7 @@ import com.aurum.app.container
 import com.aurum.app.data.PrintSummary
 import com.aurum.app.imaging.ImageLoader
 import com.aurum.app.l10n.tr
+import com.aurum.app.video.MediaKeeper
 import com.aurum.app.ui.shell.UnfinishedWork
 import com.aurum.app.ui.shell.unfinishedWork
 import com.aurum.app.ui.studio.StudioSession
@@ -21,6 +22,7 @@ import com.aurum.core.Preset
 import com.aurum.core.PresetLinkCodec
 import com.aurum.core.PrintRecord
 import com.aurum.core.SourceAsset
+import com.aurum.core.VideoDraft
 import com.aurum.core.VideoProject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -39,7 +41,7 @@ sealed interface Screen {
     data object Shell : Screen
     data class Studio(val session: StudioSession) : Screen
     /** The video editor. [project] is null for a new, empty project (the editor asks for media). */
-    data class Video(val project: VideoProject?, val source: String) : Screen
+    data class Video(val draft: VideoDraft?) : Screen
     data object Templates : Screen
     data object Camera : Screen
     data object DepthMotion : Screen
@@ -92,6 +94,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     init {
         viewModelScope.launch {
             container.drafts.refresh()
+            container.videoDrafts.refresh()
             container.prints.refresh()
             container.presets.refresh()
             container.membership.refresh()
@@ -118,8 +121,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         openPicker?.invoke()
     }
 
-    fun startVideo() { screen = Screen.Video(project = null, source = "create") }
-    fun openVideo(project: VideoProject, source: String) { screen = Screen.Video(project, source) }
+    fun startVideo() { screen = Screen.Video(draft = null) }
+    fun openVideo(project: VideoProject) { screen = Screen.Video(VideoDraft(project)) }
     fun openTemplates() { screen = Screen.Templates }
     fun openCamera() { screen = Screen.Camera }
     /** Picks a photo and opens it on its suggestions. */
@@ -196,7 +199,24 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /** Takes up something unfinished exactly where it was left. */
-    fun open(work: UnfinishedWork) = openDraft(work.id)
+    fun open(work: UnfinishedWork) = if (work.isVideo) openVideoDraft(work.id) else openDraft(work.id)
+
+    /** Reopens a video as it was left. Clips whose file is gone from the phone are left out, and the user is told. */
+    private fun openVideoDraft(id: UUID) {
+        val app = getApplication<Application>()
+        viewModelScope.launch {
+            val draft = container.videoDrafts.load(id)
+            val missing = withContext(Dispatchers.IO) { draft?.mediaIdentifiers.orEmpty().filterNotTo(mutableSetOf()) { MediaKeeper.isReadable(app, it) } }
+            val readable = draft?.without(missing)
+            if (readable == null || readable.project.clips.isEmpty()) {
+                notice = app.tr("This draft could not be opened.")
+                return@launch
+            }
+            if (missing.isNotEmpty()) notice = app.tr("Some photos or clips are no longer on this phone. The rest of the video is here.")
+            container.videoDrafts.note(readable)
+            screen = Screen.Video(readable)
+        }
+    }
 
     /** Opens the Vault on one of its sections. */
     fun showVault(section: VaultSection) {
@@ -207,7 +227,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     /** Goes back to the edit a print was made from. */
     fun editPrint(record: PrintRecord) {
         openPrint = null
-        record.documentID?.let(::openDraft)
+        record.documentID?.let { if (record.kind == PrintRecord.VIDEO) openVideoDraft(it) else openDraft(it) }
     }
 
     /**
@@ -219,12 +239,14 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         openPrint = null
         viewModelScope.launch {
             val prints = container.prints.prints.value
-            val edit = prints.firstOrNull { it.record.id == id }?.record?.documentID
+            val record = prints.firstOrNull { it.record.id == id }?.record
+            val edit = record?.documentID
             val otherPrint = prints.any { it.record.id != id && it.record.documentID == edit }
-            val isUnfinished = unfinishedWork(container.drafts.drafts.value, prints).any { it.id == edit }
-            if (edit != null && !otherPrint && !isUnfinished) container.drafts.delete(edit)
+            val isUnfinished = unfinishedWork(container.drafts.drafts.value, container.videoDrafts.drafts.value, prints).any { it.id == edit }
+            if (edit != null && !otherPrint && !isUnfinished) deleteDraft(edit)
             container.prints.delete(id)
-            notice = getApplication<Application>().tr("Removed from the Vault. The photo stays in your library.")
+            val app = getApplication<Application>()
+            notice = if (record?.kind == PrintRecord.VIDEO) app.tr("Removed from the Vault. The video stays in your library.") else app.tr("Removed from the Vault. The photo stays in your library.")
         }
     }
 
@@ -250,7 +272,10 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch { session.close() }
     }
 
-    fun deleteDraft(id: UUID) = viewModelScope.launch { container.drafts.delete(id) }
+    /** Deletes a photo or video draft; ids never repeat between the two. */
+    fun deleteDraft(id: UUID) = viewModelScope.launch {
+        if (container.videoDrafts.contains(id)) container.videoDrafts.delete(id) else container.drafts.delete(id)
+    }
 
     fun deletePreset(id: UUID) = viewModelScope.launch { container.presets.delete(id) }
 

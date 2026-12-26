@@ -143,7 +143,7 @@ fun SavedScreen(export: ExportSession, saved: ExportSession.State.Saved, onDismi
                     if (limited && !roll.isPrinting) {
                         TextAction(
                             tr("%lld frames free, no limit with membership", Roll.FREE_FRAMES),
-                            { export.paywall = ExportSession.Paywall.roll }, Modifier.padding(horizontal = Spacing.l - 10.dp).padding(top = 4.dp),
+                            { export.paywall = ExportSession.Paywall.roll }, Modifier.padding(horizontal = Spacing.l - 10.dp).padding(top = 4.dp), maxLines = 2,
                         )
                     }
                 }

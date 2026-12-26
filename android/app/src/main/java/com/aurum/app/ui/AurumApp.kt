@@ -63,14 +63,14 @@ fun AurumApp(model: AppViewModel) {
                         (fadeOut(tween(260)) + slideOutVertically(tween(600, easing = Curves.glide)) { it / 8 })
                 }
             },
-            contentKey = { if (it is Screen.Video) "video-${it.project?.id}" else it::class },
+            contentKey = { if (it is Screen.Video) "video-${it.draft?.id}" else it::class },
             label = "screen",
         ) { screen ->
             when (screen) {
                 Screen.Onboarding -> OnboardingScreen(model)
                 Screen.Shell -> ShellScreen(model)
                 is Screen.Studio -> StudioScreen(model, screen.session)
-                is Screen.Video -> VideoEditorScreen(model, screen.project, screen.source)
+                is Screen.Video -> VideoEditorScreen(model, screen.draft)
                 Screen.Templates -> TemplatesScreen(model)
                 Screen.Camera -> CameraScreen(model)
                 Screen.DepthMotion -> DepthMotionScreen(model)

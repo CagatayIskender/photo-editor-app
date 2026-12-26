@@ -115,13 +115,34 @@ public final class VideoEditorViewModel: ObservableObject, Identifiable {
     private var endObserver: NSObjectProtocol?
     private var isClosed = false
 
+    /// When the edit last changed. Undo brings back an older project, but is itself a change.
+    private var changedAt: Date
+    /// The edit as last written, and as last pictured.
+    private var kept: VideoProject?
+    private var pictured: VideoProject?
+    private var pendingSave: Task<Void, Never>?
+    private var writing: Task<Void, Never>?
+    private var picturing: Task<Void, Never>?
+    /// Wait after the last edit before writing the draft.
+    static let saveDelay: UInt64 = 600_000_000
+
     /// Longest side of the preview render, in pixels.
     static let previewPixelSize = 1280
     /// Wait after the last edit before rebuilding the preview.
     static let rebuildDelay: UInt64 = 350_000_000
 
+    /// Reopens a draft where the user stood in it.
+    public convenience init(draft: VideoDraft, deps: AppDependencies, media: VideoMediaSource? = nil, entitlement: @escaping () -> Entitlement, buildsPreview: Bool = true) {
+        self.init(project: draft.project, deps: deps, media: media, entitlement: entitlement, buildsPreview: buildsPreview)
+        playhead = min(max(0, draft.playhead), max(0, duration - 0.01))
+        if let id = draft.selectedClipID { selectedClipID = id }
+        kept = draft.project
+        pictured = draft.project
+    }
+
     public init(project: VideoProject, deps: AppDependencies, media: VideoMediaSource? = nil, entitlement: @escaping () -> Entitlement, buildsPreview: Bool = true) {
         self.history = Undoable(project)
+        self.changedAt = project.modifiedAt
         self.deps = deps
         self.media = media ?? LibraryMediaSource(photos: deps.photos, content: deps.content)
         self.currentEntitlement = entitlement
@@ -200,8 +221,52 @@ public final class VideoEditorViewModel: ObservableObject, Identifiable {
             selectedEffectID = nil
         }
         playhead = min(playhead, max(0, project.duration - 0.01))
+        changedAt = Date(timeIntervalSince1970: Date().timeIntervalSince1970.rounded(.down))
+        keepSoon()
         scheduleRebuild()
     }
+
+    // MARK: Draft
+
+    /// Writes the draft now, and pictures it again when asked and needed.
+    /// Goes on after the editor has closed.
+    public func keep(withPoster: Bool) {
+        pendingSave?.cancel()
+        // Only looked at: what is stored stays as it is.
+        guard kept != project || (withPoster && pictured != project) else { return }
+        let project = self.project
+        kept = project
+        var draft = VideoDraft(project: project, playhead: playhead, selectedClipID: selectedClipID)
+        draft.project.modifiedAt = changedAt
+        let store = deps.videoDrafts
+        let earlier = writing
+        writing = Task {
+            // One after the other, so an older state never lands last.
+            await earlier?.value
+            try? await store.save(draft)
+        }
+        guard withPoster, buildsPreview, pictured != project else { return }
+        pictured = project
+        let written = writing, engine = deps.engine, media = self.media
+        picturing = Task {
+            await written?.value
+            guard let image = try? await VideoPoster.render(project, media: media, engine: engine, maxPixelSize: Int(StudioViewModel.draftPixelSize)),
+                  let jpeg = StudioViewModel.jpegThumbnail(of: image) else { return }
+            try? await store.setPoster(jpeg, for: project.id)
+        }
+    }
+
+    private func keepSoon() {
+        pendingSave?.cancel()
+        pendingSave = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: Self.saveDelay)
+            guard !Task.isCancelled else { return }
+            self?.keep(withPoster: false)
+        }
+    }
+
+    func draftIsWritten() async { await writing?.value }
+    func posterIsWritten() async { await picturing?.value }
 
     // MARK: Clips
 
@@ -563,6 +628,7 @@ public final class VideoEditorViewModel: ObservableObject, Identifiable {
     public func close() {
         guard !isClosed else { return }
         isClosed = true
+        keep(withPoster: true)
         rebuildTask?.cancel()
         player.pause()
         isPlaying = false

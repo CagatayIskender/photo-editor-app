@@ -86,7 +86,9 @@ fun ShellScreen(model: AppViewModel) {
     }
     ShellPage(model.openPrint, onBack = { model.openPrint = null }) { print ->
         val drafts by model.container.drafts.drafts.collectAsState()
-        PrintScreen(model, print, canEdit = drafts.any { it.id == print.record.documentID })
+        val videoDrafts by model.container.videoDrafts.drafts.collectAsState()
+        val edit = print.record.documentID
+        PrintScreen(model, print, canEdit = drafts.any { it.id == edit } || videoDrafts.any { it.id == edit })
     }
     ShellPage(model.openMonth, onBack = model::closeMonth) { month ->
         val prints by model.container.prints.prints.collectAsState()

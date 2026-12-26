@@ -176,7 +176,6 @@
     <string name="s_depth_for_a_still">Depth for a still</string>
     <string name="s_dip_to_black">Dip to black</string>
     <string name="s_discard">Discard</string>
-    <string name="s_discard_this_video">Discard this video?</string>
     <string name="s_dissolve">Dissolve</string>
     <string name="s_dolly">Dolly</string>
     <string name="s_done">Done</string>
@@ -299,7 +298,6 @@
     <string name="s_join">Join</string>
     <string name="s_join_09c8d1">Join %s</string>
     <string name="s_keep_on_this_photo">Keep %s on this photo.</string>
-    <string name="s_keep_editing">Keep editing</string>
     <string name="s_keep_the_subject_change_what_s_behind">Keep the subject, change what\'s behind</string>
     <string name="s_keep_this_frame">Keep this frame</string>
     <string name="s_keep_this_photo_exactly_as_you_made_it">Keep this photo exactly as you made it.</string>
@@ -460,6 +458,7 @@
     <string name="s_remove_from_the_vault">Remove from the Vault</string>
     <string name="s_remove_mark">Remove mark</string>
     <string name="s_removed_from_the_vault_the_photo_stays_in_your_l">Removed from the Vault. The photo stays in your library.</string>
+    <string name="s_removed_from_the_vault_the_video_stays_in_your_l">Removed from the Vault. The video stays in your library.</string>
     <string name="s_rendering_your_video">Rendering your video…</string>
     <string name="s_replace">Replace</string>
     <string name="s_reset">Reset</string>
@@ -531,6 +530,7 @@
     <string name="s_soft_studio">Soft Studio</string>
     <string name="s_soft_focus_d93bce">Soft focus</string>
     <string name="s_soft_warm_light_on_faces">Soft, warm light on faces</string>
+    <string name="s_some_photos_or_clips_are_no_longer_on_this_phone">Some photos or clips are no longer on this phone. The rest of the video is here.</string>
     <string name="s_spacing">Spacing</string>
     <string name="s_sparkle">Sparkle</string>
     <string name="s_speed">Speed</string>
@@ -590,6 +590,7 @@
     <string name="s_the_photo_couldn_t_be_taken_please_try_again">The photo couldn\'t be taken. Please try again.</string>
     <string name="s_the_purchase_didn_t_go_through_you_haven_t_been">The purchase didn\'t go through. You haven\'t been charged.</string>
     <string name="s_the_video_couldn_t_be_saved_please_try_again">The video couldn\'t be saved. Please try again.</string>
+    <string name="s_the_video_you_left">The video you left</string>
     <string name="s_the_whole_atelier_unlocked">The whole atelier, unlocked.</string>
     <string name="s_the_whole_roll_at_once">The whole roll at once.</string>
     <string name="s_the_whole_roll_in">The whole roll in %s.</string>
@@ -601,6 +602,7 @@
     <string name="s_this_photo_couldn_t_be_opened">This photo couldn\'t be opened.</string>
     <string name="s_this_photo_needs_little_tap_to_make_a_fix_tap_ag">This photo needs little. Tap to make a fix, tap again to undo it.</string>
     <string name="s_this_template_is_for_members_so_it_can_t_be_expo">This template is for members, so it can\'t be exported without membership.</string>
+    <string name="s_this_video_couldn_t_be_played">This video couldn\'t be played.</string>
     <string name="s_this_video_couldn_t_be_previewed">This video couldn\'t be previewed.</string>
     <string name="s_this_video_uses_member_items">This video uses member items</string>
     <string name="s_those_photos_couldn_t_be_printed">Those photos couldn\'t be printed</string>
@@ -640,7 +642,6 @@
     <string name="s_video_preview">Video preview</string>
     <string name="s_video_675f75">Video, %s</string>
     <string name="s_videos">Videos</string>
-    <string name="s_videos_aren_t_kept_as_drafts_yet_export_it_first">Videos aren\'t kept as drafts yet. Export it first to keep it.</string>
     <string name="s_vignette">Vignette</string>
     <string name="s_vitrine">Vitrine</string>
     <string name="s_volume">Volume</string>

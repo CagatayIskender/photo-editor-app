@@ -62,11 +62,23 @@ public struct LibraryMediaSource: VideoMediaSource {
         }
     }
 
+    /// False when a clip's photo, video or file is gone.
+    func contains(_ identifier: String) async -> Bool {
+        if let url = Self.fileURL(from: identifier) { return FileManager.default.fileExists(atPath: url.path) }
+        return await photos.contains(identifier)
+    }
+
     // MARK: Files
 
     /// The file a `file://` identifier points to, or nil for a Photos identifier.
     public static func fileURL(from identifier: String) -> URL? {
         guard identifier.hasPrefix("file://"), let url = URL(string: identifier), url.isFileURL else { return nil }
+        // The app's folder moves when the app is updated; the file inside Documents stays the same.
+        if !FileManager.default.fileExists(atPath: url.path),
+           let inside = url.path.range(of: "/Documents/"),
+           let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first {
+            return documents.appendingPathComponent(String(url.path[inside.upperBound...]))
+        }
         return url
     }
 

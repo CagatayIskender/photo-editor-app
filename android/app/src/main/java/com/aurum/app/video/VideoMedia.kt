@@ -1,12 +1,15 @@
 package com.aurum.app.video
 
+import android.content.ContentResolver
 import android.content.Context
+import android.content.Intent
 import android.graphics.Bitmap
 import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.provider.OpenableColumns
+import android.webkit.MimeTypeMap
 import com.aurum.app.imaging.ImageLoader
 import com.aurum.core.AspectPreset
 import com.aurum.core.BookendPreset
@@ -63,6 +66,9 @@ data class PickedMedia(
 
 /** Reads what the renderer needs to know about picked media, without decoding it. */
 object MediaProbe {
+    /** Reads what was picked, in order, and keeps it readable for the draft. */
+    fun probeAll(context: Context, uris: List<Uri>): List<PickedMedia> = uris.mapNotNull { probe(context, MediaKeeper.keep(context, it)) }
+
     fun probe(context: Context, uri: Uri): PickedMedia? {
         val type = context.contentResolver.getType(uri).orEmpty()
         return if (type.startsWith("video/")) probeVideo(context, uri) else {
@@ -134,6 +140,44 @@ object MediaProbe {
             r.release()
         }
     }.getOrNull()
+}
+
+/**
+ * Makes sure a video draft can read its photos and clips again later. The
+ * picker's permission is kept where the system allows it; otherwise the file
+ * is copied into the app's storage.
+ */
+object MediaKeeper {
+    private const val DIRECTORY = "VideoMedia"
+
+    /** The address to remember for [uri]. Call off the main thread. */
+    fun keep(context: Context, uri: Uri): Uri {
+        if (uri.scheme != ContentResolver.SCHEME_CONTENT) return uri
+        val kept = runCatching { context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }.isSuccess
+        if (kept) return uri
+        val type = context.contentResolver.getType(uri)
+        val extension = MimeTypeMap.getSingleton().getExtensionFromMimeType(type) ?: "bin"
+        val file = File(File(context.filesDir, DIRECTORY).apply { mkdirs() }, "${UUID.randomUUID()}.$extension")
+        return try {
+            context.contentResolver.openInputStream(uri)?.use { input -> file.outputStream().use { input.copyTo(it) } } ?: return uri
+            Uri.fromFile(file)
+        } catch (e: Exception) {
+            // Still editable now; the draft will say so if the file can't be read later.
+            file.delete()
+            uri
+        }
+    }
+
+    fun isReadable(context: Context, identifier: String): Boolean = runCatching {
+        context.contentResolver.openAssetFileDescriptor(Uri.parse(identifier), "r")?.use { true } ?: false
+    }.getOrDefault(false)
+
+    /** Deletes copies no draft needs. Fresh ones are left alone: their edit may not be written yet. */
+    fun removeUnused(context: Context, inUse: Set<String>, now: Long = System.currentTimeMillis()) {
+        File(context.filesDir, DIRECTORY).listFiles().orEmpty()
+            .filter { Uri.fromFile(it).toString() !in inUse && now - it.lastModified() > 24 * 60 * 60 * 1000L }
+            .forEach { it.delete() }
+    }
 }
 
 /**

@@ -108,10 +108,10 @@ fun TemplatesScreen(model: AppViewModel) {
         if (uris.isEmpty()) return
         building = true
         scope.launch {
-            val picked = withContext(Dispatchers.IO) { uris.mapNotNull { MediaProbe.probe(context, it) } }
+            val picked = withContext(Dispatchers.IO) { MediaProbe.probeAll(context, uris) }
             val project = runCatching { TemplateBuilder.build(template, picked.map { it.templateMedia }, music(template)) }.getOrNull()
             building = false
-            if (project == null) failure = pickAtLeastOne else model.openVideo(project, "template")
+            if (project == null) failure = pickAtLeastOne else model.openVideo(project)
         }
     }
 

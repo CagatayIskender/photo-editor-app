@@ -176,7 +176,6 @@
     <string name="s_depth_for_a_still">Durağan kareye derinlik</string>
     <string name="s_dip_to_black">Siyaha geçiş</string>
     <string name="s_discard">Vazgeç</string>
-    <string name="s_discard_this_video">Bu videodan vazgeçilsin mi?</string>
     <string name="s_dissolve">Çözülme</string>
     <string name="s_dolly">Yaklaşma</string>
     <string name="s_done">Bitti</string>
@@ -299,7 +298,6 @@
     <string name="s_join">Katıl</string>
     <string name="s_join_09c8d1">Üyeliğe katıl</string>
     <string name="s_keep_on_this_photo">%s bu fotoğrafta kalsın.</string>
-    <string name="s_keep_editing">Düzenlemeye devam et</string>
     <string name="s_keep_the_subject_change_what_s_behind">Konuyu koru, arkasını değiştir</string>
     <string name="s_keep_this_frame">Bu kareyi tut</string>
     <string name="s_keep_this_photo_exactly_as_you_made_it">Bu fotoğraf tam yaptığın gibi kalsın.</string>
@@ -460,6 +458,7 @@
     <string name="s_remove_from_the_vault">Kasadan kaldır</string>
     <string name="s_remove_mark">Filigranı kaldır</string>
     <string name="s_removed_from_the_vault_the_photo_stays_in_your_l">Kasadan kaldırıldı. Fotoğraf galerinde duruyor.</string>
+    <string name="s_removed_from_the_vault_the_video_stays_in_your_l">Kasadan kaldırıldı. Video galerinde duruyor.</string>
     <string name="s_rendering_your_video">Videon hazırlanıyor…</string>
     <string name="s_replace">Değiştir</string>
     <string name="s_reset">Sıfırla</string>
@@ -531,6 +530,7 @@
     <string name="s_soft_studio">Yumuşak Stüdyo</string>
     <string name="s_soft_focus_d93bce">Yumuşak odak</string>
     <string name="s_soft_warm_light_on_faces">Yüzlere yumuşak, sıcak bir ışık</string>
+    <string name="s_some_photos_or_clips_are_no_longer_on_this_phone">Bazı kareler artık bu telefonda yok. Videonun kalanı burada.</string>
     <string name="s_spacing">Aralık</string>
     <string name="s_sparkle">Işıltı</string>
     <string name="s_speed">Hız</string>
@@ -590,6 +590,7 @@
     <string name="s_the_photo_couldn_t_be_taken_please_try_again">Fotoğraf çekilemedi. Lütfen tekrar dene.</string>
     <string name="s_the_purchase_didn_t_go_through_you_haven_t_been">Satın alma tamamlanamadı. Hesabından ücret alınmadı.</string>
     <string name="s_the_video_couldn_t_be_saved_please_try_again">Video kaydedilemedi. Lütfen tekrar dene.</string>
+    <string name="s_the_video_you_left">Yarım bıraktığın video</string>
     <string name="s_the_whole_atelier_unlocked">Tüm atölye, artık açık.</string>
     <string name="s_the_whole_roll_at_once">Bütün rulo tek seferde.</string>
     <string name="s_the_whole_roll_in">Bütün rulo %s olsun.</string>
@@ -601,6 +602,7 @@
     <string name="s_this_photo_couldn_t_be_opened">Bu fotoğraf açılamadı.</string>
     <string name="s_this_photo_needs_little_tap_to_make_a_fix_tap_ag">Bu fotoğrafın pek bir şeye ihtiyacı yok. Dokununca uygulanır, yeniden dokununca geri alınır.</string>
     <string name="s_this_template_is_for_members_so_it_can_t_be_expo">Bu şablon üyelere özel; bu yüzden üyelik olmadan dışa aktarılamaz.</string>
+    <string name="s_this_video_couldn_t_be_played">Bu video oynatılamadı.</string>
     <string name="s_this_video_couldn_t_be_previewed">Bu videonun önizlemesi gösterilemedi.</string>
     <string name="s_this_video_uses_member_items">Bu video üye öğeleri kullanıyor</string>
     <string name="s_those_photos_couldn_t_be_printed">Bu fotoğraflar basılamadı</string>
@@ -640,7 +642,6 @@
     <string name="s_video_preview">Video önizlemesi</string>
     <string name="s_video_675f75">Video, %s</string>
     <string name="s_videos">Videolar</string>
-    <string name="s_videos_aren_t_kept_as_drafts_yet_export_it_first">Videolar henüz taslak olarak saklanmıyor. Saklamak için önce dışa aktar.</string>
     <string name="s_vignette">Vinyet</string>
     <string name="s_vitrine">Vitrin</string>
     <string name="s_volume">Ses</string>

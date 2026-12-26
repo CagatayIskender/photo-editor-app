@@ -12,14 +12,19 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -31,9 +36,12 @@ import com.aurum.app.ui.common.GoldButton
 import com.aurum.app.ui.common.IconAction
 import com.aurum.app.ui.common.OutlineButton
 import com.aurum.app.ui.common.aurumEntrance
+import com.aurum.app.ui.common.pressClickable
 import com.aurum.app.ui.theme.AurumType
 import com.aurum.app.ui.theme.LocalPalette
 import com.aurum.app.ui.theme.Spacing
+import com.aurum.app.ui.video.VideoIcons
+import com.aurum.core.PrintRecord
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -44,6 +52,7 @@ fun PrintScreen(model: AppViewModel, print: PrintSummary, canEdit: Boolean) {
     val p = LocalPalette.current
     val context = LocalContext.current
     val record = print.record
+    val isVideo = record.kind == PrintRecord.VIDEO
     val look = record.lookID?.let { model.container.catalog.look(it) }
     val locale = LocalConfiguration.current.locales[0]
     val date = remember(record, locale) {
@@ -57,7 +66,7 @@ fun PrintScreen(model: AppViewModel, print: PrintSummary, canEdit: Boolean) {
                 val title = tr("Share")
                 IconAction(AurumIcons.share, title, {
                     val send = Intent(Intent.ACTION_SEND).apply {
-                        type = "image/jpeg"
+                        type = if (isVideo) "video/mp4" else "image/jpeg"
                         putExtra(Intent.EXTRA_STREAM, Uri.parse(asset))
                         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                     }
@@ -70,6 +79,12 @@ fun PrintScreen(model: AppViewModel, print: PrintSummary, canEdit: Boolean) {
             val shape = (record.width.toFloat() / record.height.coerceAtLeast(1)).coerceIn(0.4f, 2.5f)
             Box(Modifier.aurumEntrance(0, distance = 40.dp).background(p.textPrimary, RoundedCornerShape(3.dp)).padding(9.dp)) {
                 StoredPicture(print.thumbnail, 720, null, Modifier.aspectRatio(shape))
+                if (isVideo && record.assetID != null) {
+                    PlayButton(Modifier.align(Alignment.Center)) {
+                        val view = Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse(record.assetID), "video/mp4").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        runCatching { context.startActivity(view) }.onFailure { model.notice = context.tr("This video couldn't be played.") }
+                    }
+                }
             }
         }
         Column(Modifier.padding(Spacing.l).aurumEntrance(1), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
@@ -86,4 +101,15 @@ fun PrintScreen(model: AppViewModel, print: PrintSummary, canEdit: Boolean) {
             }
         }
     }
+}
+
+/** Plays a finished video in the phone's own player. */
+@Composable
+private fun PlayButton(modifier: Modifier, onClick: () -> Unit) {
+    val p = LocalPalette.current
+    val label = tr("Play")
+    Box(
+        modifier.size(64.dp).clip(CircleShape).background(p.background.copy(alpha = 0.66f)).pressClickable(onClick = onClick).semantics { contentDescription = label },
+        contentAlignment = Alignment.Center,
+    ) { Icon(VideoIcons.play, null, tint = p.accent, modifier = Modifier.size(30.dp)) }
 }
