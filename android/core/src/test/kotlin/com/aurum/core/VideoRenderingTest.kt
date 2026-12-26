@@ -69,6 +69,24 @@ class VideoRenderingTest {
         assertTrue(LayerAnimator.overlays(p, 3.95).single().opacity < 0.5)
     }
 
+    @Test fun textWithoutWordsIsNeverDrawnOrKept() {
+        fun text(words: String) = TimedLayer.of(Overlay(content = OverlayContent.Text(TextOverlay(text = words))), 0.0, 3.0)
+        val blank = text(" ")
+        val p = project().copy(layers = listOf(blank, text("Merhaba")))
+        assertEquals(1, LayerAnimator.overlays(p, 1.5).size)
+        assertEquals(1, LayerAnimator.overlays(p, 1.5, atRest = blank.id).size)
+        assertEquals(listOf(p.layers[1]), p.withoutBlankLayers().layers)
+    }
+
+    @Test fun aTextInHandIsShownWithoutItsAnimation() {
+        val layer = TimedLayer.of(Overlay(content = OverlayContent.Text(TextOverlay(text = "Merhaba"))), 1.0, 4.0, LayerAnimation.rise, LayerAnimation.fade)
+        val p = project().copy(layers = listOf(layer))
+        // Its first moment: not yet there in the video, but there to be arranged.
+        assertEquals(0.0, LayerAnimator.overlays(p, 1.0).single().opacity, 1e-9)
+        assertEquals(layer.overlay, LayerAnimator.overlays(p, 1.0, atRest = layer.id).single())
+        assertTrue(LayerAnimator.overlays(p, 0.5, atRest = layer.id).isEmpty())
+    }
+
     @Test fun memberBookendsAreGatedAndStripped() {
         val bookends = listOf(
             BookendPreset("curtain", "Curtain", BookendPreset.Kind.intro, 1.5, Tier.free),

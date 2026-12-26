@@ -55,6 +55,7 @@
     <string name="s_actual_size">Gerçek boyut</string>
     <string name="s_add_a_photo">Bir fotoğraf ekle</string>
     <string name="s_add_photos">Fotoğraf ekle</string>
+    <string name="s_add_photos_or_clips">Fotoğraf veya klip ekle</string>
     <string name="s_add_text">Yazı ekle</string>
     <string name="s_adds_the_effect">Efekti ekler</string>
     <string name="s_adjust">Ayarla</string>
@@ -98,6 +99,8 @@
     <string name="s_camera_preview">Kamera önizlemesi</string>
     <string name="s_camera_preview_with_the_look">Kamera önizlemesi, %s görünümüyle</string>
     <string name="s_cancel">Vazgeç</string>
+    <string name="s_cancel_export">İptal</string>
+    <string name="s_cancelling">İptal ediliyor…</string>
     <string name="s_carousel">Kaydırmalı gönderi</string>
     <string name="s_carry_on_in_the_same_look">Aynı görünümle devam et</string>
     <string name="s_cascade">Çağlayan</string>
@@ -132,7 +135,8 @@
     <string name="s_collage">Kolaj</string>
     <string name="s_collections">Koleksiyonlar</string>
     <string name="s_collections_for_the_calendar_s_best_days">Takvimin en güzel günleri için.</string>
-    <string name="s_colour">Renk %s</string>
+    <string name="s_colour">Renk</string>
+    <string name="s_colour_f95138">Renk %s</string>
     <string name="s_coming_to_android">Yakında Android\'de</string>
     <string name="s_constellation">Takımyıldız</string>
     <string name="s_contact_sheet">Kontakt Baskı</string>
@@ -162,6 +166,7 @@
     <string name="s_depth">Derinlik</string>
     <string name="s_depth_for_a_still">Durağan kareye derinlik</string>
     <string name="s_dip_to_black">Siyaha geçiş</string>
+    <string name="s_dismiss_message">Mesajı kapat</string>
     <string name="s_dissolve">Çözülme</string>
     <string name="s_dolly">Yaklaşma</string>
     <string name="s_done">Bitti</string>
@@ -191,6 +196,7 @@
     <string name="s_everything_catches_the_light">Her şey ışığı yakalar.</string>
     <string name="s_everything_opens_nothing_is_charged">Her şey açılır. Ücret alınmaz.</string>
     <string name="s_export">Dışa aktar</string>
+    <string name="s_export_cancelled_nothing_was_saved">İptal edildi. Hiçbir şey kaydedilmedi.</string>
     <string name="s_export_progress">Dışa aktarma ilerlemesi</string>
     <string name="s_export_video">Videoyu dışa aktar</string>
     <string name="s_export_without_them">Onlar olmadan dışa aktar</string>
@@ -228,7 +234,8 @@
     <string name="s_flicker">Titreme</string>
     <string name="s_flip_horizontally">Yatay çevir</string>
     <string name="s_float">Süzülme</string>
-    <string name="s_font">Yazı tipi %s</string>
+    <string name="s_font">Yazı tipi</string>
+    <string name="s_font_214d5d">Yazı tipi %s</string>
     <string name="s_for_members">Üyelere özel</string>
     <string name="s_forehead">Alın</string>
     <string name="s_frame_lld">%d. kare</string>
@@ -319,7 +326,7 @@
     <string name="s_more_panels">Daha fazla panel</string>
     <string name="s_mosaic">Mozaik</string>
     <string name="s_move_earlier">Öne al</string>
-    <string name="s_move_later">Sona al</string>
+    <string name="s_move_later">Geriye al</string>
     <string name="s_move_the_frame_down">Çerçeveyi aşağı taşı</string>
     <string name="s_move_the_frame_left">Çerçeveyi sola taşı</string>
     <string name="s_move_the_frame_right">Çerçeveyi sağa taşı</string>
@@ -480,6 +487,7 @@
     <string name="s_six_frames">6 kare</string>
     <string name="s_six_frames_of_this_photo">Bu fotoğraf için 6 kare</string>
     <string name="s_six_more">6 kare daha</string>
+    <string name="s_size">Boyut</string>
     <string name="s_skin">Cilt</string>
     <string name="s_slide">Kaydırma</string>
     <string name="s_slide_the_gold_frame_to_choose_the_part_to_cut">Kesilecek bölümü seçmek için altın çerçeveyi kaydır.</string>
@@ -490,7 +498,8 @@
     <string name="s_soft_haze">Yumuşak Pus</string>
     <string name="s_soft_studio">Yumuşak Stüdyo</string>
     <string name="s_some_photos_are_no_longer_on_this_phone_the_rest">Bazı fotoğraflar artık bu telefonda yok. Kolajın kalanı burada.</string>
-    <string name="s_some_photos_or_clips_are_no_longer_on_this_phone">Bazı kareler artık bu telefonda yok. Videonun kalanı burada.</string>
+    <string name="s_some_photos_or_clips_are_no_longer_on_this_phone">Bazı fotoğraf veya klipler artık bu telefonda yok. Videonun kalanı burada.</string>
+    <string name="s_some_photos_or_clips_couldn_t_be_added">Bazı fotoğraf veya klipler eklenemedi.</string>
     <string name="s_spacing">Aralık</string>
     <string name="s_sparkle">Işıltı</string>
     <string name="s_speed">Hız</string>
@@ -508,6 +517,7 @@
     <string name="s_straighten">Düzelt</string>
     <string name="s_straighten_883786">Ufku %s° düzelt</string>
     <string name="s_structure">Yapı</string>
+    <string name="s_style">Stil</string>
     <string name="s_suggest_photos_from_the_same_day">Aynı günün fotoğraflarını öner</string>
     <string name="s_sun_on_stone_salt_in_the_air">Taşta güneş, havada tuz.</string>
     <string name="s_sunburst">Güneş Işınları</string>
@@ -534,6 +544,7 @@
     <string name="s_terms">Koşullar</string>
     <string name="s_text">Yazı</string>
     <string name="s_text_appears_at_the_playhead_for_three_seconds_t">Yazı, oynatma imlecinin olduğu yerde üç saniye görünür. Düzenlemek için zaman çizelgesinin altındaki çubuğuna dokun.</string>
+    <string name="s_text_shows_for_three_seconds_from_the_playhead_t">Yazı, oynatma imlecinden başlayarak üç saniye görünür. Değiştirmek için videoda üstüne dokun, taşımak için sürükle, boyutu için iki parmağını kullan.</string>
     <string name="s_text_44216e">Yazı: %s</string>
     <string name="s_that_didn_t_work_on_this_photo_please_try_anothe">Bu fotoğrafta işe yaramadı. Lütfen başka birini dene.</string>
     <string name="s_that_link_isn_t_a_preset_aurum_can_open">Bu bağlantı, AURUM\'un açabileceği bir ön ayar değil.</string>
@@ -568,6 +579,7 @@
     <string name="s_this_video_uses_member_items">Bu video üye öğeleri kullanıyor</string>
     <string name="s_those_photos_couldn_t_be_printed">Bu fotoğraflar basılamadı</string>
     <string name="s_timer_off">Zamanlayıcı kapalı</string>
+    <string name="s_timing">Zaman</string>
     <string name="s_tint">Ton</string>
     <string name="s_title_card">Başlık Kartı</string>
     <string name="s_to_shoot_with_a_look_applied_allow_aurum_to_use">Görünüm uygulanmış halde çekim yapmak için Ayarlar\'dan AURUM\'un kamerayı kullanmasına izin ver. Fotoğrafların iPhone\'unda kalır.</string>
