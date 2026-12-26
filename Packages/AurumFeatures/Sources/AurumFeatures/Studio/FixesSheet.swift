@@ -45,7 +45,7 @@ struct FixesSheet: View {
             if model.analysis == nil { await model.analyse() } else { await model.drawFixPictures() }
         }
         .sheet(isPresented: $isPickingBackground) {
-            MediaPickerView(app: app, required: 1, title: String(localized: "Choose a background")) { picked in
+            MediaPickerView(app: app, required: 1, accepts: .photos, title: String(localized: "Choose a background")) { picked in
                 isPickingBackground = false
                 guard let photo = AtelierSupport.photosOnly(picked).first else { return }
                 model.setTouch(PhotoTouch(.background, background: PhotoTouch.photoBackground, photo: photo.id))

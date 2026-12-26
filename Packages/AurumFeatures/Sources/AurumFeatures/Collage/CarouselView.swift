@@ -47,7 +47,7 @@ struct CarouselView: View {
         )
         .preferredColorScheme(.dark)
         .sheet(isPresented: $isPicking) {
-            MediaPickerView(app: app, required: 1, title: String(localized: "Choose a wide photo")) { picked in
+            MediaPickerView(app: app, required: 1, accepts: .photos, title: String(localized: "Choose a wide photo")) { picked in
                 isPicking = false
                 Task { await model.setPhoto(picked) }
             } onCancel: {

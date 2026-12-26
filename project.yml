@@ -59,8 +59,8 @@ targets:
           - UIInterfaceOrientationLandscapeRight
         UIRequiresFullScreen: false
         UIUserInterfaceStyle: Dark
-        NSPhotoLibraryUsageDescription: "AURUM opens your photos so you can edit them. Edits stay on your device."
-        NSPhotoLibraryAddUsageDescription: "AURUM saves your finished photos to your library."
+        NSPhotoLibraryUsageDescription: "AURUM looks in your library to suggest photos from the same day and to open your saved pictures. Nothing leaves your device."
+        NSPhotoLibraryAddUsageDescription: "AURUM adds your finished pictures, and what you shoot with its camera, to your library."
         NSCameraUsageDescription: "AURUM uses the camera so you can shoot photos and videos with a look applied live."
         NSMicrophoneUsageDescription: "AURUM records sound with your videos."
         UIAppFonts:

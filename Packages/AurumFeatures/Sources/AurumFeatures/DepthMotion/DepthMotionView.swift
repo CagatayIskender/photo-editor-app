@@ -35,7 +35,7 @@ struct DepthMotionView: View {
         .preferredColorScheme(.dark)
         .task(id: previewKey) { await model.runPreview(reduceMotion: reduceMotion) }
         .sheet(isPresented: $isPicking) {
-            MediaPickerView(app: app, required: 1, title: String(localized: "Choose a photo")) { picked in
+            MediaPickerView(app: app, required: 1, accepts: .photos, title: String(localized: "Choose a photo")) { picked in
                 isPicking = false
                 Task { await model.setPhoto(picked) }
             } onCancel: {

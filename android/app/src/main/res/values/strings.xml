@@ -17,16 +17,15 @@
     <string name="s_lld_couldn_t_be_opened_or_saved_the_others_are_s">%d couldn\'t be opened or saved. The others are safe.</string>
     <string name="s_lld_days_in_a_row">%d days in a row</string>
     <string name="s_lld_frames_free_no_limit_with_membership">%d frames free, no limit with membership</string>
+    <string name="s_lld_items_couldn_t_be_opened">%d items couldn\'t be opened</string>
     <string name="s_lld_items_deleted">%d items deleted</string>
     <string name="s_lld_looks">%d looks</string>
     <string name="s_lld_member_items_in_this_edit">%d member items in this edit</string>
     <string name="s_lld_member_items_in_this_video">%d member items in this video</string>
     <string name="s_lld_more_in_the_same_look">%d more in the same look</string>
     <string name="s_lld_more_saved_to_photos">%d more saved to Photos</string>
-    <string name="s_lld_of_lld_picked">%1$d of %2$d picked</string>
     <string name="s_lld_panels_saved_to_photos_in_order">%d panels saved to Photos, in order.</string>
     <string name="s_lld_photos_or_clips">%d photos or clips</string>
-    <string name="s_lld_picked">%d picked</string>
     <string name="s_lld_prints">%d prints</string>
     <string name="s_lld_prints_mostly">%1$d prints, mostly %2$s.</string>
     <string name="s_lld_s">%d s</string>
@@ -39,7 +38,6 @@
     <string name="s_1_member_item_in_this_edit">1 member item in this edit</string>
     <string name="s_1_member_item_in_this_video">1 member item in this video</string>
     <string name="s_1_photo_or_clip">1 photo or clip</string>
-    <string name="s_1_picked">1 picked</string>
     <string name="s_1_print">1 print</string>
     <string name="s_1_sticker">1 sticker</string>
     <string name="s_1_template">1 template</string>
@@ -51,7 +49,6 @@
     <string name="s_a_roll_of_film_frame_by_frame">A roll of film, frame by frame.</string>
     <string name="s_a_slow_day_in_good_light">A slow day in good light.</string>
     <string name="s_aurum_can_see_only_the_photos_you_pick_nothing_i">AURUM can see only the photos you pick. Nothing is uploaded.</string>
-    <string name="s_aurum_can_see_only_the_photos_you_selected_you_c">AURUM can see only the photos you selected. You can change this in Settings.</string>
     <string name="s_aurum_needs_permission_to_add_photos_you_can_all">AURUM needs permission to add photos. You can allow it in Settings.</string>
     <string name="s_aurum_needs_permission_to_add_videos_you_can_all">AURUM needs permission to add videos. You can allow it in Settings.</string>
     <string name="s_above">Above</string>
@@ -63,7 +60,6 @@
     <string name="s_adjust">Adjust</string>
     <string name="s_adjustments_only">Adjustments only</string>
     <string name="s_after_hours">After Hours</string>
-    <string name="s_all">All</string>
     <string name="s_all_lld">All %d</string>
     <string name="s_all_lld_looks_without_the_2048_px_limit_or_the_m">All %d looks, without the 2048 px limit or the mark.</string>
     <string name="s_all_faces">All faces</string>
@@ -73,6 +69,7 @@
     <string name="s_aspect">Aspect</string>
     <string name="s_atelier">Atelier</string>
     <string name="s_atelier_diary">Atelier Diary</string>
+    <string name="s_automatic">Automatic</string>
     <string name="s_back">Back</string>
     <string name="s_back_to_the_six_frames">Back to the six frames</string>
     <string name="s_background">Background</string>
@@ -115,6 +112,8 @@
     <string name="s_choose_a_template_add_your_photos_and_clips_and">Choose a template, add your photos and clips, and AURUM cuts them to the beat.</string>
     <string name="s_choose_a_wide_photo">Choose a wide photo</string>
     <string name="s_choose_a_wide_photo_to_begin">Choose a wide photo to begin</string>
+    <string name="s_choose_again">Choose again</string>
+    <string name="s_choose_others">Choose others</string>
     <string name="s_choose_photos">Choose photos</string>
     <string name="s_choose_photos_and_clips">Choose photos and clips</string>
     <string name="s_choose_the_rest_of_the_roll_and_it_all_gets_the">Choose the rest of the roll and it all gets the same settings.</string>
@@ -138,6 +137,7 @@
     <string name="s_constellation">Constellation</string>
     <string name="s_contact_sheet">Contact Sheet</string>
     <string name="s_continue">Continue</string>
+    <string name="s_continue_with_the_other_lld">Continue with the other %d</string>
     <string name="s_contrast">Contrast</string>
     <string name="s_corners">Corners</string>
     <string name="s_couldn_t_build_the_video">Couldn\'t build the video</string>
@@ -199,6 +199,8 @@
     <string name="s_featured_collection">FEATURED COLLECTION</string>
     <string name="s_fade">Fade</string>
     <string name="s_features">Features</string>
+    <string name="s_fetching_lld_of_lld">Fetching %1$d of %2$d…</string>
+    <string name="s_fetching_from_photos">Fetching from Photos…</string>
     <string name="s_fewer_panels">Fewer panels</string>
     <string name="s_film">Film</string>
     <string name="s_film_analog">Film &amp; Analog</string>
@@ -264,6 +266,7 @@
     <string name="s_holly">Holly</string>
     <string name="s_home_video_warmth">Home-video warmth.</string>
     <string name="s_horizon">Horizon</string>
+    <string name="s_if_it_is_in_icloud_check_your_connection_and_try">If it is in iCloud, check your connection and try again.</string>
     <string name="s_if_you_d_rather_not_continue_cancel_in_google_pl">If you\'d rather not continue, cancel in Google Play before then and you won\'t be charged.</string>
     <string name="s_if_you_d_rather_not_continue_cancel_in_settings">If you\'d rather not continue, cancel in Settings at least a day before and you won\'t be charged.</string>
     <string name="s_import_a_song">Import a song</string>
@@ -338,7 +341,6 @@
     <string name="s_no_membership_was_found_for_this_apple_id">No membership was found for this Apple ID.</string>
     <string name="s_no_membership_was_found_for_this_google_account">No membership was found for this Google account.</string>
     <string name="s_no_music">No music</string>
-    <string name="s_no_photos_yet">No photos yet.</string>
     <string name="s_no_presets_yet">No presets yet</string>
     <string name="s_no_prints_yet">No prints yet</string>
     <string name="s_no_templates_yet">No templates yet.</string>
@@ -350,11 +352,12 @@
     <string name="s_not_saved">Not saved</string>
     <string name="s_not_selected">Not selected</string>
     <string name="s_notes">Notes</string>
-    <string name="s_nothing_here_yet">Nothing here yet.</string>
     <string name="s_notifications_are_off_so_we_can_t_remind_you_two">Notifications are off, so we can\'t remind you. Two days left to decide.</string>
     <string name="s_original">ORIGINAL</string>
     <string name="s_off">Off</string>
+    <string name="s_on">On</string>
     <string name="s_on_your_phone">On your phone</string>
+    <string name="s_one_item_couldn_t_be_opened">One item couldn\'t be opened</string>
     <string name="s_one_look_for_a_whole_roll_at_once">One look for a whole roll at once</string>
     <string name="s_one_photo_many_panels">One photo, many panels</string>
     <string name="s_onyx">Onyx</string>
@@ -373,14 +376,13 @@
     <string name="s_oval_frame">Oval Frame</string>
     <string name="s_panel_lld_of_lld">Panel %1$d of %2$d</string>
     <string name="s_panels">Panels</string>
+    <string name="s_part_of_the_photo_to_cut">Part of the photo to cut</string>
     <string name="s_pause">Pause</string>
     <string name="s_pause_the_reel">Pause the reel</string>
     <string name="s_pearl_string">Pearl String</string>
+    <string name="s_photo">Photo</string>
     <string name="s_photo_lld">Photo %d</string>
     <string name="s_photo_lld_seconds">Photo %1$d, %2$s seconds</string>
-    <string name="s_photo_access_is_off">Photo access is off</string>
-    <string name="s_photo">Photo, %s</string>
-    <string name="s_photos">Photos</string>
     <string name="s_photos_have_no_sound">Photos have no sound.</string>
     <string name="s_photos_without_the_2048_px_limit_or_the_mark">Photos without the 2048 px limit or the mark</string>
     <string name="s_photos_you_save_from_aurum_are_kept_here_month_b">Photos you save from AURUM are kept here, month by month.</string>
@@ -418,7 +420,6 @@
     <string name="s_recording">Recording, %s</string>
     <string name="s_redo">Redo</string>
     <string name="s_refine">Refine</string>
-    <string name="s_release_to_stop">Release to stop</string>
     <string name="s_remove">Remove</string>
     <string name="s_remove_from_saved">Remove from Saved</string>
     <string name="s_remove_from_the_vault">Remove from the Vault</string>
@@ -461,6 +462,7 @@
     <string name="s_seasonal">Seasonal</string>
     <string name="s_seasons">Seasons</string>
     <string name="s_see_it_and_share_it">See it and share it</string>
+    <string name="s_see_membership">See membership</string>
     <string name="s_see_the_templates">See the templates</string>
     <string name="s_select_then_select_another_photo_to_swap">Select, then select another photo to swap</string>
     <string name="s_selected">Selected</string>
@@ -484,12 +486,14 @@
     <string name="s_six_more">Six more</string>
     <string name="s_skin">Skin</string>
     <string name="s_slide">Slide</string>
+    <string name="s_slide_the_gold_frame_to_choose_the_part_to_cut">Slide the gold frame to choose the part to cut.</string>
     <string name="s_slower_clips_last_longer_on_the_timeline">Slower clips last longer on the timeline.</string>
     <string name="s_smooth_skin">Smooth skin</string>
     <string name="s_snowflake">Snowflake</string>
     <string name="s_soft_focus">Soft Focus</string>
     <string name="s_soft_haze">Soft Haze</string>
     <string name="s_soft_studio">Soft Studio</string>
+    <string name="s_some_photos_are_no_longer_on_this_phone_the_rest">Some photos are no longer on this phone. The rest of the collage is here.</string>
     <string name="s_some_photos_or_clips_are_no_longer_on_this_phone">Some photos or clips are no longer on this phone. The rest of the video is here.</string>
     <string name="s_spacing">Spacing</string>
     <string name="s_sparkle">Sparkle</string>
@@ -508,6 +512,7 @@
     <string name="s_straighten">Straighten</string>
     <string name="s_straighten_883786">Straighten %s°</string>
     <string name="s_structure">Structure</string>
+    <string name="s_suggest_photos_from_the_same_day">Suggest photos from the same day</string>
     <string name="s_sun_on_stone_salt_in_the_air">Sun on stone, salt in the air.</string>
     <string name="s_sunburst">Sunburst</string>
     <string name="s_swing">Swing</string>
@@ -520,11 +525,9 @@
     <string name="s_tap_a_photo_to_select_it">Tap a photo to select it.</string>
     <string name="s_tap_an_effect_to_add_it_to_the_whole_video">Tap an effect to add it to the whole video.</string>
     <string name="s_tap_another_photo_to_swap_or_drag_and_pinch_to_f">Tap another photo to swap, or drag and pinch to frame.</string>
-    <string name="s_tap_for_photo_hold_for_video">Tap for photo · hold for video</string>
     <string name="s_tap_text_on_the_photo_to_edit_it_drag_pinch_and">Tap text on the photo to edit it. Drag, pinch and rotate to place it.</string>
     <string name="s_tap_to_enlarge_keep_the_one_you_like">Tap to enlarge. Keep the one you like.</string>
     <string name="s_tap_to_make_a_fix_tap_again_to_undo_it_it_all_ha">Tap to make a fix, tap again to undo it. It all happens on your phone.</string>
-    <string name="s_tap_to_take_a_photo_touch_and_hold_to_record_a_v">Tap to take a photo. Touch and hold to record a video.</string>
     <string name="s_tape_memories">Tape Memories</string>
     <string name="s_tape_start">Tape Start</string>
     <string name="s_tape_tracking">Tape Tracking</string>
@@ -546,6 +549,8 @@
     <string name="s_the_first_clip_opens_the_video_so_it_has_no_tran">The first clip opens the video, so it has no transition. Select a later clip.</string>
     <string name="s_the_frame_you_left">The frame you left</string>
     <string name="s_the_largest_size_this_phone_can_make_no_watermar">The largest size this phone can make, no watermark</string>
+    <string name="s_the_microphone_is_off_so_the_video_will_be_silen">The microphone is off, so the video will be silent. You can allow it in Settings.</string>
+    <string name="s_the_photo_couldn_t_be_saved_free_up_some_space_a">The photo couldn\'t be saved. Free up some space and try again.</string>
     <string name="s_the_photo_couldn_t_be_taken_please_try_again">The photo couldn\'t be taken. Please try again.</string>
     <string name="s_the_purchase_didn_t_go_through_you_haven_t_been">The purchase didn\'t go through. You haven\'t been charged.</string>
     <string name="s_the_video_couldn_t_be_saved_please_try_again">The video couldn\'t be saved. Please try again.</string>
@@ -553,6 +558,7 @@
     <string name="s_the_whole_atelier_unlocked">The whole atelier, unlocked.</string>
     <string name="s_the_whole_roll_at_once">The whole roll at once.</string>
     <string name="s_the_whole_roll_in">The whole roll in %s.</string>
+    <string name="s_the_work_you_left">The work you left</string>
     <string name="s_they_are_all_in_the_aurum_album">They are all in the AURUM album.</string>
     <string name="s_this_draft_could_not_be_opened">This draft could not be opened.</string>
     <string name="s_this_edit_uses_member_items">This edit uses member items</string>
@@ -568,8 +574,6 @@
     <string name="s_timer_off">Timer off</string>
     <string name="s_tint">Tint</string>
     <string name="s_title_card">Title Card</string>
-    <string name="s_to_edit_a_photo_allow_aurum_to_access_your_photo">To edit a photo, allow AURUM to access your photos in Settings.</string>
-    <string name="s_to_make_a_video_allow_aurum_to_access_your_photo">To make a video, allow AURUM to access your photos and videos in Settings.</string>
     <string name="s_to_shoot_with_a_look_applied_allow_aurum_to_use">To shoot with a look applied, allow AURUM to use the camera in Settings. Your photos stay on your iPhone.</string>
     <string name="s_to_shoot_with_a_look_applied_allow_aurum_to_use_975870">To shoot with a look applied, allow AURUM to use the camera in Settings. Your photos stay on your phone.</string>
     <string name="s_today">Today</string>
@@ -578,6 +582,7 @@
     <string name="s_trim">Trim</string>
     <string name="s_triptych">Triptych</string>
     <string name="s_try_again">Try again</string>
+    <string name="s_try_it_anyway">Try it anyway</string>
     <string name="s_turn_dial_sound_off">Turn dial sound off</string>
     <string name="s_turn_dial_sound_on">Turn dial sound on</string>
     <string name="s_turn_on_notifications">Turn on notifications</string>
@@ -597,8 +602,6 @@
     <string name="s_vibrance">Vibrance</string>
     <string name="s_video">Video</string>
     <string name="s_video_preview">Video preview</string>
-    <string name="s_video_675f75">Video, %s</string>
-    <string name="s_videos">Videos</string>
     <string name="s_vignette">Vignette</string>
     <string name="s_vitrine">Vitrine</string>
     <string name="s_volume">Volume</string>
@@ -624,12 +627,16 @@
     <string name="s_your_free_trial_ends_on">Your free trial ends on %s</string>
     <string name="s_your_latest_print">Your latest print</string>
     <string name="s_your_photo">Your photo</string>
+    <string name="s_your_photo_is_safe_in_aurum_but_it_couldn_t_be_a">Your photo is safe in AURUM, but it couldn\'t be added to Photos.</string>
+    <string name="s_your_photo_is_safe_in_aurum_to_add_it_to_photos">Your photo is safe in AURUM. To add it to Photos too, allow access in Settings.</string>
     <string name="s_your_photo_never_leaves_your_phone">Your photo never leaves your phone.</string>
     <string name="s_your_photo_with_the_look">Your photo, with the %s look</string>
     <string name="s_your_photo_drag_to_brush_over_what_should_be_rem">Your photo. Drag to brush over what should be removed.</string>
     <string name="s_your_purchase_is_waiting_for_approval_we_ll_unlo">Your purchase is waiting for approval. We\'ll unlock membership as soon as it\'s approved.</string>
+    <string name="s_your_video_is_safe_in_aurum_but_it_couldn_t_be_a">Your video is safe in AURUM, but it couldn\'t be added to Photos.</string>
+    <string name="s_your_video_is_safe_in_aurum_to_add_it_to_photos">Your video is safe in AURUM. To add it to Photos too, allow access in Settings.</string>
     <string name="s_your_words">Your words</string>
     <string name="s_zoom">Zoom</string>
-    <string name="s_picked_lld">picked %d</string>
+    <string name="s_is_for_members_try_it_freely_membership_is_asked">“%s” is for members. Try it freely; membership is asked for only when you save.</string>
     <string name="s_is_ready_pick_a_photo_to_use_it">“%s” is ready. Pick a photo to use it.</string>
 </resources>

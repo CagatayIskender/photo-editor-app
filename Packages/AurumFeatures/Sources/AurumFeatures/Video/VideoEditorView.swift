@@ -512,7 +512,6 @@ struct TimelineClipCell: View {
             }
         }
         .task(id: clip.source.localIdentifier) {
-            guard LibraryMediaSource.fileURL(from: clip.source.localIdentifier) == nil else { return }
             image = await photos.thumbnail(for: clip.source.localIdentifier, side: 80)
         }
     }

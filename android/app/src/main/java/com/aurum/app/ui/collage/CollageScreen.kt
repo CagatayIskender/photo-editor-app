@@ -1,7 +1,6 @@
 package com.aurum.app.ui.collage
 
 import android.Manifest
-import android.app.Application
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.BackHandler
@@ -25,10 +24,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -45,6 +46,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Alignment
@@ -72,7 +74,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.core.content.ContextCompat
-import androidx.lifecycle.viewModelScope
 import com.aurum.app.collage.CollageRenderer
 import com.aurum.app.collage.CollageSession
 import com.aurum.app.l10n.tr
@@ -81,9 +82,9 @@ import com.aurum.app.ui.AppViewModel
 import com.aurum.app.ui.common.AurumIcons
 import com.aurum.app.ui.common.CrownBadge
 import com.aurum.app.ui.common.DrawnCheckmark
+import com.aurum.app.ui.common.FilmDial
 import com.aurum.app.ui.common.GoldButton
 import com.aurum.app.ui.common.GoldProgressRing
-import com.aurum.app.ui.common.LabeledSlider
 import com.aurum.app.ui.common.TextAction
 import com.aurum.app.ui.common.aurumEntrance
 import com.aurum.app.ui.common.aurumPopIn
@@ -94,6 +95,7 @@ import com.aurum.app.ui.common.aurumShimmer
 import com.aurum.app.ui.common.motion
 import com.aurum.app.ui.common.pressable
 import com.aurum.app.ui.paywall.PaywallScreen
+import com.aurum.app.ui.studio.ControlNames
 import com.aurum.app.ui.theme.AurumType
 import com.aurum.app.ui.theme.LocalPalette
 import com.aurum.app.ui.theme.Spacing
@@ -113,6 +115,7 @@ private sealed interface CollageStatus {
     data class Selected(val index: Int) : CollageStatus
     data object MemberLayout : CollageStatus
     data object Hint : CollageStatus
+    data object EmptyCells : CollageStatus
 }
 
 /**
@@ -120,10 +123,9 @@ private sealed interface CollageStatus {
  * drag and pinch to frame), and spacing, corners and background below.
  */
 @Composable
-fun CollageScreen(model: AppViewModel) {
+fun CollageScreen(model: AppViewModel, session: CollageSession) {
     val context = LocalContext.current
     val container = model.container
-    val session = remember { CollageSession(model.getApplication<Application>(), container, model.viewModelScope) }
     val entitlement by container.membership.entitlement.collectAsState()
     var replaceIndex by remember { mutableStateOf<Int?>(null) }
 
@@ -173,6 +175,7 @@ fun CollageScreen(model: AppViewModel) {
             val selected = session.selectedCell
             when {
                 selected != null -> CollageStatus.Selected(selected)
+                session.emptyCellCount > 0 -> CollageStatus.EmptyCells
                 session.decision(entitlement) is ExportDecision.RequiresMembership -> CollageStatus.MemberLayout
                 else -> CollageStatus.Hint
             }
@@ -180,7 +183,7 @@ fun CollageScreen(model: AppViewModel) {
     }
 
     AtelierScaffold(
-        title = tr("Collage"),
+        title = tr("Collage"), session = session, prefs = container.prefs,
         onClose = model::closeFlow,
         action = {
             GoldButton(
@@ -205,46 +208,63 @@ fun CollageScreen(model: AppViewModel) {
             status,
             onReplace = { pickReplace(it) },
             onRemove = { session.clear(it) },
+            onAdd = { pickFill() },
             onOpenInStudio = { uri -> model.openCapturedPhoto(uri, null) },
         )
         AtelierControls {
             LayoutStrip(session)
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.m)) {
-                LabeledSlider(
-                    tr("Spacing"), project.spacing.toFloat(),
-                    CollageProject.SPACING_RANGE.start.toFloat()..CollageProject.SPACING_RANGE.endInclusive.toFloat(),
-                    onChange = { session.setSpacing(it.toDouble()) }, onFinished = {},
-                    modifier = Modifier.weight(1f),
-                )
-                LabeledSlider(
-                    tr("Corners"), project.cornerRadius.toFloat(),
-                    CollageProject.CORNER_RADIUS_RANGE.start.toFloat()..CollageProject.CORNER_RADIUS_RANGE.endInclusive.toFloat(),
-                    onChange = { session.setCornerRadius(it.toDouble()) }, onFinished = {},
-                    modifier = Modifier.weight(1f),
-                )
-            }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                val backgroundLabel = tr("Background colour")
-                // The colours scroll, so the button beside them always shows in full.
-                Row(Modifier.weight(1f).horizontalScroll(rememberScrollState())) {
+            FinishControls(session)
+        }
+    }
+}
+
+/** What the collage is finished with, one at a time: the gap, the corners, the background. */
+@Composable
+private fun FinishControls(session: CollageSession) {
+    val haptic = LocalHapticFeedback.current
+    val project = session.project
+    var chosen by rememberSaveable { mutableStateOf(0) }
+    Column {
+        ControlNames(
+            listOf(tr("Spacing"), tr("Corners"), tr("Background")), chosen,
+            isChanged = {
+                when (it) {
+                    0 -> project.spacing != CollageProject.DEFAULT_SPACING
+                    1 -> project.cornerRadius > 0
+                    else -> project.backgroundHex != CollageProject.DEFAULT_BACKGROUND
+                }
+            },
+        ) { chosen = it }
+        // As tall as the dial for all three, so the canvas above does not jump.
+        Box(Modifier.fillMaxWidth().heightIn(min = 116.dp), contentAlignment = Alignment.Center) {
+            when (chosen) {
+                0 -> ShareDial(tr("Spacing"), project.spacing, CollageProject.SPACING_RANGE.endInclusive, session::setSpacing) { session.keep(withPicture = false) }
+                1 -> ShareDial(tr("Corners"), project.cornerRadius, CollageProject.CORNER_RADIUS_RANGE.endInclusive, session::setCornerRadius) { session.keep(withPicture = false) }
+                else -> Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = Spacing.m)) {
+                    val label = tr("Background colour")
                     CollageSession.backgrounds.forEach { hex ->
-                        BackgroundSwatch(hex, project.backgroundHex == hex, backgroundLabel) {
+                        BackgroundSwatch(hex, project.backgroundHex == hex, label) {
                             session.setBackground(hex)
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         }
                     }
                 }
-                if (session.emptyCellCount > 0) TextAction(tr("Add photos"), { pickFill() })
             }
         }
     }
 }
+
+/** A dial from 0 to 100 for a value that ends at [most]. */
+@Composable
+private fun ShareDial(label: String, value: Double, most: Double, onChange: (Double) -> Unit, onFinished: () -> Unit) =
+    FilmDial(label, value / most, 0.0..1.0, onChange = { onChange(it * most) }, onFinished = onFinished)
 
 @Composable
 private fun StatusLine(
     status: CollageStatus,
     onReplace: (Int) -> Unit,
     onRemove: (Int) -> Unit,
+    onAdd: () -> Unit,
     onOpenInStudio: (android.net.Uri) -> Unit,
 ) {
     val p = LocalPalette.current
@@ -267,17 +287,18 @@ private fun StatusLine(
                     TextAction(tr("Open in Studio"), { onOpenInStudio(s.uri) })
                 }
                 is CollageStatus.Failed -> Text(s.message, style = AurumType.caption, color = p.textSecondary)
-                is CollageStatus.Selected -> Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        tr("Tap another photo to swap, or drag and pinch to frame."),
-                        style = AurumType.caption, color = p.textTertiary, modifier = Modifier.weight(1f),
-                    )
+                is CollageStatus.Selected -> WithActions(
+                    text = { Text(tr("Tap another photo to swap, or drag and pinch to frame."), style = AurumType.caption, color = p.textTertiary) },
+                ) {
                     TextAction(tr("Replace"), { onReplace(s.index) })
                     TextAction(tr("Remove"), { onRemove(s.index) })
                 }
                 CollageStatus.MemberLayout -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                     CrownBadge(14.dp)
                     Text(tr("A member layout. Membership is asked for when you save."), style = AurumType.caption, color = p.textTertiary)
+                }
+                CollageStatus.EmptyCells -> WithActions(text = { Text(tr("Tap a photo to select it."), style = AurumType.caption, color = p.textTertiary) }) {
+                    TextAction(tr("Add photos"), onAdd)
                 }
                 CollageStatus.Hint -> Text(tr("Tap a photo to select it."), style = AurumType.caption, color = p.textTertiary)
             }
@@ -287,7 +308,7 @@ private fun StatusLine(
 
 @Composable
 private fun LayoutStrip(session: CollageSession) {
-    LazyRow(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+    LazyRow(contentPadding = PaddingValues(horizontal = Spacing.m), horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
         items(session.layouts, key = { it.id }) { layout ->
             LayoutThumbnail(layout, selected = session.project.layout.id == layout.id) { session.setLayout(layout) }
         }

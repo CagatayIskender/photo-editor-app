@@ -7,6 +7,7 @@ extension LivePhotoLibrary {
     /// version, downloading from iCloud if needed. Used by 3D Motion to read
     /// Portrait-mode disparity.
     public func originalData(for id: String) async throws -> Data {
+        if let file = MediaFiles.url(from: id) { return try Data(contentsOf: file) }
         guard let asset = PHAsset.fetchAssets(withLocalIdentifiers: [id], options: nil).firstObject else {
             throw PhotoLibraryError.notFound
         }

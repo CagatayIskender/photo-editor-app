@@ -119,6 +119,8 @@ public final class StudioViewModel: ObservableObject, Identifiable {
     private var pictured: EditDocument?
     /// When the edit last changed. Undo brings back an older document, but is itself a change.
     private var changedAt: Date
+    /// The photo is nowhere but in this app, so it stays in the Vault even unedited.
+    private var isOnlyCopy = false
     private var pendingSave: Task<Void, Never>?
     private var writing: Task<Void, Never>?
 
@@ -198,6 +200,7 @@ public final class StudioViewModel: ObservableObject, Identifiable {
         }
         isLoading = false
         render()
+        if isOnlyCopy { keep() }
     }
 
     // MARK: The six frames
@@ -699,14 +702,15 @@ public final class StudioViewModel: ObservableObject, Identifiable {
     /// thread. Called for every change, so nothing is lost when the app is
     /// closed or crashes. A photo that was only opened leaves no draft, nor
     /// does one whose changes were all undone, unless it was saved to the
-    /// library: then its print can be reopened.
+    /// library: then its print can be reopened. A photo that could not be added
+    /// to the library always leaves one.
     public func keep(withPicture: Bool = false) {
         pendingSave?.cancel()
         guard !isLoading, !loadFailed else { return }
         let document = self.document
         let store = deps.drafts
         let earlier = writing
-        if isNew, printed == nil, document == baseline || document.isPristine {
+        if isNew, !isOnlyCopy, printed == nil, document == baseline || document.isPristine {
             guard kept != nil else { return }
             kept = nil
             pictured = nil
@@ -753,6 +757,12 @@ public final class StudioViewModel: ObservableObject, Identifiable {
     public func saveDraft() async {
         keep(withPicture: true)
         await writing?.value
+    }
+
+    /// Called when a photo just taken could not be added to the library.
+    func keepOnlyCopy() async {
+        isOnlyCopy = true
+        await saveDraft()
     }
 
     private static let saveDelay: UInt64 = 600_000_000

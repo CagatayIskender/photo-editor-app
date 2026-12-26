@@ -73,9 +73,9 @@ fun AurumApp(model: AppViewModel) {
                 is Screen.Video -> VideoEditorScreen(model, screen.draft)
                 Screen.Templates -> TemplatesScreen(model)
                 Screen.Camera -> CameraScreen(model)
-                Screen.DepthMotion -> DepthMotionScreen(model)
-                Screen.Collage -> CollageScreen(model)
-                Screen.Carousel -> CarouselScreen(model)
+                is Screen.DepthMotion -> DepthMotionScreen(model, screen.session)
+                is Screen.Collage -> CollageScreen(model, screen.session)
+                is Screen.Carousel -> CarouselScreen(model, screen.session)
             }
         }
         OpeningTitle(model.container.brand.appName)

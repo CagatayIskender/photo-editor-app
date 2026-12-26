@@ -48,8 +48,6 @@ public protocol PhotoLibraryService: Sendable {
     func image(for id: String, maxPixelSize: CGFloat?) async throws -> CIImage
     /// Saves encoded image data as a new photo.
     func save(_ data: Data, fileExtension: String) async throws
-    /// Most recent videos first.
-    func recentVideos(limit: Int) async -> [LibraryVideo]
     /// The video for a library identifier, downloading from iCloud if needed.
     func videoAsset(for id: String) async throws -> AVAsset
     /// Saves a movie file as a new video in the library.
@@ -60,7 +58,6 @@ public protocol PhotoLibraryService: Sendable {
 
 extension PhotoLibraryService {
     public func contains(_ id: String) async -> Bool { true }
-    public func recentVideos(limit: Int) async -> [LibraryVideo] { [] }
     public func videoAsset(for id: String) async throws -> AVAsset { throw PhotoLibraryError.notFound }
     public func saveVideo(at url: URL) async throws { throw PhotoLibraryError.notFound }
 }
@@ -71,7 +68,7 @@ public enum PhotoLibraryError: Error {
     case notAuthorized
 }
 
-/// PhotoKit implementation.
+/// PhotoKit implementation. Reads the files AURUM keeps itself too; see `MediaFiles`.
 public final class LivePhotoLibrary: PhotoLibraryService, @unchecked Sendable {
     private let imageManager = PHCachingImageManager()
 
@@ -107,13 +104,22 @@ public final class LivePhotoLibrary: PhotoLibraryService, @unchecked Sendable {
         return items
     }
 
-    private func asset(_ id: String) -> PHAsset? {
+    func asset(_ id: String) -> PHAsset? {
         PHAsset.fetchAssets(withLocalIdentifiers: [id], options: nil).firstObject
     }
 
-    public func contains(_ id: String) async -> Bool { asset(id) != nil }
+    public func contains(_ id: String) async -> Bool {
+        if let file = MediaFiles.url(from: id) { return FileManager.default.fileExists(atPath: file.path) }
+        return asset(id) != nil
+    }
 
     public func thumbnail(for id: String, side: CGFloat) async -> UIImage? {
+        if let file = MediaFiles.url(from: id) {
+            // Large enough for its short side to fill the square, as PhotoKit does.
+            let aspect = MediaFiles.photoSize(at: file)?.aspectRatio ?? 16.0 / 9
+            let scale = await MainActor.run { UIScreen.main.scale }
+            return await MediaFiles.thumbnail(at: file, maxPixelSize: side * scale * CGFloat(min(max(aspect, 1 / aspect), 3)))
+        }
         guard let asset = asset(id) else { return nil }
         let options = PHImageRequestOptions()
         options.deliveryMode = .opportunistic
@@ -134,6 +140,7 @@ public final class LivePhotoLibrary: PhotoLibraryService, @unchecked Sendable {
     }
 
     public func image(for id: String, maxPixelSize: CGFloat?) async throws -> CIImage {
+        if let file = MediaFiles.url(from: id) { return try MediaFiles.image(at: file, maxPixelSize: maxPixelSize) }
         guard let asset = asset(id) else { throw PhotoLibraryError.notFound }
         let options = PHImageRequestOptions()
         options.isNetworkAccessAllowed = true
@@ -147,27 +154,11 @@ public final class LivePhotoLibrary: PhotoLibraryService, @unchecked Sendable {
         guard let image = CIImage(data: data, options: [.applyOrientationProperty: true]) else {
             throw PhotoLibraryError.loadFailed
         }
-        let upright = image.transformed(by: CGAffineTransform(translationX: -image.extent.minX, y: -image.extent.minY))
-        guard let maxPixelSize else { return upright }
-        let longest = max(upright.extent.width, upright.extent.height)
-        guard longest > maxPixelSize else { return upright }
-        let scale = maxPixelSize / longest
-        return upright.transformed(by: CGAffineTransform(scaleX: scale, y: scale))
-    }
-
-    public func recentVideos(limit: Int) async -> [LibraryVideo] {
-        let options = PHFetchOptions()
-        options.sortDescriptors = [NSSortDescriptor(key: "creationDate", ascending: false)]
-        options.fetchLimit = limit
-        let result = PHAsset.fetchAssets(with: .video, options: options)
-        var items: [LibraryVideo] = []
-        result.enumerateObjects { asset, _, _ in
-            items.append(LibraryVideo(id: asset.localIdentifier, pixelSize: PixelSize(width: asset.pixelWidth, height: asset.pixelHeight), duration: asset.duration, creationDate: asset.creationDate))
-        }
-        return items
+        return MediaFiles.fitted(image, maxPixelSize: maxPixelSize)
     }
 
     public func videoAsset(for id: String) async throws -> AVAsset {
+        if let file = MediaFiles.url(from: id) { return AVURLAsset(url: file) }
         guard let asset = asset(id) else { throw PhotoLibraryError.notFound }
         let options = PHVideoRequestOptions()
         options.isNetworkAccessAllowed = true
@@ -213,6 +204,8 @@ public final class SamplePhotoLibrary: PhotoLibraryService, @unchecked Sendable 
     ]
 
     public private(set) var saved: [Data] = []
+    /// Stands for a user who does not let AURUM add photos.
+    public var refusesSaves = false
 
     public init() {}
 
@@ -240,11 +233,22 @@ public final class SamplePhotoLibrary: PhotoLibraryService, @unchecked Sendable 
         }
     }
 
+    public func contains(_ id: String) async -> Bool {
+        MediaFiles.url(from: id).map { FileManager.default.fileExists(atPath: $0.path) } ?? true
+    }
+
+    public func videoAsset(for id: String) async throws -> AVAsset {
+        guard let file = MediaFiles.url(from: id) else { throw PhotoLibraryError.notFound }
+        return AVURLAsset(url: file)
+    }
+
     public func thumbnail(for id: String, side: CGFloat) async -> UIImage? {
-        render(id: id, size: CGSize(width: side * 2, height: side * 2))
+        if let file = MediaFiles.url(from: id) { return await MediaFiles.thumbnail(at: file, maxPixelSize: side * 2) }
+        return render(id: id, size: CGSize(width: side * 2, height: side * 2))
     }
 
     public func image(for id: String, maxPixelSize: CGFloat?) async throws -> CIImage {
+        if let file = MediaFiles.url(from: id) { return try MediaFiles.image(at: file, maxPixelSize: maxPixelSize) }
         let longest = min(maxPixelSize ?? 2000, 2000)
         let size = CGSize(width: longest * 0.8, height: longest)
         guard let cg = render(id: id, size: size).cgImage else { throw PhotoLibraryError.loadFailed }
@@ -252,6 +256,7 @@ public final class SamplePhotoLibrary: PhotoLibraryService, @unchecked Sendable 
     }
 
     public func save(_ data: Data, fileExtension: String) async throws {
+        if refusesSaves { throw PhotoLibraryError.notAuthorized }
         saved.append(data)
     }
 }

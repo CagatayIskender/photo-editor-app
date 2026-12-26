@@ -3,36 +3,54 @@ import CoreImage
 import SwiftUI
 import AurumCore
 
-/// The in-app camera: a live preview with the chosen look applied, photo
-/// capture at full resolution with the same look, and video recording with
-/// the look burned in.
+/// A photo as the camera wrote it: full resolution, no look, with its own
+/// record of when and how it was taken.
+public struct CapturedPhoto: Sendable {
+    public let data: Data
+    public let fileExtension: String
+}
+
+/// The in-app camera: a live preview with the chosen look applied, photos at
+/// the most pixels the lens gives, and video with the look burned in.
 ///
 /// Frames arrive on a capture queue, are graded with `FilterGraph` and
 /// published as CGImages at preview size. Recording writes the graded frames
-/// through `AVAssetWriter`, so what you see is what is recorded.
+/// through `AVAssetWriter`, so what you see is what is recorded. A photo is
+/// handed over untouched, because its look stays an edit.
 @MainActor
 public final class CameraController: NSObject, ObservableObject {
-    public enum Position { case back, front }
+    public enum Position: Sendable { case back, front }
+    public enum Mode: Sendable { case photo, video }
+    public enum Flash: CaseIterable, Sendable { case off, auto, on }
     public enum State: Equatable { case idle, running, recording, denied, failed(String) }
 
     @Published public private(set) var preview: CGImage?
     @Published public private(set) var state: State = .idle
     @Published public private(set) var position: Position = .back
+    @Published public private(set) var mode: Mode = .photo
     @Published public private(set) var recordingSeconds: Double = 0
+    @Published public private(set) var flash: Flash = .off
+    @Published public private(set) var hasFlash = false
+    /// The lenses on this side as magnifications of the main one, for example 0.5, 1 and 3.
+    @Published public private(set) var lenses: [Double] = [1]
+    @Published public private(set) var lens = 1.0
+    /// How far the picture is magnified, in the same terms.
+    @Published public private(set) var zoom = 1.0
+    /// False when a video would be silent, because the microphone is not allowed.
+    @Published public private(set) var hasSound = false
     /// The look applied live. Changing it takes effect on the next frame.
     @Published public var document: EditDocument
 
-    private let session = AVCaptureSession()
-    private let videoOutput = AVCaptureVideoDataOutput()
-    private let audioOutput = AVCaptureAudioDataOutput()
-    private let photoOutput = AVCapturePhotoOutput()
-    private let queue = DispatchQueue(label: "aurum.camera")
+    private let hardware: CameraHardware
     private let processor: FrameProcessor
-    private var photoContinuation: CheckedContinuation<CIImage, Error>?
+    private var maxZoom = 1.0
+    private var photoContinuation: CheckedContinuation<CapturedPhoto, Error>?
+    private let captured = PhotoBox()
 
     public init(catalog: LookCatalog) {
         self.document = EditDocument(source: SourceAsset(localIdentifier: "camera", pixelSize: PixelSize(width: 1080, height: 1920)))
         self.processor = FrameProcessor(graph: FilterGraph(catalog: catalog))
+        self.hardware = CameraHardware(processor: processor)
         super.init()
         processor.onPreview = { [weak self] image in
             Task { @MainActor in self?.preview = image }
@@ -45,95 +63,107 @@ public final class CameraController: NSObject, ObservableObject {
     // MARK: Session
 
     public func start() async {
-        let videoAllowed = await AVCaptureDevice.requestAccess(for: .video)
-        guard videoAllowed else { state = .denied; return }
-        _ = await AVCaptureDevice.requestAccess(for: .audio)
+        guard await AVCaptureDevice.requestAccess(for: .video) else { state = .denied; return }
         processor.setDocument(document)
-        let session = self.session
-        let configured: Bool = await withCheckedContinuation { continuation in
-            queue.async {
-                continuation.resume(returning: self.configure(position: .back))
-                session.startRunning()
-            }
-        }
-        state = configured ? .running : .failed("The camera couldn't start.")
+        state = await change(position: position, mode: mode, lens: lens) ? .running : .failed("The camera couldn't start.")
     }
 
     public func stop() {
-        let session = self.session
-        queue.async { session.stopRunning() }
+        hardware.stop()
         state = .idle
     }
 
-    public func flip() {
-        let next: Position = position == .back ? .front : .back
-        position = next
-        queue.async { _ = self.configure(position: next) }
+    public func flip() async {
+        await change(position: position == .back ? .front : .back, mode: mode, lens: 1)
+    }
+
+    /// Photo or video. The microphone is asked for here, the first time video is chosen.
+    public func setMode(_ mode: Mode) async {
+        guard mode != self.mode, state == .running else { return }
+        if mode == .video { _ = await AVCaptureDevice.requestAccess(for: .audio) }
+        await change(position: position, mode: mode, lens: lens)
+    }
+
+    public func setLens(_ lens: Double) async {
+        guard state == .running else { return }
+        guard lens != self.lens else { return setZoom(lens) }
+        await change(position: position, mode: mode, lens: lens)
+    }
+
+    @discardableResult
+    private func change(position: Position, mode: Mode, lens: Double) async -> Bool {
+        guard let setup = await hardware.setUp(position: position, mode: mode, lens: lens) else { return false }
+        self.position = position
+        self.mode = mode
+        lenses = setup.lenses
+        self.lens = setup.lens
+        zoom = setup.lens
+        maxZoom = setup.maxZoom
+        hasFlash = setup.hasFlash
+        hasSound = setup.hasSound
+        return true
     }
 
     public func documentDidChange() {
         processor.setDocument(document)
     }
 
-    nonisolated private func configure(position: Position) -> Bool {
-        session.beginConfiguration()
-        defer { session.commitConfiguration() }
-        session.sessionPreset = .high
-        for input in session.inputs { session.removeInput(input) }
+    // MARK: Zoom, focus and flash
 
-        let devicePosition: AVCaptureDevice.Position = position == .back ? .back : .front
-        guard let camera = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: devicePosition),
-              let input = try? AVCaptureDeviceInput(device: camera), session.canAddInput(input) else { return false }
-        session.addInput(input)
-        if let mic = AVCaptureDevice.default(for: .audio), let micInput = try? AVCaptureDeviceInput(device: mic), session.canAddInput(micInput) {
-            session.addInput(micInput)
-        }
+    /// Magnifies within the lens in use.
+    public func setZoom(_ zoom: Double) {
+        self.zoom = min(max(zoom, lens), max(maxZoom, lens))
+        hardware.setZoom(self.zoom)
+    }
 
-        if !session.outputs.contains(videoOutput), session.canAddOutput(videoOutput) {
-            videoOutput.videoSettings = [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA]
-            videoOutput.alwaysDiscardsLateVideoFrames = true
-            videoOutput.setSampleBufferDelegate(processor, queue: queue)
-            session.addOutput(videoOutput)
-        }
-        if !session.outputs.contains(audioOutput), session.canAddOutput(audioOutput) {
-            audioOutput.setSampleBufferDelegate(processor, queue: queue)
-            session.addOutput(audioOutput)
-        }
-        if !session.outputs.contains(photoOutput), session.canAddOutput(photoOutput) {
-            session.addOutput(photoOutput)
-        }
-        if let connection = videoOutput.connection(with: .video) {
-            if connection.isVideoOrientationSupported { connection.videoOrientation = .portrait }
-            if connection.isVideoMirroringSupported { connection.isVideoMirrored = position == .front }
-        }
-        processor.isMirrored = position == .front
-        return true
+    /// Focuses and exposes for a point of the preview, given from 0 to 1 from its top left.
+    public func focus(at point: CGPoint) {
+        hardware.focus(at: point)
+    }
+
+    /// Off, automatic, on. For video it is a steady light.
+    public func cycleFlash() {
+        flash = flash == .off ? .auto : (flash == .auto ? .on : .off)
+        if state == .recording { hardware.setTorch(flash) }
     }
 
     // MARK: Photo
 
-    /// Captures a full-resolution photo and returns it with the look applied.
-    public func capturePhoto() async throws -> CIImage {
-        let raw: CIImage = try await withCheckedThrowingContinuation { continuation in
+    /// Takes a photo at full resolution. The look is not applied to it.
+    public func capturePhoto() async throws -> CapturedPhoto {
+        guard photoContinuation == nil else { throw CameraError.notReady }
+        return try await withCheckedThrowingContinuation { continuation in
             photoContinuation = continuation
-            let settings = AVCapturePhotoSettings()
-            if let connection = photoOutput.connection(with: .video), connection.isVideoOrientationSupported {
-                connection.videoOrientation = .portrait
+            hardware.capturePhoto(flash: hasFlash ? flash : .off, delegate: self) { [weak self] in
+                Task { @MainActor in self?.finishPhoto(error: CameraError.notReady) }
             }
-            photoOutput.capturePhoto(with: settings, delegate: self)
         }
-        return processor.graded(raw, document: document)
+    }
+
+    private func finishPhoto(error: Error?) {
+        guard let continuation = photoContinuation else { return }
+        photoContinuation = nil
+        if let photo = captured.take() {
+            continuation.resume(returning: photo)
+        } else {
+            continuation.resume(throwing: error ?? CameraError.noPhoto)
+        }
     }
 
     // MARK: Video
 
     public func startRecording(to url: URL) {
+        guard state == .running else { return }
+        recordingSeconds = 0
         processor.startRecording(to: url)
+        if hasFlash { hardware.setTorch(flash) }
         state = .recording
     }
 
     /// Finishes the movie file and returns its URL.
+    @discardableResult
     public func stopRecording() async -> URL? {
+        hardware.setTorch(.off)
         let url = await processor.stopRecording()
         state = .running
         recordingSeconds = 0
@@ -141,164 +171,35 @@ public final class CameraController: NSObject, ObservableObject {
     }
 }
 
-extension CameraController: AVCapturePhotoCaptureDelegate {
-    nonisolated public func photoOutput(_ output: AVCapturePhotoOutput, didFinishProcessingPhoto photo: AVCapturePhoto, error: Error?) {
-        let result: Result<CIImage, Error>
-        if let data = photo.fileDataRepresentation(), let image = CIImage(data: data, options: [.applyOrientationProperty: true]) {
-            result = .success(image.transformed(by: CGAffineTransform(translationX: -image.extent.minX, y: -image.extent.minY)))
-        } else {
-            result = .failure(error ?? NSError(domain: "AurumCamera", code: 1))
-        }
-        Task { @MainActor in
-            self.photoContinuation?.resume(with: result)
-            self.photoContinuation = nil
-        }
+/// Holds a photo between the camera's two calls, which come on its own queue.
+private final class PhotoBox: @unchecked Sendable {
+    private let lock = NSLock()
+    private var photo: CapturedPhoto?
+
+    func put(_ photo: CapturedPhoto) {
+        lock.lock(); self.photo = photo; lock.unlock()
+    }
+
+    func take() -> CapturedPhoto? {
+        lock.lock(); defer { photo = nil; lock.unlock() }
+        return photo
     }
 }
 
-/// Grades camera frames off the main thread and feeds the recorder.
-final class FrameProcessor: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate, AVCaptureAudioDataOutputSampleBufferDelegate, @unchecked Sendable {
-    private let lock = NSLock()
-    private var graph: FilterGraph
-    private var document: EditDocument?
-    private let context = CIContext(options: [.cacheIntermediates: false])
-    var isMirrored = false
-    var onPreview: ((CGImage) -> Void)?
-    var onRecordingTime: ((Double) -> Void)?
+enum CameraError: Error {
+    /// The session is not running, for example just after a phone call.
+    case notReady
+    case noPhoto
+}
 
-    // Recording state, touched only on the capture queue except where locked.
-    private var writer: AVAssetWriter?
-    private var videoInput: AVAssetWriterInput?
-    private var audioInput: AVAssetWriterInput?
-    private var adaptor: AVAssetWriterInputPixelBufferAdaptor?
-    private var startTime: CMTime?
-    private var pendingURL: URL?
-    private var stopContinuation: CheckedContinuation<URL?, Never>?
-
-    /// Longest side of preview frames.
-    static let previewSize: CGFloat = 1280
-
-    init(graph: FilterGraph) {
-        self.graph = graph
+extension CameraController: AVCapturePhotoCaptureDelegate {
+    nonisolated public func photoOutput(_ output: AVCapturePhotoOutput, didFinishProcessingPhoto photo: AVCapturePhoto, error: Error?) {
+        guard error == nil, let data = photo.fileDataRepresentation() else { return }
+        captured.put(CapturedPhoto(data: data, fileExtension: CameraHardware.isJPEG(data) ? "jpg" : "heic"))
     }
 
-    func setDocument(_ document: EditDocument) {
-        lock.lock(); self.document = document; lock.unlock()
-    }
-
-    func graded(_ image: CIImage, document: EditDocument) -> CIImage {
-        var doc = document
-        doc.crop = .identity
-        return graph.apply(doc, to: image)
-    }
-
-    func captureOutput(_ output: AVCaptureOutput, didOutput sampleBuffer: CMSampleBuffer, from connection: AVCaptureConnection) {
-        if output is AVCaptureAudioDataOutput {
-            appendAudio(sampleBuffer)
-            return
-        }
-        guard let pixelBuffer = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
-        lock.lock(); let doc = document; lock.unlock()
-        let frame = CIImage(cvPixelBuffer: pixelBuffer)
-        let output = doc.map { graded(frame, document: $0) } ?? frame
-        let time = CMSampleBufferGetPresentationTimeStamp(sampleBuffer)
-        appendVideo(output, at: time, size: frame.extent.size)
-
-        let scale = min(1, Self.previewSize / max(output.extent.width, output.extent.height))
-        let small = output.transformed(by: CGAffineTransform(scaleX: scale, y: scale))
-        if let cg = context.createCGImage(small, from: small.extent) { onPreview?(cg) }
-    }
-
-    // MARK: Recording
-
-    func startRecording(to url: URL) {
-        lock.lock(); pendingURL = url; lock.unlock()
-    }
-
-    func stopRecording() async -> URL? {
-        await withCheckedContinuation { continuation in
-            lock.lock()
-            guard let writer, let videoInput else {
-                pendingURL = nil
-                lock.unlock()
-                continuation.resume(returning: nil)
-                return
-            }
-            stopContinuation = continuation
-            self.writer = nil
-            lock.unlock()
-            videoInput.markAsFinished()
-            audioInput?.markAsFinished()
-            let url = writer.outputURL
-            writer.finishWriting { [weak self] in
-                guard let self else { return }
-                self.lock.lock()
-                let c = self.stopContinuation
-                self.stopContinuation = nil
-                self.videoInput = nil
-                self.audioInput = nil
-                self.adaptor = nil
-                self.startTime = nil
-                self.lock.unlock()
-                c?.resume(returning: writer.status == .completed ? url : nil)
-            }
-        }
-    }
-
-    private func appendVideo(_ image: CIImage, at time: CMTime, size: CGSize) {
-        lock.lock()
-        if writer == nil, let url = pendingURL {
-            pendingURL = nil
-            setUpWriter(url: url, size: size, at: time)
-        }
-        let input = videoInput, adaptor = self.adaptor, start = startTime
-        lock.unlock()
-        guard let input, let adaptor, let start, input.isReadyForMoreMediaData,
-              let pool = adaptor.pixelBufferPool else { return }
-        var buffer: CVPixelBuffer?
-        CVPixelBufferPoolCreatePixelBuffer(nil, pool, &buffer)
-        guard let buffer else { return }
-        context.render(image, to: buffer)
-        adaptor.append(buffer, withPresentationTime: time)
-        onRecordingTime?(CMTimeSubtract(time, start).seconds)
-    }
-
-    private func appendAudio(_ sample: CMSampleBuffer) {
-        lock.lock(); let input = audioInput, started = startTime != nil; lock.unlock()
-        guard started, let input, input.isReadyForMoreMediaData else { return }
-        input.append(sample)
-    }
-
-    /// Called with the lock held.
-    private func setUpWriter(url: URL, size: CGSize, at time: CMTime) {
-        try? FileManager.default.removeItem(at: url)
-        guard let writer = try? AVAssetWriter(outputURL: url, fileType: .mov) else { return }
-        let video = AVAssetWriterInput(mediaType: .video, outputSettings: [
-            AVVideoCodecKey: AVVideoCodecType.hevc,
-            AVVideoWidthKey: size.width,
-            AVVideoHeightKey: size.height
-        ])
-        video.expectsMediaDataInRealTime = true
-        let audio = AVAssetWriterInput(mediaType: .audio, outputSettings: [
-            AVFormatIDKey: kAudioFormatMPEG4AAC,
-            AVNumberOfChannelsKey: 1,
-            AVSampleRateKey: 44_100,
-            AVEncoderBitRateKey: 128_000
-        ])
-        audio.expectsMediaDataInRealTime = true
-        let adaptor = AVAssetWriterInputPixelBufferAdaptor(assetWriterInput: video, sourcePixelBufferAttributes: [
-            kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA,
-            kCVPixelBufferWidthKey as String: size.width,
-            kCVPixelBufferHeightKey as String: size.height
-        ])
-        if writer.canAdd(video) { writer.add(video) }
-        if writer.canAdd(audio) { writer.add(audio) }
-        writer.startWriting()
-        writer.startSession(atSourceTime: time)
-        self.writer = writer
-        self.videoInput = video
-        self.audioInput = audio
-        self.adaptor = adaptor
-        self.startTime = time
+    /// Always the last call for a photo, whether it worked or not.
+    nonisolated public func photoOutput(_ output: AVCapturePhotoOutput, didFinishCaptureFor resolvedSettings: AVCaptureResolvedPhotoSettings, error: Error?) {
+        Task { @MainActor in self.finishPhoto(error: error) }
     }
 }

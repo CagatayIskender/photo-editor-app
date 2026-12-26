@@ -17,16 +17,15 @@
     <string name="s_lld_couldn_t_be_opened_or_saved_the_others_are_s">%d kare açılamadı veya kaydedilemedi. Diğerleri güvende.</string>
     <string name="s_lld_days_in_a_row">Üst üste %d gün</string>
     <string name="s_lld_frames_free_no_limit_with_membership">%d kare ücretsiz, üyelikle sınırsız</string>
+    <string name="s_lld_items_couldn_t_be_opened">%d kare açılamadı</string>
     <string name="s_lld_items_deleted">%d öğe silindi</string>
     <string name="s_lld_looks">%d görünüm</string>
     <string name="s_lld_member_items_in_this_edit">Bu düzenlemede %d üye öğesi var</string>
     <string name="s_lld_member_items_in_this_video">Bu videoda %d üye öğesi var</string>
     <string name="s_lld_more_in_the_same_look">Aynı görünümle %d kare daha</string>
     <string name="s_lld_more_saved_to_photos">%d kare daha Fotoğraflar\'da</string>
-    <string name="s_lld_of_lld_picked">%1$d / %2$d seçildi</string>
     <string name="s_lld_panels_saved_to_photos_in_order">%d panel sırasıyla Fotoğraflar\'a kaydedildi.</string>
     <string name="s_lld_photos_or_clips">%d kare</string>
-    <string name="s_lld_picked">%d seçildi</string>
     <string name="s_lld_prints">%d baskı</string>
     <string name="s_lld_prints_mostly">%1$d baskı, en çok %2$s.</string>
     <string name="s_lld_s">%d sn</string>
@@ -39,7 +38,6 @@
     <string name="s_1_member_item_in_this_edit">Bu düzenlemede 1 üye öğesi var</string>
     <string name="s_1_member_item_in_this_video">Bu videoda 1 üye öğesi var</string>
     <string name="s_1_photo_or_clip">1 kare</string>
-    <string name="s_1_picked">1 seçildi</string>
     <string name="s_1_print">1 baskı</string>
     <string name="s_1_sticker">1 çıkartma</string>
     <string name="s_1_template">1 şablon</string>
@@ -51,7 +49,6 @@
     <string name="s_a_roll_of_film_frame_by_frame">Kare kare bir film rulosu.</string>
     <string name="s_a_slow_day_in_good_light">Güzel ışıkta sakin bir gün.</string>
     <string name="s_aurum_can_see_only_the_photos_you_pick_nothing_i">AURUM yalnızca seçtiğin fotoğrafları görebilir. Hiçbir şey yüklenmez.</string>
-    <string name="s_aurum_can_see_only_the_photos_you_selected_you_c">AURUM yalnızca seçtiğin fotoğrafları görebilir. Bunu Ayarlar\'dan değiştirebilirsin.</string>
     <string name="s_aurum_needs_permission_to_add_photos_you_can_all">AURUM\'un fotoğraf ekleyebilmesi için izne ihtiyacı var. Ayarlar\'dan izin verebilirsin.</string>
     <string name="s_aurum_needs_permission_to_add_videos_you_can_all">AURUM\'un video ekleyebilmesi için izin gerekiyor. Bunu Ayarlar\'dan verebilirsin.</string>
     <string name="s_above">Yukarıdan</string>
@@ -63,7 +60,6 @@
     <string name="s_adjust">Ayarla</string>
     <string name="s_adjustments_only">Yalnızca ayarlar</string>
     <string name="s_after_hours">Gece Mesaisi</string>
-    <string name="s_all">Tümü</string>
     <string name="s_all_lld">Tümü %d</string>
     <string name="s_all_lld_looks_without_the_2048_px_limit_or_the_m">%d görünümün tamamı. 2048 piksel sınırı yok, filigran yok.</string>
     <string name="s_all_faces">Tüm yüzler</string>
@@ -73,6 +69,7 @@
     <string name="s_aspect">En-boy</string>
     <string name="s_atelier">Atölye</string>
     <string name="s_atelier_diary">Atölye Günlüğü</string>
+    <string name="s_automatic">Otomatik</string>
     <string name="s_back">Geri</string>
     <string name="s_back_to_the_six_frames">Altı kareye dön</string>
     <string name="s_background">Arka plan</string>
@@ -101,7 +98,7 @@
     <string name="s_camera_preview">Kamera önizlemesi</string>
     <string name="s_camera_preview_with_the_look">Kamera önizlemesi, %s görünümüyle</string>
     <string name="s_cancel">Vazgeç</string>
-    <string name="s_carousel">Kaydırmalı</string>
+    <string name="s_carousel">Kaydırmalı gönderi</string>
     <string name="s_carry_on_in_the_same_look">Aynı görünümle devam et</string>
     <string name="s_cascade">Çağlayan</string>
     <string name="s_celestial">Göksel</string>
@@ -115,6 +112,8 @@
     <string name="s_choose_a_template_add_your_photos_and_clips_and">Bir şablon seç, fotoğraflarını ve kliplerini ekle; AURUM onları ritme göre kurgulasın.</string>
     <string name="s_choose_a_wide_photo">Geniş bir fotoğraf seç</string>
     <string name="s_choose_a_wide_photo_to_begin">Başlamak için geniş bir fotoğraf seç</string>
+    <string name="s_choose_again">Yeniden seç</string>
+    <string name="s_choose_others">Başka fotoğraf seç</string>
     <string name="s_choose_photos">Fotoğraf seç</string>
     <string name="s_choose_photos_and_clips">Fotoğraf ve klip seç</string>
     <string name="s_choose_the_rest_of_the_roll_and_it_all_gets_the">Rulonun kalanını seç, hepsi aynı ayarları alsın.</string>
@@ -138,6 +137,7 @@
     <string name="s_constellation">Takımyıldız</string>
     <string name="s_contact_sheet">Kontakt Baskı</string>
     <string name="s_continue">Devam et</string>
+    <string name="s_continue_with_the_other_lld">Diğer %d kareyle devam et</string>
     <string name="s_contrast">Kontrast</string>
     <string name="s_corners">Köşeler</string>
     <string name="s_couldn_t_build_the_video">Video oluşturulamadı</string>
@@ -199,6 +199,8 @@
     <string name="s_featured_collection">ÖNE ÇIKAN KOLEKSİYON</string>
     <string name="s_fade">Soldurma</string>
     <string name="s_features">Detaylar</string>
+    <string name="s_fetching_lld_of_lld">%1$d / %2$d alınıyor…</string>
+    <string name="s_fetching_from_photos">Fotoğraflar\'dan alınıyor…</string>
     <string name="s_fewer_panels">Daha az panel</string>
     <string name="s_film">Film</string>
     <string name="s_film_analog">Film ve Analog</string>
@@ -264,6 +266,7 @@
     <string name="s_holly">Çobanpüskülü</string>
     <string name="s_home_video_warmth">Ev videosu sıcaklığı.</string>
     <string name="s_horizon">Ufuk</string>
+    <string name="s_if_it_is_in_icloud_check_your_connection_and_try">iCloud\'daysa bağlantını kontrol edip tekrar dene.</string>
     <string name="s_if_you_d_rather_not_continue_cancel_in_google_pl">Devam etmek istemezsen o güne kadar Google Play\'den iptal et, ücret alınmaz.</string>
     <string name="s_if_you_d_rather_not_continue_cancel_in_settings">Devam etmek istemezsen en az bir gün önce Ayarlar\'dan iptal et, ücret alınmaz.</string>
     <string name="s_import_a_song">Şarkı içe aktar</string>
@@ -338,7 +341,6 @@
     <string name="s_no_membership_was_found_for_this_apple_id">Bu Apple ID için üyelik bulunamadı.</string>
     <string name="s_no_membership_was_found_for_this_google_account">Bu Google hesabı için üyelik bulunamadı.</string>
     <string name="s_no_music">Müzik yok</string>
-    <string name="s_no_photos_yet">Henüz fotoğraf yok.</string>
     <string name="s_no_presets_yet">Henüz ön ayar yok</string>
     <string name="s_no_prints_yet">Henüz baskı yok</string>
     <string name="s_no_templates_yet">Henüz şablon yok.</string>
@@ -350,11 +352,12 @@
     <string name="s_not_saved">Kaydedilemedi</string>
     <string name="s_not_selected">Seçili değil</string>
     <string name="s_notes">Notlar</string>
-    <string name="s_nothing_here_yet">Burada henüz bir şey yok.</string>
     <string name="s_notifications_are_off_so_we_can_t_remind_you_two">Bildirimler kapalı, bu yüzden haber veremeyiz. Karar için iki günün kalır.</string>
     <string name="s_original">ORİJİNAL</string>
     <string name="s_off">Kapalı</string>
+    <string name="s_on">Açık</string>
     <string name="s_on_your_phone">Telefonunda</string>
+    <string name="s_one_item_couldn_t_be_opened">Bir kare açılamadı</string>
     <string name="s_one_look_for_a_whole_roll_at_once">Bütün ruloya tek seferde aynı görünüm</string>
     <string name="s_one_photo_many_panels">Tek fotoğraf, birçok panel</string>
     <string name="s_onyx">Oniks</string>
@@ -373,14 +376,13 @@
     <string name="s_oval_frame">Oval Çerçeve</string>
     <string name="s_panel_lld_of_lld">Panel %1$d / %2$d</string>
     <string name="s_panels">Paneller</string>
+    <string name="s_part_of_the_photo_to_cut">Fotoğrafın kesilecek bölümü</string>
     <string name="s_pause">Duraklat</string>
     <string name="s_pause_the_reel">Makarayı durdur</string>
     <string name="s_pearl_string">İnci Dizisi</string>
+    <string name="s_photo">Fotoğraf</string>
     <string name="s_photo_lld">Fotoğraf %d</string>
     <string name="s_photo_lld_seconds">Fotoğraf %1$d, %2$s saniye</string>
-    <string name="s_photo_access_is_off">Fotoğraf erişimi kapalı</string>
-    <string name="s_photo">Fotoğraf, %s</string>
-    <string name="s_photos">Fotoğraflar</string>
     <string name="s_photos_have_no_sound">Fotoğrafların sesi yoktur.</string>
     <string name="s_photos_without_the_2048_px_limit_or_the_mark">2048 piksel sınırı ve filigran olmadan fotoğraf</string>
     <string name="s_photos_you_save_from_aurum_are_kept_here_month_b">AURUM\'dan kaydettiğin fotoğraflar ay ay burada durur.</string>
@@ -418,7 +420,6 @@
     <string name="s_recording">Kaydediliyor, %s</string>
     <string name="s_redo">Yinele</string>
     <string name="s_refine">İnce ayar</string>
-    <string name="s_release_to_stop">Durdurmak için bırak</string>
     <string name="s_remove">Kaldır</string>
     <string name="s_remove_from_saved">Kaydedilenlerden çıkar</string>
     <string name="s_remove_from_the_vault">Kasadan kaldır</string>
@@ -461,6 +462,7 @@
     <string name="s_seasonal">Mevsimlik</string>
     <string name="s_seasons">Mevsimler</string>
     <string name="s_see_it_and_share_it">Gör ve paylaş</string>
+    <string name="s_see_membership">Üyeliği gör</string>
     <string name="s_see_the_templates">Şablonları gör</string>
     <string name="s_select_then_select_another_photo_to_swap">Seç, ardından yer değiştirmek için başka bir fotoğraf seç</string>
     <string name="s_selected">Seçili</string>
@@ -484,12 +486,14 @@
     <string name="s_six_more">6 kare daha</string>
     <string name="s_skin">Cilt</string>
     <string name="s_slide">Kaydırma</string>
+    <string name="s_slide_the_gold_frame_to_choose_the_part_to_cut">Kesilecek bölümü seçmek için altın çerçeveyi kaydır.</string>
     <string name="s_slower_clips_last_longer_on_the_timeline">Yavaşlatılan klipler zaman çizelgesinde daha uzun sürer.</string>
     <string name="s_smooth_skin">Pürüzsüz cilt</string>
     <string name="s_snowflake">Kar Tanesi</string>
     <string name="s_soft_focus">Yumuşak Odak</string>
     <string name="s_soft_haze">Yumuşak Pus</string>
     <string name="s_soft_studio">Yumuşak Stüdyo</string>
+    <string name="s_some_photos_are_no_longer_on_this_phone_the_rest">Bazı fotoğraflar artık bu telefonda yok. Kolajın kalanı burada.</string>
     <string name="s_some_photos_or_clips_are_no_longer_on_this_phone">Bazı kareler artık bu telefonda yok. Videonun kalanı burada.</string>
     <string name="s_spacing">Aralık</string>
     <string name="s_sparkle">Işıltı</string>
@@ -508,6 +512,7 @@
     <string name="s_straighten">Düzelt</string>
     <string name="s_straighten_883786">Ufku %s° düzelt</string>
     <string name="s_structure">Yapı</string>
+    <string name="s_suggest_photos_from_the_same_day">Aynı günün fotoğraflarını öner</string>
     <string name="s_sun_on_stone_salt_in_the_air">Taşta güneş, havada tuz.</string>
     <string name="s_sunburst">Güneş Işınları</string>
     <string name="s_swing">Salınım</string>
@@ -520,11 +525,9 @@
     <string name="s_tap_a_photo_to_select_it">Seçmek için bir fotoğrafa dokun.</string>
     <string name="s_tap_an_effect_to_add_it_to_the_whole_video">Tüm videoya eklemek için bir efekte dokun.</string>
     <string name="s_tap_another_photo_to_swap_or_drag_and_pinch_to_f">Yer değiştirmek için başka bir fotoğrafa dokun ya da çerçevelemek için sürükle ve sıkıştır.</string>
-    <string name="s_tap_for_photo_hold_for_video">Fotoğraf için dokun · video için basılı tut</string>
     <string name="s_tap_text_on_the_photo_to_edit_it_drag_pinch_and">Düzenlemek için fotoğraftaki yazıya dokun. Yerleştirmek için sürükle, sıkıştır ve döndür.</string>
     <string name="s_tap_to_enlarge_keep_the_one_you_like">Dokun, büyüsün. Beğendiğini tut.</string>
     <string name="s_tap_to_make_a_fix_tap_again_to_undo_it_it_all_ha">Dokununca uygulanır, yeniden dokununca geri alınır. Hepsi telefonunda olur.</string>
-    <string name="s_tap_to_take_a_photo_touch_and_hold_to_record_a_v">Fotoğraf çekmek için dokun. Video kaydetmek için basılı tut.</string>
     <string name="s_tape_memories">Kaset Anıları</string>
     <string name="s_tape_start">Kaset Başı</string>
     <string name="s_tape_tracking">Bant izi</string>
@@ -546,6 +549,8 @@
     <string name="s_the_first_clip_opens_the_video_so_it_has_no_tran">İlk klip videoyu açar, bu yüzden geçişi yoktur. Sonraki bir klibi seç.</string>
     <string name="s_the_frame_you_left">Yarım bıraktığın kare</string>
     <string name="s_the_largest_size_this_phone_can_make_no_watermar">Bu telefonun çıkarabildiği en büyük boyut, filigransız</string>
+    <string name="s_the_microphone_is_off_so_the_video_will_be_silen">Mikrofon kapalı, video sessiz olacak. Ayarlar\'dan izin verebilirsin.</string>
+    <string name="s_the_photo_couldn_t_be_saved_free_up_some_space_a">Fotoğraf kaydedilemedi. Biraz yer açıp tekrar dene.</string>
     <string name="s_the_photo_couldn_t_be_taken_please_try_again">Fotoğraf çekilemedi. Lütfen tekrar dene.</string>
     <string name="s_the_purchase_didn_t_go_through_you_haven_t_been">Satın alma tamamlanamadı. Hesabından ücret alınmadı.</string>
     <string name="s_the_video_couldn_t_be_saved_please_try_again">Video kaydedilemedi. Lütfen tekrar dene.</string>
@@ -553,6 +558,7 @@
     <string name="s_the_whole_atelier_unlocked">Tüm atölye, artık açık.</string>
     <string name="s_the_whole_roll_at_once">Bütün rulo tek seferde.</string>
     <string name="s_the_whole_roll_in">Bütün rulo %s olsun.</string>
+    <string name="s_the_work_you_left">Yarım bıraktığın çalışma</string>
     <string name="s_they_are_all_in_the_aurum_album">Hepsi AURUM albümünde.</string>
     <string name="s_this_draft_could_not_be_opened">Bu taslak açılamadı.</string>
     <string name="s_this_edit_uses_member_items">Bu düzenleme üye öğeleri kullanıyor</string>
@@ -568,8 +574,6 @@
     <string name="s_timer_off">Zamanlayıcı kapalı</string>
     <string name="s_tint">Ton</string>
     <string name="s_title_card">Başlık Kartı</string>
-    <string name="s_to_edit_a_photo_allow_aurum_to_access_your_photo">Fotoğraf düzenlemek için Ayarlar\'dan AURUM\'un fotoğraflarına erişmesine izin ver.</string>
-    <string name="s_to_make_a_video_allow_aurum_to_access_your_photo">Video hazırlamak için Ayarlar\'dan AURUM\'un fotoğraflarına ve videolarına erişmesine izin ver.</string>
     <string name="s_to_shoot_with_a_look_applied_allow_aurum_to_use">Görünüm uygulanmış halde çekim yapmak için Ayarlar\'dan AURUM\'un kamerayı kullanmasına izin ver. Fotoğrafların iPhone\'unda kalır.</string>
     <string name="s_to_shoot_with_a_look_applied_allow_aurum_to_use_975870">Görünüm uygulayarak çekim yapmak için Ayarlar\'dan AURUM\'un kamerayı kullanmasına izin ver. Fotoğrafların telefonunda kalır.</string>
     <string name="s_today">Bugün</string>
@@ -578,6 +582,7 @@
     <string name="s_trim">Kısalt</string>
     <string name="s_triptych">Triptik</string>
     <string name="s_try_again">Tekrar dene</string>
+    <string name="s_try_it_anyway">Yine de dene</string>
     <string name="s_turn_dial_sound_off">Kadran sesini kapat</string>
     <string name="s_turn_dial_sound_on">Kadran sesini aç</string>
     <string name="s_turn_on_notifications">Bildirimleri aç</string>
@@ -597,8 +602,6 @@
     <string name="s_vibrance">Canlılık</string>
     <string name="s_video">Video</string>
     <string name="s_video_preview">Video önizlemesi</string>
-    <string name="s_video_675f75">Video, %s</string>
-    <string name="s_videos">Videolar</string>
     <string name="s_vignette">Vinyet</string>
     <string name="s_vitrine">Vitrin</string>
     <string name="s_volume">Ses</string>
@@ -624,12 +627,16 @@
     <string name="s_your_free_trial_ends_on">Ücretsiz denemen %s tarihinde bitiyor</string>
     <string name="s_your_latest_print">Son baskın</string>
     <string name="s_your_photo">Fotoğrafın</string>
+    <string name="s_your_photo_is_safe_in_aurum_but_it_couldn_t_be_a">Fotoğrafın AURUM\'da duruyor ama Fotoğraflar\'a eklenemedi.</string>
+    <string name="s_your_photo_is_safe_in_aurum_to_add_it_to_photos">Fotoğrafın AURUM\'da duruyor. Fotoğraflar\'a da eklenmesi için Ayarlar\'dan izin ver.</string>
     <string name="s_your_photo_never_leaves_your_phone">Fotoğrafın telefonundan çıkmaz.</string>
     <string name="s_your_photo_with_the_look">Fotoğrafın, %s görünümüyle</string>
     <string name="s_your_photo_drag_to_brush_over_what_should_be_rem">Fotoğrafın. Kaldırılacak şeyin üzerini fırçalamak için sürükle.</string>
     <string name="s_your_purchase_is_waiting_for_approval_we_ll_unlo">Satın alımın onay bekliyor. Onaylanır onaylanmaz üyeliğini açacağız.</string>
+    <string name="s_your_video_is_safe_in_aurum_but_it_couldn_t_be_a">Videon AURUM\'da duruyor ama Fotoğraflar\'a eklenemedi.</string>
+    <string name="s_your_video_is_safe_in_aurum_to_add_it_to_photos">Videon AURUM\'da duruyor. Fotoğraflar\'a da eklenmesi için Ayarlar\'dan izin ver.</string>
     <string name="s_your_words">Sözlerin</string>
     <string name="s_zoom">Yakınlaştırma</string>
-    <string name="s_picked_lld">%d. seçim</string>
+    <string name="s_is_for_members_try_it_freely_membership_is_asked">“%s” üyelere özel. Dilediğince dene; üyelik yalnızca kaydederken istenir.</string>
     <string name="s_is_ready_pick_a_photo_to_use_it">“%s” hazır. Kullanmak için bir fotoğraf seç.</string>
 </resources>

@@ -5,13 +5,15 @@ import AurumDesign
 /// After a save: the fresh print, and the offer to give the rest of the roll
 /// the same look. New prints come out of the slot one after another.
 struct SavedView: View {
+    let app: AppModel
     @ObservedObject var model: ExportViewModel
     let picture: CGImage?
     let showPaywall: () -> Void
     let onDone: () -> Void
     private let roll: RollModel?
 
-    init(model: ExportViewModel, roll: RollModel?, picture: CGImage?, showPaywall: @escaping () -> Void, onDone: @escaping () -> Void) {
+    init(app: AppModel, model: ExportViewModel, roll: RollModel?, picture: CGImage?, showPaywall: @escaping () -> Void, onDone: @escaping () -> Void) {
+        self.app = app
         self.model = model
         self.roll = roll
         self.picture = picture
@@ -21,7 +23,7 @@ struct SavedView: View {
 
     var body: some View {
         if let roll {
-            RollView(model: model, roll: roll, picture: picture, showPaywall: showPaywall, onDone: onDone)
+            RollView(app: app, model: model, roll: roll, picture: picture, showPaywall: showPaywall, onDone: onDone)
         } else {
             VStack(spacing: Spacing.m) {
                 SavedBar(isCloseHidden: false, onClose: onDone)
@@ -69,11 +71,13 @@ private struct ShareButton: View {
 }
 
 private struct RollView: View {
+    let app: AppModel
     @ObservedObject var model: ExportViewModel
     @ObservedObject var roll: RollModel
     let picture: CGImage?
     let showPaywall: () -> Void
     let onDone: () -> Void
+    @State private var isPicking = false
 
     private static let margin: CGFloat = 20
     static let pictureSize = CGSize(width: 96, height: 120)
@@ -91,15 +95,19 @@ private struct RollView: View {
                     VStack(alignment: .leading, spacing: 0) {
                         // What the words and the strip leave free.
                         stage.frame(height: min(max(geo.size.height - 330, 160), 460)).padding(.horizontal, Spacing.l)
-                        if !roll.frames.isEmpty {
-                            header.padding(.horizontal, Spacing.l).padding(.top, Spacing.l).padding(.bottom, Spacing.m)
-                            strip
+                        header.padding(.horizontal, Spacing.l).padding(.top, Spacing.l).padding(.bottom, Spacing.m)
+                        strip
+                        Group {
+                            if roll.canAskForSuggestions, !roll.isPrinting {
+                                Button("Suggest photos from the same day") { Task { await roll.suggest() } }
+                                    .buttonStyle(TextActionButtonStyle())
+                            }
                             if model.entitlement == .free, !roll.isPrinting {
                                 Button("\(Roll.freeFrames) frames free, no limit with membership", action: showPaywall)
                                     .buttonStyle(TextActionButtonStyle())
-                                    .padding(.horizontal, Spacing.l)
                             }
                         }
+                        .padding(.horizontal, Spacing.l)
                     }
                 }
             }
@@ -108,6 +116,14 @@ private struct RollView: View {
         .animation(Motion.respectingReduceMotion(Motion.atelier), value: roll.isPrinting)
         .task { await roll.load() }
         .interactiveDismissDisabled(roll.isPrinting)
+        .sheet(isPresented: $isPicking) {
+            MediaPickerView(app: app, required: roll.pickLimit, accepts: .photos, title: String(localized: "Choose photos")) { picked in
+                isPicking = false
+                roll.add(picked.map(\.photo))
+            } onCancel: {
+                isPicking = false
+            }
+        }
     }
 
     /// The newest print slides out of the slot over the one before it.
@@ -151,6 +167,7 @@ private struct RollView: View {
         ScrollViewReader { proxy in
             ScrollView(.horizontal, showsIndicators: false) {
                 LazyHStack(spacing: 10) {
+                    if !roll.isPrinting { pickTile }
                     ForEach(Array(roll.frames.enumerated()), id: \.element.id) { index, frame in
                         Button { roll.toggle(frame.id); Haptics.detent() } label: { RollFrameView(frame: frame) }
                             .buttonStyle(.pressable)
@@ -171,6 +188,25 @@ private struct RollView: View {
             }
         }
         .aurumEntrance(3)
+    }
+
+    /// Any other photo in the library. A free user whose frames are used up sees the membership instead.
+    private var pickTile: some View {
+        Button { if roll.pickLimit == 0 { showPaywall() } else { isPicking = true } } label: {
+            VStack(spacing: Spacing.xs) {
+                IconView(.plus, size: 22).foregroundColor(AurumColor.accent)
+                Text("Choose others")
+                    .aurumText(.label, color: AurumColor.textSecondary)
+                    .multilineTextAlignment(.center)
+                    .minimumScaleFactor(0.8)
+            }
+            .padding(Spacing.xs)
+            .frame(width: Self.pictureSize.width, height: Self.pictureSize.height)
+            .overlay { RoundedRectangle(cornerRadius: 3).strokeBorder(AurumColor.accent.opacity(0.6), lineWidth: 1) }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.pressable)
+        .accessibilityIdentifier("roll.choose")
     }
 
     private func value(of status: RollModel.Status) -> String {
