@@ -1,7 +1,9 @@
 package com.aurum.core
 
+import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.sin
 
 /** Which part of the crop frame a finger holds: -1 is left or top, 1 is right or bottom, 0 leaves that axis alone. */
 enum class CropHandle(val horizontal: Int, val vertical: Int) {
@@ -104,6 +106,38 @@ object CropFrame {
     fun sidesAtEdge(frame: NormalizedRect): Int {
         val e = 1e-6
         return listOf(frame.x < e, frame.y < e, frame.x + frame.width > 1 - e, frame.y + frame.height > 1 - e).count { it }
+    }
+
+    /** Where [point], normalised to the cropped photo as shown, lies in the whole photo before the crop. */
+    fun sourcePoint(point: NormalizedPoint, crop: CropSpec, source: PixelSize): NormalizedPoint {
+        val frame = shown(crop)
+        var x = frame.x + point.x * frame.width
+        var y = frame.y + point.y * frame.height
+        repeat(crop.quarterTurns) {
+            val turned = y
+            y = 1 - x
+            x = turned
+        }
+        if (crop.flipVertical) y = 1 - y
+        if (crop.flipHorizontal) x = 1 - x
+        if (crop.straightenDegrees != 0.0) {
+            val w = source.width.toDouble()
+            val h = source.height.toDouble()
+            val angle = Math.toRadians(crop.straightenDegrees)
+            val scale = Straighten.coverScale(w, h, angle)
+            val dx = (x - 0.5) * w / scale
+            val dy = (y - 0.5) * h / scale
+            x = 0.5 + (dx * cos(angle) - dy * sin(angle)) / w
+            y = 0.5 + (dx * sin(angle) + dy * cos(angle)) / h
+        }
+        return NormalizedPoint(x, y)
+    }
+
+    /** A length given as a fraction of the shown photo's width, as a fraction of the whole photo's shorter side. */
+    fun sourceLength(length: Double, crop: CropSpec, source: PixelSize): Double {
+        val wide = if (crop.quarterTurns % 2 == 0) source.width * crop.rect.width else source.height * crop.rect.height
+        val scale = Straighten.coverScale(source.width.toDouble(), source.height.toDouble(), Math.toRadians(crop.straightenDegrees))
+        return length * wide / scale / min(source.width, source.height)
     }
 
     private fun hold(side: Double, room: Double) = side.coerceIn(min(MINIMUM_SIDE, room), room)

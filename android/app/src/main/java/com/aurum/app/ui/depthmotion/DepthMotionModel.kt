@@ -1,4 +1,4 @@
-package com.aurum.app.ui.autostudio
+package com.aurum.app.ui.depthmotion
 
 import android.content.Context
 import android.net.Uri

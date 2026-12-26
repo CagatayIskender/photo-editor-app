@@ -15,6 +15,7 @@ import com.aurum.app.l10n.tr
 import com.aurum.app.ui.shell.UnfinishedWork
 import com.aurum.app.ui.shell.unfinishedWork
 import com.aurum.app.ui.studio.StudioSession
+import com.aurum.app.ui.studio.StudioTool
 import com.aurum.core.EditDocument
 import com.aurum.core.Preset
 import com.aurum.core.PresetLinkCodec
@@ -41,7 +42,6 @@ sealed interface Screen {
     data class Video(val project: VideoProject?, val source: String) : Screen
     data object Templates : Screen
     data object Camera : Screen
-    data object AutoStudio : Screen
     data object DepthMotion : Screen
     data object Collage : Screen
     data object Carousel : Screen
@@ -83,6 +83,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     /** Applied to the next photo picked: a look tapped in the Salon, or a preset. */
     private var queuedLookID: String? = null
     private var queuedPreset: Preset? = null
+    /** The tool the next photo opens on, instead of the six frames. */
+    private var queuedTool: StudioTool? = null
 
     /** Set by the UI to open the system photo picker. */
     var openPicker: (() -> Unit)? = null
@@ -105,12 +107,14 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     fun startCreating(lookID: String? = null) {
         queuedLookID = lookID
         queuedPreset = null
+        queuedTool = null
         openPicker?.invoke()
     }
 
     fun usePreset(preset: Preset) {
         queuedPreset = preset
         queuedLookID = null
+        queuedTool = null
         openPicker?.invoke()
     }
 
@@ -118,12 +122,18 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     fun openVideo(project: VideoProject, source: String) { screen = Screen.Video(project, source) }
     fun openTemplates() { screen = Screen.Templates }
     fun openCamera() { screen = Screen.Camera }
-    fun openAutoStudio() { screen = Screen.AutoStudio }
+    /** Picks a photo and opens it on its suggestions. */
+    fun startFixing() {
+        queuedLookID = null
+        queuedPreset = null
+        queuedTool = StudioTool.fixes
+        openPicker?.invoke()
+    }
     fun openDepthMotion() { screen = Screen.DepthMotion }
     fun openCollage() { screen = Screen.Collage }
     fun openCarousel() { screen = Screen.Carousel }
 
-    /** Closes any full-screen flow (video, camera, Auto Studio…) and returns to the shell. */
+    /** Closes any full-screen flow (video, camera, 3D Motion…) and returns to the shell. */
     fun closeFlow() { screen = Screen.Shell }
 
     fun back() {
@@ -135,11 +145,11 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /**
-     * Opens a photo AURUM made or captured (camera shot, Auto Studio result,
-     * collage) in the Studio. [lookID] is applied first, as on iOS.
+     * Opens a photo AURUM made or captured (camera shot, collage) in the Studio. [lookID] is applied first, as on iOS.
      */
     fun openCapturedPhoto(uri: Uri, lookID: String? = null) {
         queuedPreset = null
+        queuedTool = null
         queuedLookID = lookID
         onPhotoPicked(uri)
     }
@@ -149,6 +159,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         if (uri == null) {
             queuedLookID = null
             queuedPreset = null
+            queuedTool = null
             return
         }
         val app = getApplication<Application>()
@@ -165,7 +176,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             val look = queuedLookID
             queuedLookID = null
             queuedPreset = null
-            openStudio(doc, uri, chooseLook = look == null && doc.isPristine, queuedLook = look)
+            val tool = queuedTool
+            queuedTool = null
+            openStudio(doc, uri, chooseLook = look == null && tool == null && doc.isPristine, queuedLook = look, tool = tool ?: StudioTool.looks)
         }
     }
 
@@ -225,9 +238,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     fun closeMonth() { openMonth = null }
 
-    private fun openStudio(doc: EditDocument, uri: Uri, chooseLook: Boolean, queuedLook: String?) {
+    private fun openStudio(doc: EditDocument, uri: Uri, chooseLook: Boolean, queuedLook: String?, tool: StudioTool = StudioTool.looks) {
         val session = StudioSession(getApplication(), container, uri, doc, viewModelScope)
-        session.load(chooseLook = chooseLook, queuedLookID = queuedLook)
+        session.load(chooseLook = chooseLook, queuedLookID = queuedLook, tool = tool)
         container.prefs.hasCompletedOnboarding = true
         screen = Screen.Studio(session)
     }

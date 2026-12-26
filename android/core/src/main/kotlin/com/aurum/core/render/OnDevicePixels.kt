@@ -32,6 +32,11 @@ import kotlin.math.tan
  * never changed. A person matte is one float (0...1) per pixel.
  */
 object OnDevicePixels {
+    /** How much of the frame's width a horizon must span, and how near to that any other slope may come. */
+    private const val HORIZON_SPAN = 0.42
+    private const val HORIZON_RIVAL = 0.82
+    /** Beyond this a slope is the land's own, or meant. */
+    private const val HORIZON_MOST = 6.0
 
     /** What goes behind the person in [replaceBackground]. */
     sealed interface Background {
@@ -323,9 +328,13 @@ object OnDevicePixels {
     }
 
     /** Keeps the person and puts [background] behind them. */
-    fun replaceBackground(px: IntArray, w: Int, h: Int, background: Background, matte: FloatArray): IntArray {
+    fun replaceBackground(px: IntArray, w: Int, h: Int, background: Background, matte: FloatArray): IntArray =
+        blend(px, behind(px, w, h, background, matte), matte)
+
+    /** [background] at the photo's size. */
+    internal fun behind(px: IntArray, w: Int, h: Int, background: Background, matte: FloatArray): IntArray {
         val n = w * h
-        val behind: IntArray = when (background) {
+        return when (background) {
             is Background.Color -> IntArray(n) { background.argb or -0x1000000 }
             is Background.Gradient -> IntArray(n).also { out ->
                 for (y in 0 until h) {
@@ -337,7 +346,6 @@ object OnDevicePixels {
             is Background.Blur -> backgroundBlur(px, w, h, matte, max(1.0, background.radius) * min(w, h) / 1000.0)
             is Background.Image -> aspectFill(background.pixels, background.width, background.height, w, h)
         }
-        return blend(px, behind, matte)
     }
 
     /** Scales and centres an image so it covers [w] × [h] completely. */
@@ -364,9 +372,15 @@ object OnDevicePixels {
      * on the upper middle of the frame.
      */
     fun relight(px: IntArray, w: Int, h: Int, faces: List<FaceGeometry>, direction: LightDirection, intensity: Double, matte: FloatArray?): IntArray {
+        if (intensity <= 0 || w * h == 0) return px.copyOf(w * h)
+        val (lit, light) = keyLight(px, w, h, faces, direction, intensity, matte)
+        return blend(lit, px, light)
+    }
+
+    /** The photo as the key light makes it, and how much of that light falls on each pixel. */
+    internal fun keyLight(px: IntArray, w: Int, h: Int, faces: List<FaceGeometry>, direction: LightDirection, intensity: Double, matte: FloatArray?): Pair<IntArray, FloatArray> {
         val k = intensity.coerceIn(0.0, 1.0)
         val n = w * h
-        if (k <= 0 || n == 0) return px.copyOf(n)
         // The lit version: brighter and a little warmer.
         val lit = px.copyOf(n)
         Lut3D.build { r, g, b -> ColorOps.temperature(ColorOps.exposure(doubleArrayOf(r, g, b), 0.9 * k), 0.36 * k, 0.0) }.apply(lit, n)
@@ -395,7 +409,7 @@ object OnDevicePixels {
             radial(light, w, h, cx, cy, size * 0.25, size * 1.6, max = true)
         }
         if (matte != null) for (i in 0 until n) light[i] *= matte[i]
-        return blend(lit, px, light)
+        return lit to light
     }
 
     // MARK: Portrait Looks
@@ -522,53 +536,75 @@ object OnDevicePixels {
         }
         val smooth = Blur.gaussian(luma, sw, sh, 1.0)
         val maxTan = tan(Math.toRadians(20.0))
+        // Column by column, so a line is judged by how much of the frame's width it spans. A
+        // horizon is one edge: dark below bright or the other way round, never both at once.
         val edgesX = ArrayList<Int>()
         val edgesY = ArrayList<Int>()
-        for (y in 1 until sh - 1) for (x in 1 until sw - 1) {
+        val darkens = ArrayList<Boolean>()
+        val strength = ArrayList<Float>()
+        val steps = FloatArray(sh)
+        for (x in 1 until sw - 1) for (y in 1 until sh - 1) {
             fun l(dx: Int, dy: Int) = smooth[(y + dy) * sw + x + dx]
+            if (y == 1) for (r in 1 until sh - 1) steps[r] = abs(smooth[(r + 1) * sw + x] - smooth[(r - 1) * sw + x])
+            // Only the sharpest row of an edge, or a soft one would fit many slopes.
+            if (steps[y] < steps[y - 1] || steps[y] <= steps[y + 1]) continue
             val gx = (l(1, -1) + 2 * l(1, 0) + l(1, 1)) - (l(-1, -1) + 2 * l(-1, 0) + l(-1, 1))
             val gy = (l(-1, 1) + 2 * l(0, 1) + l(1, 1)) - (l(-1, -1) + 2 * l(0, -1) + l(1, -1))
-            val mag = hypot(gx, gy)
-            if (mag < 0.25f) continue
+            val contrast = hypot(gx, gy)
+            if (contrast < 0.1f) continue
             if (abs(gx) > abs(gy) * maxTan) continue
             edgesX.add(x)
             edgesY.add(y)
+            darkens.add(gy < 0)
+            strength.add(min(contrast / 0.5f, 1f))
         }
         if (edgesX.size < sw / 2) return null
         val angleStep = 0.25
         val angles = DoubleArray(121) { -15.0 + it * angleStep }
         val diag = hypot(sw.toDouble(), sh.toDouble())
-        val rhoBins = (2 * diag).toInt() + 2
-        val acc = IntArray(angles.size * rhoBins)
+        // Bins two pixels wide, each edge counted in two neighbours, as a line may straddle them.
+        val rhoBins = diag.toInt() + 3
+        val spans = FloatArray(angles.size)
         for (a in angles.indices) {
             val t = Math.toRadians(angles[a])
             val ct = cos(t)
             val st = sin(t)
-            for (e in edgesX.indices) {
-                // rho for a line through (x, y) with slope angle t (y down).
-                val rho = edgesY[e] * ct - edgesX[e] * st
-                val bin = (rho + diag).toInt()
-                acc[a * rhoBins + bin]++
+            for (polarity in 0..1) {
+                val columns = FloatArray(rhoBins)
+                val last = IntArray(rhoBins) { -1 }
+                // The strongest edge of the column being counted.
+                val counted = FloatArray(rhoBins)
+                for (e in edgesX.indices) {
+                    if (darkens[e] != (polarity == 0)) continue
+                    // rho for a line through (x, y) with slope angle t (y down).
+                    val rho = edgesY[e] * ct - edgesX[e] * st
+                    val bin = ((rho + diag) / 2).toInt()
+                    for (b in bin..bin + 1) {
+                        if (last[b] != edgesX[e]) {
+                            last[b] = edgesX[e]
+                            counted[b] = 0f
+                        }
+                        if (strength[e] > counted[b]) {
+                            columns[b] += strength[e] - counted[b]
+                            counted[b] = strength[e]
+                        }
+                    }
+                }
+                spans[a] = max(spans[a], columns.max())
             }
         }
-        var best = -1
-        var bestVotes = 0
-        for (i in acc.indices) {
-            // Count a line together with its two neighbouring rho bins, as an edge may straddle them.
-            val rb = i % rhoBins
-            var v = acc[i]
-            if (rb > 0) v += acc[i - 1]
-            if (rb < rhoBins - 1) v += acc[i + 1]
-            if (v > bestVotes) {
-                bestVotes = v
-                best = i
-            }
-        }
-        // The line must run across most of the frame.
-        if (best < 0 || bestVotes < sw * 0.6) return null
-        val slope = angles[best / rhoBins]
+        // The middle of the best stretch, since neighbouring angles often tie.
+        val most = spans.max()
+        val first = spans.indexOfFirst { it > most * 0.995f }
+        val finish = spans.indexOfLast { it > most * 0.995f }
+        // The line must run across most of the frame, and no other slope may do nearly as well.
+        if (most < sw * HORIZON_SPAN || (finish - first) * angleStep > 1.5) return null
+        val best = (first + finish) / 2
+        val rival = spans.indices.filter { abs(it - best) * angleStep > 2.0 }.maxOf { spans[it] }
+        if (rival > most * HORIZON_RIVAL) return null
         // A line rising to the right has a negative slope angle (y points down): that is a counter-clockwise tilt.
-        val degrees = -slope
+        val degrees = -(angles[first] + angles[finish]) / 2
+        if (abs(degrees) > HORIZON_MOST) return null
         return if (abs(degrees) < 1e-9) 0.0 else degrees
     }
 

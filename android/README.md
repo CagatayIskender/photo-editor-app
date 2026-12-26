@@ -124,7 +124,7 @@ There is also `render/PixelRenderer`: a CPU renderer for looks and adjustments, 
 - **Video editor** (`ui/video`, `video/`): clips and photos from the picker, trim, split, speed, reverse, transitions, looks, animated effects, text layers, intro/outro cards and imported music with beat detection. Preview and export run through Media3 Transformer with one GPU shader (`AurumFrameEffect`); exports go to `Movies/AURUM`, 1920 px with the mark for free users, up to 4K for members.
 - **Templates** (`ui/templates`): beat templates built with `TemplateBuilder`, then opened in the video editor.
 - **Camera** (`ui/camera`, `camera/`): CameraX with the chosen look applied live (a 25³ LUT on analysis frames), front/back, flash, timer, grid and tap to focus. The shot opens in the Studio wearing the look.
-- **Auto Studio** (`ui/autostudio`, `ondevice/`): auto enhance, portrait blur, background, relight, retouch, straighten, object removal (classic inpainting in `core/Inpainting`) and portrait looks. Everything runs on the phone: ML Kit face detection and selfie segmentation with bundled models, plus pixel processing. Nothing is uploaded and there is no generative AI.
+- **Fixes and eraser** (`ui/studio/FixesPanel`, `ui/studio/Eraser`, `imaging/PhotoTouching`, `ondevice/`): the photo is looked at once and what it could do with is offered as the Studio's first tool: level the horizon, balance colour, enhance, smooth skin, light on faces, a softer or different background. The eraser in Retouch fills what is brushed over from its surroundings (classic inpainting in `core/Inpainting`). Everything runs on the phone: ML Kit face detection and selfie segmentation with bundled models, plus pixel processing. Changes to the photo itself are stored as recipes (`core/PhotoTouch`), never baked in.
 - **3D Motion**: estimated depth (ground gradient plus the ML Kit person mask), near/far layers with a blur fill, live preview, and MP4 export with MediaCodec.
 - **Collage and Carousel** (`ui/collage`, `collage/`): layouts, pan and zoom per cell, spacing, corners, background; carousel panels for swipe posts.
 - **Motion** (`ui/common/MotionKit.kt`): entrances, press states, shimmer, ambient glow, drawn checkmark and gold progress ring, all still or fade-only when "Remove animations" is on.
@@ -150,7 +150,7 @@ These are approximations of Core Image, where Core Image has no public formula:
 ## Not on Android yet
 
 - **3D Motion** always estimates depth: Android has no common way to read Portrait-mode depth maps.
-- **Auto Studio** scene labels are "sky" and "people" only (no bundled scene classifier); the horizon finder, auto tone, red-eye and noise reduction are pixel approximations of the Core Image and Vision versions.
+- **Suggestions**: scene labels are "sky" and "people" only (no bundled scene classifier); the horizon finder, auto tone, red-eye and noise reduction are pixel approximations of the Core Image and Vision versions.
 - **Video**: the preview re-renders about 350 ms after an edit; during a transition the outgoing clip is a held last frame. Bloom has no blur in video. Film looks keep their colour, halation, leaks, grain and dust in video, but not lens softness, hairs and scratches.
 - The licensed music library is still empty on both platforms; songs can be imported from Files.
 - **Member exports** use full resolution up to what the heap allows (`largeHeap`, about 24 bytes per pixel at peak). Larger photos are scaled to fit, which on most devices means roughly 12–25 MP. Tiled rendering would remove that limit.

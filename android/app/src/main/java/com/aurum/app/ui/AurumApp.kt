@@ -23,8 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Modifier
 import com.aurum.app.ui.common.motion
-import com.aurum.app.ui.autostudio.AutoStudioScreen
-import com.aurum.app.ui.autostudio.DepthMotionScreen
+import com.aurum.app.ui.depthmotion.DepthMotionScreen
 import com.aurum.app.ui.camera.CameraScreen
 import com.aurum.app.ui.collage.CarouselScreen
 import com.aurum.app.ui.collage.CollageScreen
@@ -74,7 +73,6 @@ fun AurumApp(model: AppViewModel) {
                 is Screen.Video -> VideoEditorScreen(model, screen.project, screen.source)
                 Screen.Templates -> TemplatesScreen(model)
                 Screen.Camera -> CameraScreen(model)
-                Screen.AutoStudio -> AutoStudioScreen(model)
                 Screen.DepthMotion -> DepthMotionScreen(model)
                 Screen.Collage -> CollageScreen(model)
                 Screen.Carousel -> CarouselScreen(model)

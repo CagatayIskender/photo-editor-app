@@ -2,11 +2,13 @@ package com.aurum.app.ui.studio
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -15,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.aurum.app.l10n.tr
 import com.aurum.app.l10n.trDynamic
@@ -25,11 +28,15 @@ import com.aurum.app.ui.theme.AurumType
 import com.aurum.app.ui.theme.LocalPalette
 import com.aurum.app.ui.theme.Spacing
 import com.aurum.core.FaceRetouch
+import com.aurum.core.PhotoTouch
 import com.aurum.core.RetouchControl
 import com.aurum.core.RetouchSettings
+import com.aurum.core.touch
+import com.aurum.core.withoutTouch
 
 /**
- * Face retouching, one control at a time, like Adjust (the iOS RetouchSheet).
+ * The eraser, and face retouching one control at a time, like Adjust (the iOS
+ * RetouchSheet). The eraser fills what is brushed over from its surroundings.
  * "Natural" sets a subtle starting point in one tap. Settings apply to every
  * face. Retouch is for members: it can be tried freely, and membership is
  * asked for only at export.
@@ -45,15 +52,28 @@ fun RetouchPanel(session: StudioSession) {
         if (live) session.update(doc) else session.commit(doc)
     }
 
+    // Nothing to smooth without a face, so the eraser is what comes to hand.
+    LaunchedEffect(session.analysis) {
+        if (session.analysis?.faces?.isEmpty() == true) session.isEraserOut = true
+    }
+
     val controls = RetouchControl.entries
+    val isErasing = session.isEraserOut
     val headings = mapOf(RetouchControl.smoothing to tr("Skin"), RetouchControl.teethWhitening to tr("Features"), RetouchControl.jaw to tr("Shape"))
 
     Column(Modifier.fillMaxWidth().padding(vertical = Spacing.s), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
         ControlNames(
-            controls.map { trDynamic(it.displayName) }, controls.indexOf(control),
-            isChanged = { value(controls[it]) != 0.0 },
-            headings = headings.mapKeys { controls.indexOf(it.key) },
-        ) { control = controls[it] }
+            listOf(tr("Erase")) + controls.map { trDynamic(it.displayName) }, if (isErasing) 0 else controls.indexOf(control) + 1,
+            isChanged = { if (it == 0) session.document.touch(PhotoTouch.Kind.remove) != null else value(controls[it - 1]) != 0.0 },
+            headings = headings.mapKeys { controls.indexOf(it.key) + 1 },
+        ) {
+            session.isEraserOut = it == 0
+            if (it > 0) control = controls[it - 1]
+        }
+        if (isErasing) {
+            EraserControls(session)
+            return@Column
+        }
         FilmDial(
             trDynamic(control.displayName), value(control), control.range,
             onChange = { v ->
@@ -78,4 +98,21 @@ fun RetouchPanel(session: StudioSession) {
             Text(note, style = AurumType.caption, color = p.textTertiary)
         }
     }
+}
+
+@Composable
+private fun ColumnScope.EraserControls(session: StudioSession) {
+    val p = LocalPalette.current
+    FilmDial(tr("Eraser size"), session.eraserSize, 0.0..1.0, onChange = { session.eraserSize = it }, onFinished = {})
+    val failed = session.didTouchFail
+    Text(
+        if (failed) tr("That didn't work on this photo. Please try another.") else tr("Brush over what should go. It disappears when you lift your finger."),
+        style = AurumType.caption, color = p.textTertiary, textAlign = TextAlign.Center,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.m),
+    )
+    TextAction(
+        tr("Bring back"), { session.commit(session.document.withoutTouch(PhotoTouch.Kind.remove)) },
+        enabled = session.document.touch(PhotoTouch.Kind.remove) != null, color = p.textSecondary,
+        modifier = Modifier.align(Alignment.CenterHorizontally),
+    )
 }

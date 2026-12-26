@@ -121,6 +121,8 @@ private fun PhotoViewer(session: StudioSession, comparing: Boolean) {
     val zoom = remember(session) { PhotoZoom(scope) }
     val reduce = LocalReduceMotion.current
     SideEffect { zoom.reduceMotion = reduce }
+    val eraser = remember(session) { Eraser() }
+    val isErasing = session.isErasing && !comparing
     LaunchedEffect(session, zoom) { snapshotFlow { zoom.isZoomed }.collect(session::setZoomed) }
     DisposableEffect(session) { onDispose { session.setZoomed(false) } }
 
@@ -138,6 +140,7 @@ private fun PhotoViewer(session: StudioSession, comparing: Boolean) {
         val look = session.document.lookApplications.lastOrNull()?.let { session.catalog.look(it.lookID) }
         val name = if (look != null) tr("Your photo, with the %@ look", look.name) else tr("Your photo")
         val swipeHint = tr("Swipe left or right on the photo to change the look")
+        val eraseHint = tr("Your photo. Drag to brush over what should be removed.")
         val nextLook = tr("Next look")
         val previousLook = tr("Previous look")
         val closer = tr("Actual size")
@@ -147,7 +150,7 @@ private fun PhotoViewer(session: StudioSession, comparing: Boolean) {
             Modifier
                 .fillMaxSize()
                 .semantics {
-                    contentDescription = "$name. $swipeHint"
+                    contentDescription = if (isErasing) eraseHint else "$name. $swipeHint"
                     customActions = buildList {
                         if (look != null) {
                             add(CustomAccessibilityAction(nextLook) { session.cycleLook(1); true })
@@ -156,7 +159,7 @@ private fun PhotoViewer(session: StudioSession, comparing: Boolean) {
                         add(CustomAccessibilityAction(if (zoom.isZoomed) whole else closer) { zoom.toggle(); true })
                     }
                 }
-                .pointerInput(session, zoom) { photoGestures(session, zoom) },
+                .pointerInput(session, zoom, isErasing) { if (isErasing) eraserGestures(session, zoom, eraser) else photoGestures(session, zoom) },
             contentAlignment = Alignment.Center,
         ) {
             Box(
@@ -171,6 +174,7 @@ private fun PhotoViewer(session: StudioSession, comparing: Boolean) {
                 if (!comparing) {
                     LookChangeLayer(session, look, Modifier.fillMaxSize())
                     OverlayLayer(session, zoom, Modifier.fillMaxSize())
+                    EraserStrokes(session, eraser, Modifier.fillMaxSize())
                 }
             }
         }
@@ -189,7 +193,7 @@ private fun PhotoViewer(session: StudioSession, comparing: Boolean) {
                     .padding(horizontal = Spacing.s, vertical = Spacing.xs),
             )
         }
-        ZoomHint(session, zoom, Modifier.align(Alignment.BottomCenter))
+        if (isErasing) EraserSize(session) else ZoomHint(session, zoom, Modifier.align(Alignment.BottomCenter))
     }
 }
 

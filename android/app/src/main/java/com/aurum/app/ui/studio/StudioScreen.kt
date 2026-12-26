@@ -114,6 +114,7 @@ private fun Editor(model: AppViewModel, session: StudioSession) {
                 val leave = fadeOut(motion(120))
                 AnimatedContent(session.tool, transitionSpec = { rise togetherWith leave using null }, label = "tool") { tool ->
                     when (tool) {
+                        StudioTool.fixes -> FixesPanel(session)
                         StudioTool.looks -> LooksPanel(session)
                         StudioTool.adjust -> AdjustPanel(session)
                         StudioTool.retouch -> RetouchPanel(session)
@@ -166,7 +167,12 @@ private fun ToolRail(session: StudioSession) {
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    Icon(tool.icon, null, tint = tint, modifier = Modifier.size(22.dp))
+                    // A dot when something in this photo is worth putting right.
+                    val waits = tool == StudioTool.fixes && session.hasNotableFix
+                    Icon(
+                        tool.icon, null, tint = tint,
+                        modifier = Modifier.size(22.dp).drawBehind { if (waits) drawCircle(p.accent, 2.5.dp.toPx(), Offset(size.width + 2.dp.toPx(), 2.dp.toPx())) },
+                    )
                     Text(tr(tool.titleKey), style = AurumType.caption, color = tint, maxLines = 1, softWrap = false)
                 }
             }
@@ -176,6 +182,7 @@ private fun ToolRail(session: StudioSession) {
 
 private val StudioTool.icon
     get() = when (this) {
+        StudioTool.fixes -> AurumIcons.sparkle
         StudioTool.looks -> AurumIcons.looks
         StudioTool.adjust -> AurumIcons.adjust
         StudioTool.retouch -> AurumIcons.face

@@ -96,7 +96,9 @@
     <string name="s_bright_eyes">Bright eyes</string>
     <string name="s_brighten_faces">Brighten faces</string>
     <string name="s_brightness">Brightness</string>
+    <string name="s_bring_back">Bring back</string>
     <string name="s_brush">Brush</string>
+    <string name="s_brush_over_what_should_go_it_disappears_when_you">Brush over what should go. It disappears when you lift your finger.</string>
     <string name="s_brush_over_what_shouldn_t_be_there">Brush over what shouldn\'t be there</string>
     <string name="s_brush_over_what_you_d_like_removed">Brush over what you\'d like removed.</string>
     <string name="s_brush_size">Brush size</string>
@@ -198,6 +200,7 @@
     <string name="s_enhance_retouch_remove">Enhance, retouch, remove</string>
     <string name="s_envelope">Envelope</string>
     <string name="s_erase">Erase</string>
+    <string name="s_eraser_size">Eraser size</string>
     <string name="s_estimated_depth">Estimated depth</string>
     <string name="s_every_look_effect_and_sticker">Every look, effect and sticker</string>
     <string name="s_everything_catches_the_light">Everything catches the light.</string>
@@ -217,6 +220,8 @@
     <string name="s_film_leader">Film Leader</string>
     <string name="s_fin">Fin</string>
     <string name="s_finding_depth">Finding depth…</string>
+    <string name="s_fine_tune_it_in_adjust">Fine-tune it in Adjust.</string>
+    <string name="s_fine_tune_it_in_crop">Fine-tune it in Crop.</string>
     <string name="s_finished_prints_are_already_in_photos">Finished prints are already in Photos.</string>
     <string name="s_finishing_this_frame">Finishing this frame…</string>
     <string name="s_finishing_your_collage">Finishing your collage…</string>
@@ -228,6 +233,7 @@
     <string name="s_fit_to_screen">Fit to screen</string>
     <string name="s_five_frames_one_reveal">Five frames, one reveal.</string>
     <string name="s_fix_red_eye">Fix red eye</string>
+    <string name="s_fixes">Fixes</string>
     <string name="s_flash">Flash</string>
     <string name="s_flash_auto">Flash auto</string>
     <string name="s_flash_off">Flash off</string>
@@ -559,6 +565,7 @@
     <string name="s_tap_for_photo_hold_for_video">Tap for photo · hold for video</string>
     <string name="s_tap_text_on_the_photo_to_edit_it_drag_pinch_and">Tap text on the photo to edit it. Drag, pinch and rotate to place it.</string>
     <string name="s_tap_to_enlarge_keep_the_one_you_like">Tap to enlarge. Keep the one you like.</string>
+    <string name="s_tap_to_make_a_fix_tap_again_to_undo_it_it_all_ha">Tap to make a fix, tap again to undo it. It all happens on your phone.</string>
     <string name="s_tap_to_take_a_photo_touch_and_hold_to_record_a_v">Tap to take a photo. Touch and hold to record a video.</string>
     <string name="s_tape_memories">Tape Memories</string>
     <string name="s_tape_start">Tape Start</string>
@@ -592,6 +599,7 @@
     <string name="s_this_image_couldn_t_be_opened">This image couldn\'t be opened.</string>
     <string name="s_this_part_of_the_atelier_is_still_being_made_for">This part of the atelier is still being made for Android. Photo editing is ready now.</string>
     <string name="s_this_photo_couldn_t_be_opened">This photo couldn\'t be opened.</string>
+    <string name="s_this_photo_needs_little_tap_to_make_a_fix_tap_ag">This photo needs little. Tap to make a fix, tap again to undo it.</string>
     <string name="s_this_template_is_for_members_so_it_can_t_be_expo">This template is for members, so it can\'t be exported without membership.</string>
     <string name="s_this_video_couldn_t_be_previewed">This video couldn\'t be previewed.</string>
     <string name="s_this_video_uses_member_items">This video uses member items</string>

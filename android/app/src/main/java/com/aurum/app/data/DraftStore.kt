@@ -6,9 +6,11 @@ import android.graphics.BitmapFactory
 import android.net.Uri
 import com.aurum.app.imaging.EditRendering
 import com.aurum.app.imaging.ImageLoader
+import com.aurum.app.imaging.PhotoTouching
 import com.aurum.core.render.PixelRenderer
 import com.aurum.core.EditDocument
 import com.aurum.core.LookCatalog
+import com.aurum.core.photoTouches
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -76,7 +78,10 @@ class DraftStore(private val context: Context, private val catalog: LookCatalog,
             if (maxOf(bounds.outWidth, bounds.outHeight) > OLD_THUMBNAIL_SIZE) return@withContext false
             val doc = load(id) ?: return@withContext false
             runCatching {
-                val source = ImageLoader.decode(context, Uri.parse(doc.source.localIdentifier), THUMBNAIL_SIZE) ?: return@runCatching false
+                val uri = Uri.parse(doc.source.localIdentifier)
+                val photo = ImageLoader.decode(context, uri, THUMBNAIL_SIZE) ?: return@runCatching false
+                val touches = doc.photoTouches
+                val source = if (touches.isEmpty()) photo else PhotoTouching(context, uri).touching(photo, touches)
                 val picture = EditRendering.render(renderer, doc, source)
                 // A heavy crop can leave less than the old picture had, and
                 // the user may have deleted the draft meanwhile.

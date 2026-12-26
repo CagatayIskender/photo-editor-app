@@ -4946,7 +4946,87 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@° düzelt"
+            "value" : "Ufku %@° düzelt"
+          }
+        }
+      }
+    },
+    "Fixes" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öneri"
+          }
+        }
+      }
+    },
+    "Eraser size" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Silgi boyutu"
+          }
+        }
+      }
+    },
+    "Brush over what should go. It disappears when you lift your finger." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gitmesini istediğin şeyin üstünü boya. Parmağını kaldırınca kaybolur."
+          }
+        }
+      }
+    },
+    "Fine-tune it in Crop." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İnce ayarı Kırp aracında."
+          }
+        }
+      }
+    },
+    "Fine-tune it in Adjust." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İnce ayarı Ayarla aracında."
+          }
+        }
+      }
+    },
+    "Tap to make a fix, tap again to undo it. It all happens on your phone." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dokununca uygulanır, yeniden dokununca geri alınır. Hepsi telefonunda olur."
+          }
+        }
+      }
+    },
+    "This photo needs little. Tap to make a fix, tap again to undo it." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu fotoğrafın pek bir şeye ihtiyacı yok. Dokununca uygulanır, yeniden dokununca geri alınır."
+          }
+        }
+      }
+    },
+    "Bring back" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geri getir"
           }
         }
       }
