@@ -159,12 +159,21 @@ public final class AppModel: ObservableObject {
     /// A preset opened from a shared link, applied to the next photo picked.
     @Published public var queuedPreset: Preset?
     @Published public var notice: String?
+    /// Deleted things that can still be taken back; empty until the stores are read.
+    @Published public private(set) var undoable: [Removal] = []
+    /// What to say beside "Undo".
+    @Published public private(set) var undoText = ""
+    /// Out of the lists, but still on the phone until `finishRemoving` is through with them.
+    private var pending: [Removal] {
+        didSet { deps.preferences.removals = pending }
+    }
 
     public init(deps: AppDependencies) {
         self.deps = deps
         self.hasCompletedOnboarding = deps.preferences.hasCompletedOnboarding
         self.entitlement = deps.purchases.entitlement
         self.seenMonth = deps.preferences.seenMonthlySheet
+        self.pending = deps.preferences.removals
     }
 
     public var catalog: LookCatalog { deps.catalog }
@@ -187,6 +196,7 @@ public final class AppModel: ObservableObject {
         config = await deps.remoteConfig.values()
         await tidyFiles(kept)
         await refreshVault()
+        await offerRemovedAgain()
     }
 
     /// Clears away the files no edit needs any more. A capture that got neither
@@ -466,11 +476,17 @@ public final class AppModel: ObservableObject {
 
     // MARK: Vault
 
+    /// Lists what is stored, without what the user has just deleted.
     public func refreshVault() async {
-        drafts = await deps.drafts.list()
-        videoDrafts = await deps.videoDrafts.list()
-        presets = await deps.presets.all()
-        prints = await deps.prints.list()
+        let allDrafts = await deps.drafts.list()
+        let allVideos = await deps.videoDrafts.list()
+        let allPresets = await deps.presets.all()
+        let allPrints = await deps.prints.list()
+        let gone = hidden
+        drafts = allDrafts.filter { !gone.contains($0.id) }
+        videoDrafts = allVideos.filter { !gone.contains($0.id) }
+        presets = allPresets.filter { !gone.contains($0.id) }
+        prints = allPrints.filter { !gone.contains($0.id) }
     }
 
     /// Drafts that were changed since they were last printed, newest first.
@@ -505,20 +521,100 @@ public final class AppModel: ObservableObject {
         Task { if isVideo { await openVideoDraft(id: id) } else { await openDraft(id: id) } }
     }
 
+    // MARK: Deleting, with a way back
+
+    /// The prints, edits and presets no screen shows, because the user deleted them.
+    private var hidden: Set<UUID> { Set(pending.flatMap { [$0.id, $0.edit].compactMap { $0 } }) }
+
     /// Takes a print out of the Vault; the photo in the library stays. Its
     /// edit goes too when nothing else needs it, or it would come back as
     /// unfinished work.
-    public func removePrint(_ print: PrintSummary) async {
+    public func removePrint(_ print: PrintSummary) {
         openPrint = nil
-        if let edit = print.record.documentID,
-           !prints.contains(where: { $0.id != print.id && $0.record.documentID == edit }),
-           !unfinished.contains(where: { $0.id == edit }) {
-            await deleteEdit(id: edit)
+        let edit = print.record.documentID.flatMap { edit in
+            !prints.contains(where: { $0.id != print.id && $0.record.documentID == edit }) && !unfinished.contains(where: { $0.id == edit }) ? edit : nil
         }
-        await deletePrint(id: print.id)
-        notice = print.record.kind == PrintRecord.video
-            ? String(localized: "Removed from the Vault. The video stays in your library.")
-            : String(localized: "Removed from the Vault. The photo stays in your library.")
+        remove(Removal(kind: .print, id: print.id, edit: edit))
+    }
+
+    public func removeDraft(id: UUID) { remove(Removal(kind: .draft, id: id)) }
+
+    public func removePreset(id: UUID) { remove(Removal(kind: .preset, id: id)) }
+
+    /// Several deleted one after the other come back, or go, together.
+    private func remove(_ removal: Removal) {
+        guard !hidden.contains(removal.id) else { return }
+        // Read before the print leaves the list.
+        undoText = undoable.isEmpty ? removedText(removal) : String(localized: "\(undoable.count + 1) items deleted")
+        undoable.append(removal)
+        pending.append(removal)
+        let gone = hidden
+        drafts.removeAll { gone.contains($0.id) }
+        videoDrafts.removeAll { gone.contains($0.id) }
+        presets.removeAll { gone.contains($0.id) }
+        prints.removeAll { gone.contains($0.id) }
+    }
+
+    /// Brings back everything deleted since the last `finishRemoving`.
+    public func undoRemoving() async {
+        let back = Set(undoable)
+        undoable = []
+        pending.removeAll { back.contains($0) }
+        await refreshVault()
+    }
+
+    /// The time to take it back is over: deletes for good.
+    public func finishRemoving() async {
+        let going = undoable
+        undoable = []
+        for removal in going {
+            switch removal.kind {
+            case .draft: await deleteEdit(id: removal.id)
+            case .preset: try? await deps.presets.remove(id: removal.id)
+            case .print:
+                if let edit = removal.edit { await deleteEdit(id: edit) }
+                try? await deps.prints.delete(id: removal.id)
+            }
+            pending.removeAll { $0 == removal }
+        }
+        // What could not be deleted comes back into the lists, which is the truth.
+        await refreshVault()
+    }
+
+    /// Deleted just before the app was closed: the choice to take it back is still the user's.
+    private func offerRemovedAgain() async {
+        guard !pending.isEmpty else { return }
+        let presetIDs = Set(await deps.presets.all().map(\.id))
+        let allPrints = await deps.prints.list()
+        let draftIDs = Set(await deps.drafts.list().map(\.id))
+        var there: [Removal] = []
+        for removal in pending {
+            switch removal.kind {
+            case .draft:
+                var isThere = draftIDs.contains(removal.id)
+                if !isThere { isThere = await deps.videoDrafts.contains(id: removal.id) }
+                if isThere { there.append(removal) }
+            case .preset: if presetIDs.contains(removal.id) { there.append(removal) }
+            case .print: if allPrints.contains(where: { $0.id == removal.id }) { there.append(removal) }
+            }
+        }
+        pending = there
+        if let only = there.first {
+            undoText = there.count == 1 ? removedText(only, among: allPrints) : String(localized: "\(there.count) items deleted")
+        }
+        undoable = there
+    }
+
+    private func removedText(_ removal: Removal, among prints: [PrintSummary]? = nil) -> String {
+        switch removal.kind {
+        case .draft: return String(localized: "Draft deleted")
+        case .preset: return String(localized: "Preset deleted")
+        case .print:
+            let isVideo = (prints ?? self.prints).contains { $0.id == removal.id && $0.record.kind == PrintRecord.video }
+            return isVideo
+                ? String(localized: "Removed from the Vault. The video stays in your library.")
+                : String(localized: "Removed from the Vault. The photo stays in your library.")
+        }
     }
 
     public func showMonth(_ month: MonthStamp) {
@@ -555,11 +651,6 @@ public final class AppModel: ObservableObject {
         return max(old.width, old.height) <= StudioViewModel.oldDraftPixelSize
     }
 
-    public func deleteDraft(id: UUID) async {
-        await deleteEdit(id: id)
-        await refreshVault()
-    }
-
     /// Deletes a photo or video draft; ids never repeat between the two.
     private func deleteEdit(id: UUID) async {
         if await deps.videoDrafts.contains(id: id) {
@@ -575,17 +666,6 @@ public final class AppModel: ObservableObject {
     /// with it. It is deleted at a later launch, unless another edit needs it.
     private func releaseFiles(_ identifiers: Set<String>) {
         for file in identifiers.compactMap(MediaFiles.url(from:)) { deps.files.release(file) }
-    }
-
-    public func deletePreset(id: UUID) async {
-        try? await deps.presets.remove(id: id)
-        await refreshVault()
-    }
-
-    /// Removes a print from the list. The photo in the library stays.
-    public func deletePrint(id: UUID) async {
-        try? await deps.prints.delete(id: id)
-        await refreshVault()
     }
 
     /// Applies a saved preset to the next photo the user picks.

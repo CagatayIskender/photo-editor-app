@@ -18,6 +18,7 @@
     <string name="s_lld_days_in_a_row">Üst üste %d gün</string>
     <string name="s_lld_frames_free_no_limit_with_membership">%d kare ücretsiz, üyelikle sınırsız</string>
     <string name="s_lld_items_couldn_t_be_opened">%d kare açılamadı</string>
+    <string name="s_lld_items_deleted">%d öğe silindi</string>
     <string name="s_lld_looks">%d görünüm</string>
     <string name="s_lld_member_items_in_this_edit">Bu düzenlemede %d üye öğesi var</string>
     <string name="s_lld_member_items_in_this_video">Bu videoda %d üye öğesi var</string>
@@ -165,6 +166,7 @@
     <string name="s_dolly">Yaklaşma</string>
     <string name="s_done">Bitti</string>
     <string name="s_double_tap_for_actual_size_pinch_to_zoom">Çift dokun: gerçek boyut. İki parmak: yakınlaştır</string>
+    <string name="s_draft_deleted">Taslak silindi</string>
     <string name="s_draft">Taslak, %s</string>
     <string name="s_drafts">Taslaklar</string>
     <string name="s_drop">Düşüş</string>
@@ -394,6 +396,7 @@
     <string name="s_post_the_panels_in_order_and_they_swipe_as_one_p_433729">Panelleri sırayla paylaş, kaydırıldığında tek bir fotoğraf gibi görünsün. Ücretsiz dışa aktarımlarda son panelde küçük bir işaret bulunur.</string>
     <string name="s_postcard">Kartpostal</string>
     <string name="s_postmark">Posta Damgası</string>
+    <string name="s_preset_deleted">Ön ayar silindi</string>
     <string name="s_preset_options">Ön ayar seçenekleri</string>
     <string name="s_presets">Ön ayarlar</string>
     <string name="s_preview_of_your_photo_with_the_move">Fotoğrafının %s hareketiyle önizlemesi</string>

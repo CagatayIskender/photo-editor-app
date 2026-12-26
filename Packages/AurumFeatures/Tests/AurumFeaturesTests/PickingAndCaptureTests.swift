@@ -92,7 +92,8 @@ final class PickingAndCaptureTests: XCTestCase {
         await app.studio?.saveDraft()
         app.closeStudio()
         try await wait { app.drafts.count == 1 }
-        await app.deleteDraft(id: try XCTUnwrap(app.drafts.first).id)
+        app.removeDraft(id: try XCTUnwrap(app.drafts.first).id)
+        await app.finishRemoving()
         let later = try makeApp(folder: folder)
         await later.start()
         XCTAssertTrue(later.drafts.isEmpty)

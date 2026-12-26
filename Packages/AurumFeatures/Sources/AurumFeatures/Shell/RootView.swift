@@ -109,14 +109,17 @@ struct MainTabsView: View {
         if horizontalSizeClass == .regular {
             HStack(spacing: 0) {
                 AurumSidebar(app: app)
-                tabContent
+                tabContent.overlay(alignment: .bottom) { UndoLine(app: app).padding(.bottom, Spacing.m) }
             }
         } else {
             ZStack(alignment: .bottom) {
                 tabContent
                     .safeAreaInset(edge: .bottom) { Color.clear.frame(height: 72) }
 
-                AurumTabBar(selected: $app.selectedTab, onCreate: { app.startCreating() })
+                VStack(spacing: Spacing.s) {
+                    UndoLine(app: app)
+                    AurumTabBar(selected: $app.selectedTab, onCreate: { app.startCreating() })
+                }
             }
         }
     }
@@ -228,5 +231,57 @@ struct NoticeBanner: View {
                 onDismiss()
             }
             .accessibilityAddTraits(.isStaticText)
+    }
+}
+
+/// What was just deleted, with the way back. Its time stands still while the
+/// app is in the background or something lies over the tabs.
+private struct UndoLine: View {
+    @ObservedObject var app: AppModel
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+    @Environment(\.accessibilitySwitchControlEnabled) private var switchControl
+
+    private struct Turn: Equatable {
+        var removals: [Removal]
+        var waits: Bool
+    }
+
+    private var waits: Bool { scenePhase != .active || app.isShellCovered || app.openPrint != nil || app.openMonth != nil }
+
+    var body: some View {
+        ZStack {
+            if !app.undoable.isEmpty {
+                HStack(spacing: Spacing.xs) {
+                    Text(verbatim: app.undoText).aurumText(.body)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.vertical, Spacing.s)
+                    Button { Task { await app.undoRemoving() } } label: {
+                        Text("Undo").aurumText(.headline, color: AurumColor.accent)
+                            .lineLimit(1)
+                            .fixedSize()
+                            .padding(.horizontal, Spacing.s)
+                            .frame(minHeight: Size.touch)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.pressable)
+                    .accessibilityIdentifier("vault.undo")
+                }
+                .padding(.leading, Spacing.m)
+                .padding(.trailing, Spacing.xxs)
+                .background(RoundedRectangle(cornerRadius: Radius.thumbnail).fill(AurumColor.surfaceRaised))
+                .padding(.horizontal, Spacing.m)
+                .transition(.aurumRise)
+                .onAppear { UIAccessibility.post(notification: .announcement, argument: app.undoText) }
+            }
+        }
+        .animation(Motion.respectingReduceMotion(Motion.atelier), value: app.undoable)
+        .task(id: Turn(removals: app.undoable, waits: waits)) {
+            guard !app.undoable.isEmpty, !waits else { return }
+            try? await Task.sleep(nanoseconds: (voiceOver || switchControl ? 30 : 8) * 1_000_000_000)
+            // Cancelled when something else was deleted, or the app was left.
+            guard !Task.isCancelled else { return }
+            Task { await app.finishRemoving() }
+        }
     }
 }
