@@ -12,6 +12,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import com.aurum.app.AppContainer
+import com.aurum.app.data.DraftStore
 import com.aurum.app.imaging.EditRendering
 import com.aurum.app.ondevice.FaceCache
 import com.aurum.app.imaging.ImageLoader
@@ -298,7 +299,7 @@ class StudioSession(
         if (!doc.isPristine) {
             val thumb = preview?.let { img ->
                 withContext(Dispatchers.Default) {
-                    EditRendering.fitting(img.asAndroidBitmap().copy(Bitmap.Config.ARGB_8888, false), 360)
+                    EditRendering.fitting(img.asAndroidBitmap().copy(Bitmap.Config.ARGB_8888, false), DraftStore.THUMBNAIL_SIZE)
                 }
             }
             container.drafts.save(doc, thumb)

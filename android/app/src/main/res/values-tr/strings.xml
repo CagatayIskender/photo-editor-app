@@ -21,6 +21,8 @@
     <string name="s_lld_panels_saved_to_photos_in_order">%d pano sırasıyla Fotoğraflar\'a kaydedildi.</string>
     <string name="s_lld_photos_or_clips">%d fotoğraf veya klip</string>
     <string name="s_lld_picked">%d seçildi</string>
+    <string name="s_lld_prints">%d baskı</string>
+    <string name="s_lld_prints_mostly">%1$d baskı, en çok %2$s.</string>
     <string name="s_lld_s">%d sn</string>
     <string name="s_lld_seconds">%d saniye</string>
     <string name="s_lld_stickers">%d çıkartma</string>
@@ -32,6 +34,7 @@
     <string name="s_1_member_item_in_this_video">Bu videoda 1 üye öğesi var</string>
     <string name="s_1_photo_or_clip">1 fotoğraf veya klip</string>
     <string name="s_1_picked">1 seçildi</string>
+    <string name="s_1_print">1 baskı</string>
     <string name="s_1_sticker">1 çıkartma</string>
     <string name="s_1_template">1 şablon</string>
     <string name="s_3d_motion">3B Hareket</string>
@@ -58,6 +61,7 @@
     <string name="s_all_faces">Tüm yüzler</string>
     <string name="s_allow_camera">Kameraya izin ver</string>
     <string name="s_allow_photo_access">Fotoğraf erişimine izin ver</string>
+    <string name="s_also_waiting">Bekleyen diğer kareler</string>
     <string name="s_applies_a_light_natural_retouch">Hafif, doğal bir rötuş uygular</string>
     <string name="s_aspect">En-boy</string>
     <string name="s_atelier">Atölye</string>
@@ -120,6 +124,7 @@
     <string name="s_close_search">Aramayı kapat</string>
     <string name="s_closing_title_optional">Kapanış başlığı (isteğe bağlı)</string>
     <string name="s_collage">Kolaj</string>
+    <string name="s_collections">Koleksiyonlar</string>
     <string name="s_colour">Renk %s</string>
     <string name="s_coming_to_android">Yakında Android\'de</string>
     <string name="s_constellation">Takımyıldız</string>
@@ -159,6 +164,7 @@
     <string name="s_drops">Koleksiyon bırakımları</string>
     <string name="s_duet">Düet</string>
     <string name="s_dust">Toz</string>
+    <string name="s_edit_again">Yeniden düzenle</string>
     <string name="s_editorial">Editoryal</string>
     <string name="s_edits_you_leave_unfinished_are_kept_here">Yarım bıraktığın düzenlemeler burada saklanır.</string>
     <string name="s_effect">Efekt</string>
@@ -270,6 +276,7 @@
     <string name="s_members_tool">Üyelere özel araç</string>
     <string name="s_membership_isn_t_available_right_now">Üyelik şu anda kullanılamıyor.</string>
     <string name="s_monogram">Monogram</string>
+    <string name="s_month_s_print">Ayın baskısı</string>
     <string name="s_more_panels">Daha fazla panel</string>
     <string name="s_mosaic">Mozaik</string>
     <string name="s_move_earlier">Öne al</string>
@@ -282,6 +289,8 @@
     <string name="s_natural">Doğal</string>
     <string name="s_natural_smoothing_placed_on_each_face">Her yüze ayrı uygulanan doğal yumuşatma</string>
     <string name="s_new_collections_every_week">Her hafta yeni koleksiyonlar</string>
+    <string name="s_new_photo">Yeni fotoğraf</string>
+    <string name="s_new_photo_same_look">Aynı görünümle yeni fotoğraf</string>
     <string name="s_next_look">Sonraki görünüm</string>
     <string name="s_no_drafts_yet">Henüz taslak yok</string>
     <string name="s_no_face_was_found_in_this_photo">Bu fotoğrafta yüz bulunamadı.</string>
@@ -291,6 +300,7 @@
     <string name="s_no_person_was_found_in_this_photo_this_tool_work">Bu fotoğrafta kişi bulunamadı. Bu araç en iyi portrelerde çalışır.</string>
     <string name="s_no_photos_yet">Henüz fotoğraf yok.</string>
     <string name="s_no_presets_yet">Henüz ön ayar yok</string>
+    <string name="s_no_prints_yet">Henüz baskı yok</string>
     <string name="s_no_templates_yet">Henüz şablon yok.</string>
     <string name="s_none">Yok</string>
     <string name="s_nose">Burun</string>
@@ -330,6 +340,7 @@
     <string name="s_photo">Fotoğraf, %s</string>
     <string name="s_photos">Fotoğraflar</string>
     <string name="s_photos_have_no_sound">Fotoğrafların sesi yoktur.</string>
+    <string name="s_photos_you_save_from_aurum_are_kept_here_month_b">AURUM\'dan kaydettiğin fotoğraflar ay ay burada durur.</string>
     <string name="s_photos_composed">Fotoğraflar, bir arada</string>
     <string name="s_pick_a_photo_to_edit">Düzenlemek için bir fotoğraf seç</string>
     <string name="s_pick_a_photo_to_edit_with_this_look">Bu görünümle düzenlemek için bir fotoğraf seç</string>
@@ -351,11 +362,14 @@
     <string name="s_preview_it_as_often_as_you_like_membership_is_ne">İstediğin kadar önizle. Üyelik yalnızca sonucu saklamak için gerekir.</string>
     <string name="s_preview_of_your_photo_with_the_move">Fotoğrafının %s hareketiyle önizlemesi</string>
     <string name="s_previous_look">Önceki görünüm</string>
+    <string name="s_print">Baskı, %s</string>
+    <string name="s_prints">Baskılar</string>
     <string name="s_privacy">Gizlilik</string>
     <string name="s_pulse">Nabız</string>
     <string name="s_quartet">Dörtlü</string>
     <string name="s_quick_fixes_made_on_your_iphone">iPhone\'unda yapılan hızlı düzeltmeler.</string>
     <string name="s_quick_fixes_made_on_your_phone">Telefonunda yapılan hızlı düzeltmeler.</string>
+    <string name="s_recent_prints">Son baskıların</string>
     <string name="s_record_video">Video kaydet</string>
     <string name="s_recording">Kaydediliyor, %s</string>
     <string name="s_red_eye">Kırmızı göz</string>
@@ -366,7 +380,9 @@
     <string name="s_remove">Kaldır</string>
     <string name="s_remove_object">Nesne Kaldır</string>
     <string name="s_remove_from_saved">Kaydedilenlerden çıkar</string>
+    <string name="s_remove_from_the_vault">Kasadan kaldır</string>
     <string name="s_remove_mark">Filigranı kaldır</string>
+    <string name="s_removed_from_the_vault_the_photo_stays_in_your_l">Kasadan kaldırıldı. Fotoğraf galerinde duruyor.</string>
     <string name="s_rendering_your_video">Videon hazırlanıyor…</string>
     <string name="s_replace">Değiştir</string>
     <string name="s_reset">Sıfırla</string>
@@ -399,6 +415,7 @@
     <string name="s_saving_to_photos">Fotoğraflar\'a kaydediliyor…</string>
     <string name="s_search_looks">Görünümlerde ara</string>
     <string name="s_seasonal">Mevsimlik</string>
+    <string name="s_see_it_and_share_it">Gör ve paylaş</string>
     <string name="s_see_the_templates">Şablonları gör</string>
     <string name="s_select_then_select_another_photo_to_swap">Seç, ardından yer değiştirmek için başka bir fotoğraf seç</string>
     <string name="s_selects_the_effect_tap_again_to_remove_it">Efekti seçer; kaldırmak için yeniden dokun</string>
@@ -408,6 +425,7 @@
     <string name="s_shape">Şekil</string>
     <string name="s_share">Paylaş</string>
     <string name="s_share_fc26ba">%s ön ayarını paylaş</string>
+    <string name="s_share_the_print">Baskıyı paylaş</string>
     <string name="s_share_9c5738">“%s” ön ayarını paylaş</string>
     <string name="s_sharpness">Keskinlik</string>
     <string name="s_shimmer">Işıltı</string>
@@ -474,6 +492,7 @@
     <string name="s_the_export_didn_t_finish_please_try_again">Dışa aktarma tamamlanamadı. Lütfen tekrar dene.</string>
     <string name="s_the_film_room">Film odası</string>
     <string name="s_the_first_clip_opens_the_video_so_it_has_no_tran">İlk klip videoyu açar, bu yüzden geçişi yoktur. Sonraki bir klibi seç.</string>
+    <string name="s_the_frame_you_left">Yarım bıraktığın kare</string>
     <string name="s_the_photo_couldn_t_be_taken_please_try_again">Fotoğraf çekilemedi. Lütfen tekrar dene.</string>
     <string name="s_the_purchase_didn_t_go_through_you_haven_t_been">Satın alma tamamlanamadı. Hesabından ücret alınmadı.</string>
     <string name="s_the_video_couldn_t_be_saved_please_try_again">Video kaydedilemedi. Lütfen tekrar dene.</string>
@@ -508,6 +527,7 @@
     <string name="s_updating_preview">Önizleme güncelleniyor</string>
     <string name="s_use">Kullan</string>
     <string name="s_use_on_a_photo">%s ön ayarını bir fotoğrafta kullan</string>
+    <string name="s_use_it_again">Tekrar kullan</string>
     <string name="s_vault">Kasa</string>
     <string name="s_velvet_season">Kadife Mevsimi</string>
     <string name="s_vibrance">Canlılık</string>
@@ -533,6 +553,8 @@
     <string name="s_working_13b7bf">Çalışıyor…</string>
     <string name="s_works_best_on_small_things_against_plain_or_repe">En iyi sonucu gökyüzü, kum, duvar ya da çimen gibi düz veya tekrar eden arka planların önündeki küçük nesnelerde verir.</string>
     <string name="s_yearly">Yıllık</string>
+    <string name="s_your_print_is_ready">%s baskın hazır</string>
+    <string name="s_your_latest_print">Son baskın</string>
     <string name="s_your_photo">Fotoğrafın</string>
     <string name="s_your_photo_with_the_look">Fotoğrafın, %s görünümüyle</string>
     <string name="s_your_photo_drag_to_brush_over_what_should_be_rem">Fotoğrafın. Kaldırılacak şeyin üzerini fırçalamak için sürükle.</string>

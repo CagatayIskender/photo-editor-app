@@ -1,0 +1,175 @@
+package com.aurum.app.ui.shell
+
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.aurum.app.data.PrintSummary
+import com.aurum.app.l10n.tr
+import com.aurum.app.ui.AppViewModel
+import com.aurum.app.ui.VaultSection
+import com.aurum.app.ui.common.Curves
+import com.aurum.app.ui.common.GoldButton
+import com.aurum.app.ui.common.TextAction
+import com.aurum.app.ui.common.pressClickable
+import com.aurum.app.ui.theme.AurumType
+import com.aurum.app.ui.theme.LocalPalette
+import com.aurum.app.ui.theme.LocalReduceMotion
+import com.aurum.app.ui.theme.Spacing
+import com.aurum.core.MonthlySheet
+import com.aurum.core.PrintRecord
+
+/** What a print is called: its look, or what kind of picture it is. */
+@Composable
+fun printTitle(model: AppViewModel, record: PrintRecord): String =
+    record.lookID?.let { model.container.catalog.look(it)?.name } ?: when (record.kind) {
+        PrintRecord.COLLAGE -> tr("Collage")
+        PrintRecord.CAROUSEL -> tr("Carousel")
+        PrintRecord.VIDEO -> tr("Video")
+        else -> tr("Untitled edit")
+    }
+
+/** The edit the user left, large, with one way back into it. */
+@Composable
+fun ContinueHero(model: AppViewModel, work: UnfinishedWork, modifier: Modifier = Modifier) {
+    val p = LocalPalette.current
+    val title = work.title ?: tr("Untitled edit")
+    // Drafts saved by earlier versions are too small for this size.
+    LaunchedEffect(work.id) { model.container.drafts.sharpen(work.id) }
+    Box(
+        modifier.fillMaxWidth().height(360.dp).clip(RoundedCornerShape(18.dp))
+            .pressClickable(onClickLabel = tr("Continue"), scale = 0.985f) { model.open(work) },
+    ) {
+        StoredPicture(work.thumbnail, 720, null, Modifier.fillMaxSize().settling(), version = work.pictureMadeAt)
+        Box(Modifier.matchParentSize().background(Brush.verticalGradient(0.35f to Color.Transparent, 0.72f to p.background.copy(alpha = 0.66f), 1f to p.background.copy(alpha = 0.95f))))
+        Row(Modifier.align(Alignment.BottomStart).padding(20.dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(tr("The frame you left"), style = AurumType.body, color = p.textPrimary)
+                Text(title, style = AurumType.display, color = p.textPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() })
+            }
+            GoldButton(tr("Continue"), onClick = { model.open(work) }, compact = true)
+        }
+    }
+}
+
+/** With nothing unfinished, the newest print stands here on its paper. */
+@Composable
+fun LatestPrint(model: AppViewModel, print: PrintSummary, modifier: Modifier = Modifier) {
+    val p = LocalPalette.current
+    val look = print.record.lookID?.let { model.container.catalog.look(it) }
+    val title = printTitle(model, print.record)
+    Column(modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp)).background(p.textPrimary).padding(10.dp)) {
+        val shape = (print.record.width.toFloat() / print.record.height.coerceAtLeast(1)).coerceIn(1f, 1.6f)
+        StoredPicture(
+            print.thumbnail, 720, tr("Print, %@", title),
+            Modifier.fillMaxWidth().aspectRatio(shape).pressClickable(scale = 0.99f) { model.openPrint = print },
+        )
+        Row(Modifier.padding(start = 8.dp, end = 4.dp, top = 14.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+            Column(Modifier.weight(1f)) {
+                Text(tr("Your latest print"), style = AurumType.caption, color = onPaperQuiet)
+                Text(title, style = AurumType.title, color = p.onAccent, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() })
+            }
+            if (look != null) GoldButton(tr("Use it again"), onClick = { model.startCreating(look.id) }, compact = true)
+        }
+    }
+}
+
+/** Bronze that stays readable on the ivory print. */
+private val onPaperQuiet = Color(0xFF7A5C22)
+
+@Composable
+fun RecentPrints(model: AppViewModel, prints: List<PrintSummary>) = Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    ShelfHeader(tr("Recent prints")) { model.showVault(VaultSection.prints) }
+    LazyRow(contentPadding = PaddingValues(horizontal = Spacing.m), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+        items(prints, key = { it.record.id }) { PrintTile(model, it, Modifier.width(82.dp)) }
+    }
+}
+
+/** The rest of the unfinished edits, for someone who has not printed yet. */
+@Composable
+fun AlsoWaiting(model: AppViewModel, work: List<UnfinishedWork>) = Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    ShelfHeader(tr("Also waiting")) { model.showVault(VaultSection.drafts) }
+    LazyRow(contentPadding = PaddingValues(horizontal = Spacing.m), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+        items(work, key = { it.id }) { DraftTile(it, Modifier.width(104.dp).pressClickable { model.open(it) }) }
+    }
+}
+
+@Composable
+private fun ShelfHeader(title: String, onVault: () -> Unit) {
+    val p = LocalPalette.current
+    Row(Modifier.fillMaxWidth().padding(start = Spacing.m, end = 6.dp).height(44.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(title, style = AurumType.title, color = p.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).semantics { heading() })
+        TextAction(tr("Vault"), onClick = onVault)
+    }
+}
+
+/** A finished print, square-cornered like paper. */
+@Composable
+fun PrintTile(model: AppViewModel, print: PrintSummary, modifier: Modifier = Modifier) {
+    StoredPicture(print.thumbnail, 240, tr("Print, %@", printTitle(model, print.record)), modifier.aspectRatio(0.8f).pressClickable { model.openPrint = print })
+}
+
+/** An unfinished edit's picture and title. */
+@Composable
+fun DraftTile(work: UnfinishedWork, modifier: Modifier = Modifier) {
+    val p = LocalPalette.current
+    val title = work.title ?: tr("Untitled edit")
+    Column(modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        StoredPicture(work.thumbnail, 320, tr("Draft, %@", title), Modifier.fillMaxWidth().aspectRatio(0.8f).clip(RoundedCornerShape(10.dp)), version = work.pictureMadeAt)
+        Text(title, style = AurumType.caption, color = p.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/** Offers the month's print once the month is over, until it has been opened. */
+@Composable
+fun MonthCard(sheet: MonthlySheet, prints: List<PrintSummary>, modifier: Modifier = Modifier, onOpen: () -> Unit) {
+    val p = LocalPalette.current
+    Row(
+        modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(p.surface).pressClickable(scale = 0.985f, onClick = onOpen).padding(Spacing.m),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.m),
+    ) {
+        MonthlySheetPicture(sheet, prints, Modifier.width(92.dp).graphicsLayer { rotationZ = -3f })
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(tr("Your %@ print is ready", monthName(sheet.month)), style = AurumType.title, color = p.textPrimary)
+            Text(sheetLine(sheet), style = AurumType.body, color = p.textSecondary)
+            Text(tr("See it and share it"), style = AurumType.headline, color = p.accent, modifier = Modifier.padding(top = 6.dp))
+        }
+    }
+}
+
+/** Arrives a little close and eases back to rest. */
+@Composable
+private fun Modifier.settling(): Modifier {
+    val reduce = LocalReduceMotion.current
+    val closeness = remember { Animatable(if (reduce) 1f else 1.1f) }
+    LaunchedEffect(Unit) { closeness.animateTo(1f, tween(3200, easing = Curves.settle)) }
+    return graphicsLayer { scaleX = closeness.value; scaleY = closeness.value }
+}

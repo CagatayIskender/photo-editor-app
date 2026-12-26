@@ -9,20 +9,29 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.aurum.app.container
+import com.aurum.app.data.PrintSummary
 import com.aurum.app.imaging.ImageLoader
 import com.aurum.app.l10n.tr
+import com.aurum.app.ui.shell.UnfinishedWork
+import com.aurum.app.ui.shell.unfinishedWork
 import com.aurum.app.ui.studio.StudioSession
 import com.aurum.core.EditDocument
 import com.aurum.core.Preset
 import com.aurum.core.PresetLinkCodec
+import com.aurum.core.PrintRecord
 import com.aurum.core.SourceAsset
 import com.aurum.core.VideoProject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.time.Clock
+import java.time.YearMonth
 import java.util.UUID
 
-enum class Tab { salon, create, vault }
+enum class Tab { salon, vault }
+
+/** What the Vault shows: finished prints, edits still waiting, and saved presets. */
+enum class VaultSection { prints, drafts, presets }
 
 sealed interface Screen {
     data object Onboarding : Screen
@@ -51,6 +60,23 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         private set
     var tab by mutableStateOf(Tab.salon)
 
+    /** Decides which month it is; tests set it to a fixed day. */
+    var clock: Clock = Clock.systemDefaultZone()
+
+    /** The Vault's section. Null until the user picks one: the Vault then opens on prints, or on drafts when there are none. */
+    var vaultSection by mutableStateOf<VaultSection?>(null)
+
+    /** A finished print shown up close, over the tabs. */
+    var openPrint by mutableStateOf<PrintSummary?>(null)
+
+    /** The month whose print is shown, over the tabs. */
+    var openMonth by mutableStateOf<YearMonth?>(null)
+        private set
+
+    /** The last month whose print was opened, so the Salon stops offering it. */
+    var seenMonth by mutableStateOf(container.prefs.seenMonthlySheet)
+        private set
+
     /** A short, already localised notice shown at the bottom of the shell. */
     var notice by mutableStateOf<String?>(null)
 
@@ -64,8 +90,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     init {
         viewModelScope.launch {
             container.drafts.refresh()
-            container.presets.refresh()
             container.prints.refresh()
+            container.presets.refresh()
             container.membership.refresh()
         }
     }
@@ -156,6 +182,49 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /** Takes up something unfinished exactly where it was left. */
+    fun open(work: UnfinishedWork) = openDraft(work.id)
+
+    /** Opens the Vault on one of its sections. */
+    fun showVault(section: VaultSection) {
+        vaultSection = section
+        tab = Tab.vault
+    }
+
+    /** Goes back to the edit a print was made from. */
+    fun editPrint(record: PrintRecord) {
+        openPrint = null
+        record.documentID?.let(::openDraft)
+    }
+
+    /**
+     * Takes a print out of the Vault; the photo in the library stays. Its
+     * edit goes too when nothing else needs it, or it would come back as
+     * unfinished work.
+     */
+    fun removePrint(id: UUID) {
+        openPrint = null
+        viewModelScope.launch {
+            val prints = container.prints.prints.value
+            val edit = prints.firstOrNull { it.record.id == id }?.record?.documentID
+            val otherPrint = prints.any { it.record.id != id && it.record.documentID == edit }
+            val isUnfinished = unfinishedWork(container.drafts.drafts.value, prints).any { it.id == edit }
+            if (edit != null && !otherPrint && !isUnfinished) container.drafts.delete(edit)
+            container.prints.delete(id)
+            notice = getApplication<Application>().tr("Removed from the Vault. The photo stays in your library.")
+        }
+    }
+
+    fun showMonth(month: YearMonth) {
+        openMonth = month
+        if (seenMonth?.let { month > it } != false) {
+            seenMonth = month
+            container.prefs.seenMonthlySheet = month
+        }
+    }
+
+    fun closeMonth() { openMonth = null }
+
     private fun openStudio(doc: EditDocument, uri: Uri, chooseLook: Boolean, queuedLook: String?) {
         val session = StudioSession(getApplication(), container, uri, doc, viewModelScope)
         session.load(chooseLook = chooseLook, queuedLookID = queuedLook)
@@ -185,7 +254,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch { container.presets.add(preset) }
         if (screen == Screen.Onboarding) completeOnboarding(emptyList())
         if (screen !is Screen.Studio) {
-            tab = Tab.vault
+            showVault(VaultSection.presets)
             notice = app.tr("“%@” is ready. Pick a photo to use it.", preset.name)
         }
     }

@@ -21,6 +21,8 @@
     <string name="s_lld_panels_saved_to_photos_in_order">%d panels saved to Photos, in order.</string>
     <string name="s_lld_photos_or_clips">%d photos or clips</string>
     <string name="s_lld_picked">%d picked</string>
+    <string name="s_lld_prints">%d prints</string>
+    <string name="s_lld_prints_mostly">%1$d prints, mostly %2$s.</string>
     <string name="s_lld_s">%d s</string>
     <string name="s_lld_seconds">%d seconds</string>
     <string name="s_lld_stickers">%d stickers</string>
@@ -32,6 +34,7 @@
     <string name="s_1_member_item_in_this_video">1 member item in this video</string>
     <string name="s_1_photo_or_clip">1 photo or clip</string>
     <string name="s_1_picked">1 picked</string>
+    <string name="s_1_print">1 print</string>
     <string name="s_1_sticker">1 sticker</string>
     <string name="s_1_template">1 template</string>
     <string name="s_3d_motion">3D Motion</string>
@@ -58,6 +61,7 @@
     <string name="s_all_faces">All faces</string>
     <string name="s_allow_camera">Allow camera</string>
     <string name="s_allow_photo_access">Allow photo access</string>
+    <string name="s_also_waiting">Also waiting</string>
     <string name="s_applies_a_light_natural_retouch">Applies a light, natural retouch</string>
     <string name="s_aspect">Aspect</string>
     <string name="s_atelier">Atelier</string>
@@ -120,6 +124,7 @@
     <string name="s_close_search">Close search</string>
     <string name="s_closing_title_optional">Closing title (optional)</string>
     <string name="s_collage">Collage</string>
+    <string name="s_collections">Collections</string>
     <string name="s_colour">Colour %s</string>
     <string name="s_coming_to_android">Coming to Android</string>
     <string name="s_constellation">Constellation</string>
@@ -159,6 +164,7 @@
     <string name="s_drops">Drops</string>
     <string name="s_duet">Duet</string>
     <string name="s_dust">Dust</string>
+    <string name="s_edit_again">Edit again</string>
     <string name="s_editorial">Editorial</string>
     <string name="s_edits_you_leave_unfinished_are_kept_here">Edits you leave unfinished are kept here.</string>
     <string name="s_effect">Effect</string>
@@ -270,6 +276,7 @@
     <string name="s_members_tool">Members\' tool</string>
     <string name="s_membership_isn_t_available_right_now">Membership isn\'t available right now.</string>
     <string name="s_monogram">Monogram</string>
+    <string name="s_month_s_print">Month\'s print</string>
     <string name="s_more_panels">More panels</string>
     <string name="s_mosaic">Mosaic</string>
     <string name="s_move_earlier">Move earlier</string>
@@ -282,6 +289,8 @@
     <string name="s_natural">Natural</string>
     <string name="s_natural_smoothing_placed_on_each_face">Natural smoothing, placed on each face</string>
     <string name="s_new_collections_every_week">New collections every week</string>
+    <string name="s_new_photo">New photo</string>
+    <string name="s_new_photo_same_look">New photo, same look</string>
     <string name="s_next_look">Next look</string>
     <string name="s_no_drafts_yet">No drafts yet</string>
     <string name="s_no_face_was_found_in_this_photo">No face was found in this photo.</string>
@@ -291,6 +300,7 @@
     <string name="s_no_person_was_found_in_this_photo_this_tool_work">No person was found in this photo. This tool works best on portraits.</string>
     <string name="s_no_photos_yet">No photos yet.</string>
     <string name="s_no_presets_yet">No presets yet</string>
+    <string name="s_no_prints_yet">No prints yet</string>
     <string name="s_no_templates_yet">No templates yet.</string>
     <string name="s_none">None</string>
     <string name="s_nose">Nose</string>
@@ -330,6 +340,7 @@
     <string name="s_photo">Photo, %s</string>
     <string name="s_photos">Photos</string>
     <string name="s_photos_have_no_sound">Photos have no sound.</string>
+    <string name="s_photos_you_save_from_aurum_are_kept_here_month_b">Photos you save from AURUM are kept here, month by month.</string>
     <string name="s_photos_composed">Photos, composed</string>
     <string name="s_pick_a_photo_to_edit">Pick a photo to edit</string>
     <string name="s_pick_a_photo_to_edit_with_this_look">Pick a photo to edit with this look</string>
@@ -351,11 +362,14 @@
     <string name="s_preview_it_as_often_as_you_like_membership_is_ne">Preview it as often as you like. Membership is needed only to keep the result.</string>
     <string name="s_preview_of_your_photo_with_the_move">Preview of your photo with the %s move</string>
     <string name="s_previous_look">Previous look</string>
+    <string name="s_print">Print, %s</string>
+    <string name="s_prints">Prints</string>
     <string name="s_privacy">Privacy</string>
     <string name="s_pulse">Pulse</string>
     <string name="s_quartet">Quartet</string>
     <string name="s_quick_fixes_made_on_your_iphone">Quick fixes, made on your iPhone.</string>
     <string name="s_quick_fixes_made_on_your_phone">Quick fixes, made on your phone.</string>
+    <string name="s_recent_prints">Recent prints</string>
     <string name="s_record_video">Record video</string>
     <string name="s_recording">Recording, %s</string>
     <string name="s_red_eye">Red eye</string>
@@ -366,7 +380,9 @@
     <string name="s_remove">Remove</string>
     <string name="s_remove_object">Remove Object</string>
     <string name="s_remove_from_saved">Remove from Saved</string>
+    <string name="s_remove_from_the_vault">Remove from the Vault</string>
     <string name="s_remove_mark">Remove mark</string>
+    <string name="s_removed_from_the_vault_the_photo_stays_in_your_l">Removed from the Vault. The photo stays in your library.</string>
     <string name="s_rendering_your_video">Rendering your video…</string>
     <string name="s_replace">Replace</string>
     <string name="s_reset">Reset</string>
@@ -399,6 +415,7 @@
     <string name="s_saving_to_photos">Saving to Photos…</string>
     <string name="s_search_looks">Search looks</string>
     <string name="s_seasonal">Seasonal</string>
+    <string name="s_see_it_and_share_it">See it and share it</string>
     <string name="s_see_the_templates">See the templates</string>
     <string name="s_select_then_select_another_photo_to_swap">Select, then select another photo to swap</string>
     <string name="s_selects_the_effect_tap_again_to_remove_it">Selects the effect; tap again to remove it</string>
@@ -408,6 +425,7 @@
     <string name="s_shape">Shape</string>
     <string name="s_share">Share</string>
     <string name="s_share_fc26ba">Share %s</string>
+    <string name="s_share_the_print">Share the print</string>
     <string name="s_share_9c5738">Share “%s”</string>
     <string name="s_sharpness">Sharpness</string>
     <string name="s_shimmer">Shimmer</string>
@@ -474,6 +492,7 @@
     <string name="s_the_export_didn_t_finish_please_try_again">The export didn\'t finish. Please try again.</string>
     <string name="s_the_film_room">The film room</string>
     <string name="s_the_first_clip_opens_the_video_so_it_has_no_tran">The first clip opens the video, so it has no transition. Select a later clip.</string>
+    <string name="s_the_frame_you_left">The frame you left</string>
     <string name="s_the_photo_couldn_t_be_taken_please_try_again">The photo couldn\'t be taken. Please try again.</string>
     <string name="s_the_purchase_didn_t_go_through_you_haven_t_been">The purchase didn\'t go through. You haven\'t been charged.</string>
     <string name="s_the_video_couldn_t_be_saved_please_try_again">The video couldn\'t be saved. Please try again.</string>
@@ -508,6 +527,7 @@
     <string name="s_updating_preview">Updating preview</string>
     <string name="s_use">Use</string>
     <string name="s_use_on_a_photo">Use %s on a photo</string>
+    <string name="s_use_it_again">Use it again</string>
     <string name="s_vault">Vault</string>
     <string name="s_velvet_season">Velvet Season</string>
     <string name="s_vibrance">Vibrance</string>
@@ -533,6 +553,8 @@
     <string name="s_working_13b7bf">Working…</string>
     <string name="s_works_best_on_small_things_against_plain_or_repe">Works best on small things against plain or repeating backgrounds, such as sky, sand, walls or grass.</string>
     <string name="s_yearly">Yearly</string>
+    <string name="s_your_print_is_ready">Your %s print is ready</string>
+    <string name="s_your_latest_print">Your latest print</string>
     <string name="s_your_photo">Your photo</string>
     <string name="s_your_photo_with_the_look">Your photo, with the %s look</string>
     <string name="s_your_photo_drag_to_brush_over_what_should_be_rem">Your photo. Drag to brush over what should be removed.</string>
