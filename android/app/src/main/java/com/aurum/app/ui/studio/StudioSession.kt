@@ -33,15 +33,20 @@ import com.aurum.core.EditDocument
 import com.aurum.core.EditHistory
 import com.aurum.core.EditOperation
 import com.aurum.core.ExportGate
+import com.aurum.core.FaceGeometry
 import com.aurum.core.LookApplication
 import com.aurum.core.LookPicks
 import com.aurum.core.LookRecipe
 import com.aurum.core.NormalizedPoint
+import com.aurum.core.OperationKind
 import com.aurum.core.Overlay
+import com.aurum.core.OverlayContent
 import com.aurum.core.PhotoTouch
 import com.aurum.core.Preset
 import com.aurum.core.PrintRecord
+import com.aurum.core.RetouchSettings
 import com.aurum.core.SceneAnalysis
+import com.aurum.core.TextOverlay
 import com.aurum.core.photoTouches
 import com.aurum.core.withTouch
 import com.aurum.core.render.PixelRenderer
@@ -91,13 +96,29 @@ class StudioSession(
     var document by mutableStateOf(initial)
         private set
     private var historyVersion by mutableIntStateOf(0)
-    val canUndo: Boolean get() { historyVersion; return history.canUndo }
+    val canUndo: Boolean get() { historyVersion; return history.canUndo || pendingText != null }
     val canRedo: Boolean get() { historyVersion; return history.canRedo }
 
-    var tool by mutableStateOf(StudioTool.looks)
+    private var openTool by mutableStateOf(StudioTool.looks)
+    var tool: StudioTool
+        get() = openTool
+        set(value) {
+            openTool = value
+            if (value != StudioTool.text) dropPendingText()
+        }
+    /** The collection in the Looks strip. */
+    var collectionID by mutableStateOf(
+        initial.lookApplications.lastOrNull()?.let { container.catalog.look(it.lookID)?.collection } ?: container.catalog.collections.firstOrNull()?.id ?: "",
+    )
     /** True while the straighten control is moving; the crop stage lays a finer grid over the photo. */
     var isStraightening by mutableStateOf(false)
-    var selectedOverlayID by mutableStateOf<UUID?>(null)
+    private var chosenOverlayID by mutableStateOf<UUID?>(null)
+    var selectedOverlayID: UUID?
+        get() = chosenOverlayID
+        set(value) {
+            if (value != pendingText?.id) pendingText = null
+            chosenOverlayID = value
+        }
 
     /** Graded and cropped preview, about 1280 px on the long side; smaller while a control is being dragged. */
     var preview by mutableStateOf<ImageBitmap?>(null)
@@ -122,7 +143,7 @@ class StudioSession(
     var loadFailed by mutableStateOf(false)
         private set
 
-    /** Look id -> the photo in that look, small, for the Looks strip. */
+    /** Look id -> the photo in that look, small, for the Looks strip; as it was taken under [NO_LOOK]. */
     val thumbnails = mutableStateMapOf<String, ImageBitmap>()
 
     /** The photo as it was opened, and with the touches made to it (see [PhotoTouching]). */
@@ -309,6 +330,8 @@ class StudioSession(
     /** Retouch is out with its eraser in hand, so a finger on the photo brushes instead of moving it. */
     val isErasing: Boolean get() = tool == StudioTool.retouch && isEraserOut
     var isEraserOut by mutableStateOf(false)
+    /** Whether there is a face to retouch; null until the photo has been looked at. */
+    val hasFace: Boolean? get() = analysis?.faces?.isNotEmpty()
     /** The eraser's size, 0...1. */
     var eraserSize by mutableStateOf(0.35)
 
@@ -418,6 +441,7 @@ class StudioSession(
             val shortest = minOf(bitmap.width, bitmap.height)
             val square = Bitmap.createBitmap(bitmap, (bitmap.width - shortest) / 2, (bitmap.height - shortest) / 2, shortest, shortest)
             val small = Bitmap.createScaledBitmap(square, side, side, true)
+            withContext(Dispatchers.Main) { thumbnails[NO_LOOK] = small.asImageBitmap() }
             val px = IntArray(side * side).also { small.getPixels(it, 0, side, 0, 0, side, side) }
             for (look in catalog.looks) {
                 val out = renderer.renderLook(LookApplication.of(look.id, LookPicks.startingIntensity(look)), px, side, side)
@@ -460,25 +484,93 @@ class StudioSession(
         publish(history.current)
     }
 
-    fun undo() { history.undo()?.let(::publish) }
-    fun redo() { history.redo()?.let(::publish) }
+    fun undo() {
+        if (pendingText != null) {
+            // Takes back the empty text, and with it any words just erased.
+            dropPendingText()
+            if (history.isInTransaction) {
+                history.cancelTransaction()
+                publish(history.current)
+            }
+            return
+        }
+        history.undo()?.let(::publish)
+    }
+    fun redo() {
+        dropPendingText()
+        history.redo()?.let(::publish)
+    }
 
     fun updateOverlay(overlay: Overlay, live: Boolean) {
-        val doc = document.updateOverlay(overlay)
+        val index = document.overlays.indexOfFirst { it.id == overlay.id }
+        val doc = when {
+            overlay.isBlank -> {
+                if (index >= 0) pendingIndex = index
+                pendingText = overlay
+                document.removeOverlay(overlay.id)
+            }
+            index >= 0 -> document.updateOverlay(overlay)
+            else -> {
+                pendingText = null
+                document.copy(overlays = document.overlays.toMutableList().apply { add(pendingIndex.coerceIn(0, size), overlay) })
+            }
+        }
+        if (doc == document) return
         if (live) update(doc) else commit(doc)
     }
 
-    val selectedOverlay: Overlay? get() = document.overlays.firstOrNull { it.id == selectedOverlayID }
+    val selectedOverlay: Overlay? get() = overlays.firstOrNull { it.id == selectedOverlayID }
+
+    /**
+     * The selected text while it has no words. It is shown on the photo as a
+     * hint and can be placed and styled, but joins the document only with its
+     * first letter, so an empty text is never undone, kept or exported.
+     */
+    var pendingText by mutableStateOf<Overlay?>(null)
+        private set
+    /** Where in the stack [pendingText] belongs. */
+    private var pendingIndex = 0
+
+    /** What lies on the photo while it is edited: the document's overlays and [pendingText]. */
+    val overlays: List<Overlay>
+        get() {
+            val pending = pendingText ?: return document.overlays
+            return document.overlays.toMutableList().apply { add(pendingIndex.coerceIn(0, size), pending) }
+        }
+
+    fun addText() {
+        end()
+        val new = Overlay(content = OverlayContent.Text(TextOverlay(text = "")))
+        pendingIndex = document.overlays.size
+        pendingText = new
+        selectedOverlayID = new.id
+    }
+
+    private fun dropPendingText() {
+        if (pendingText != null) selectedOverlayID = null
+    }
 
     /** Puts the photo in [look], at the strength in use when the person has set one. */
     fun selectLook(look: LookRecipe) =
         commit(document.applyLook(look.id, LookPicks.intensity(document.lookApplications.lastOrNull(), look, catalog)))
 
-    /** Changes the look by [offset] within its collection (swipe on the photo). */
+    /** The photo without a look; adjustments and everything else stay. */
+    fun removeLook() =
+        commit(document.copy(operations = document.operations.filterNot { it.kind is OperationKind.Look }))
+
+    /** The looks in the strip for [collectionID]. */
+    val collectionLooks: List<LookRecipe>
+        get() = if (collectionID == SAVED_LOOKS) catalog.looks.filter { it.id in favouriteLookIDs } else catalog.looks(collectionID)
+
+    /** Changes the look by [offset] within its collection (swipe on the photo). From no look, to the first or last in the strip. */
     fun cycleLook(offset: Int) {
-        val active = document.activeLookIndex?.let { document.lookApplications.lastOrNull() } ?: return
-        val next = catalog.neighbour(active.lookID, offset) ?: return
-        selectLook(next)
+        val active = document.lookApplications.lastOrNull()
+        val next = when {
+            active != null -> catalog.neighbour(active.lookID, offset)
+            offset >= 0 -> collectionLooks.firstOrNull()
+            else -> collectionLooks.lastOrNull()
+        }
+        selectLook(next ?: return)
     }
 
     // ---------------------------------------------------------------- favourites and presets
@@ -505,8 +597,22 @@ class StudioSession(
         private set
 
     fun openExport() {
-        if (export == null) export = ExportSession(this, scope)
+        if (export != null || opening?.isActive == true) return
+        dropPendingText()
+        val photo = base
+        val key = sourceUri.toString()
+        if (photo == null || !EditRendering.needsFaces(document)) {
+            export = ExportSession(this, document, scope)
+            return
+        }
+        // A retouch counts, and asks for membership, only where there is a face for it.
+        fun open(faces: List<FaceGeometry>) {
+            export = ExportSession(this, if (faces.isEmpty()) document.withRetouch(RetouchSettings()) else document, scope)
+        }
+        FaceCache.known(key)?.let { return open(it) }
+        opening = scope.launch { open(withContext(Dispatchers.Default) { FaceCache.faces(key, photo) }) }
     }
+    private var opening: Job? = null
 
     fun closeExport() {
         export = null
@@ -626,6 +732,9 @@ class StudioSession(
         private const val DETAIL_REST_MILLIS = 250L
         private const val DRAFT_REST_MILLIS = 600L
         const val THUMB_SIZE = 112
+        const val NO_LOOK = ""
+        /** Stands for the person's own favourites among the collections. */
+        const val SAVED_LOOKS = "__saved"
         private const val PICTURE_SIZE = 900
         private const val FIX_SIZE = 240
     }

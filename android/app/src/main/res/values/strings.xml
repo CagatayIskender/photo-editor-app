@@ -333,6 +333,7 @@
     <string name="s_next_look">Next look</string>
     <string name="s_nineties_home_video_kept_in_a_velvet_box">Nineties home video, kept in a velvet box.</string>
     <string name="s_no_drafts_yet">No drafts yet</string>
+    <string name="s_no_face_was_found_in_this_photo_so_skin_retouchi">No face was found in this photo, so skin retouching is off.</string>
     <string name="s_no_free_trial">No free trial</string>
     <string name="s_no_membership_was_found_for_this_apple_id">No membership was found for this Apple ID.</string>
     <string name="s_no_membership_was_found_for_this_google_account">No membership was found for this Google account.</string>
@@ -364,6 +365,7 @@
     <string name="s_opening_your_photo">Opening your photo…</string>
     <string name="s_orbit">Orbit</string>
     <string name="s_original_c0a806">Original</string>
+    <string name="s_original_photo">Original photo</string>
     <string name="s_ornaments">Ornaments</string>
     <string name="s_out">Out</string>
     <string name="s_outline">Outline</string>

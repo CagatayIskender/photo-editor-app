@@ -14,6 +14,7 @@ import com.aurum.core.PixelSize
 import com.aurum.core.photoTouches
 import com.aurum.core.render.PixelRenderer
 import com.aurum.app.data.PrintStore
+import com.aurum.app.ondevice.FaceCache
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -68,7 +69,8 @@ class PhotoExporter(
             val touches = document.photoTouches
             val touched = if (touches.isEmpty()) photo else PhotoTouching(context, source).touching(photo, touches).also { photo.recycle() }
             held = touched
-            var image = EditRendering.render(renderer, document, touched)
+            val faces = if (EditRendering.needsFaces(document)) FaceCache.faces(source.toString(), touched) else emptyList()
+            var image = EditRendering.render(renderer, document, touched, faces = faces)
             held = image
             if (image !== touched) touched.recycle()
             decision.maxPixelSize?.let { image = EditRendering.fitting(image, it) }

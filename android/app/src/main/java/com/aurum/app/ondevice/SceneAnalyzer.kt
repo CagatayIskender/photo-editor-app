@@ -1,6 +1,7 @@
 package com.aurum.app.ondevice
 
 import android.graphics.Bitmap
+import com.aurum.core.FaceGeometry
 import com.aurum.core.SceneAnalysis
 import com.aurum.core.SceneLabel
 import com.aurum.core.render.OnDevicePixels
@@ -29,12 +30,11 @@ class PixelImage(val pixels: IntArray, val width: Int, val height: Int) {
 object SceneAnalyzer {
     class Result(val analysis: SceneAnalysis, val personMatte: FloatArray?)
 
-    fun analyze(bitmap: Bitmap, image: PixelImage): Result {
+    /** [faces] are the photo's own, found once for everything that needs them (see [FaceCache]). */
+    fun analyze(bitmap: Bitmap, image: PixelImage, faces: List<FaceGeometry>): Result {
         val px = image.pixels
         val w = image.width
         val h = image.height
-        // A detector that cannot run costs its own suggestions, not the horizon's or the light's.
-        val faces = runCatching { OnDeviceFaces.detect(bitmap) }.getOrDefault(emptyList())
         var faceLuminance: Double? = null
         var redEye = false
         if (faces.isNotEmpty()) {

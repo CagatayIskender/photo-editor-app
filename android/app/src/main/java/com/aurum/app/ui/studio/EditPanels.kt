@@ -21,13 +21,17 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -157,18 +161,13 @@ fun TextPanel(session: StudioSession) {
     val p = LocalPalette.current
     val overlay = session.selectedOverlay
     val text = (overlay?.content as? OverlayContent.Text)?.text
-    val defaultWords = tr("Your words")
     // A text edit stays one undo step until the panel closes or another overlay is picked.
     DisposableEffect(overlay?.id) { onDispose { session.end() } }
 
     Column(Modifier.fillMaxWidth().padding(vertical = Spacing.s), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
         if (overlay == null || text == null) {
             Column(Modifier.padding(horizontal = Spacing.m), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
-                OutlineButton(tr("Add text"), onClick = {
-                    val new = Overlay(content = OverlayContent.Text(TextOverlay(text = defaultWords)))
-                    session.commit(session.document.addOverlay(new))
-                    session.selectedOverlayID = new.id
-                }, icon = AurumIcons.plus)
+                OutlineButton(tr("Add text"), onClick = session::addText, icon = AurumIcons.plus)
                 Text(tr("Tap text on the photo to edit it. Drag, pinch and rotate to place it."), style = AurumType.caption, color = p.textTertiary)
             }
         } else {
@@ -184,18 +183,28 @@ private fun TextEditor(session: StudioSession, overlay: Overlay, text: TextOverl
         fun change(t: TextOverlay, live: Boolean = false) =
             session.updateOverlay(overlay.copy(content = OverlayContent.Text(t)), live)
 
-        OutlinedTextField(
-            value = text.text,
-            onValueChange = { change(text.copy(text = it), live = true) },
-            label = { Text(tr("Your words")) },
-            textStyle = AurumType.body,
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = p.accent, unfocusedBorderColor = p.hairline,
-                focusedTextColor = p.textPrimary, unfocusedTextColor = p.textPrimary, cursorColor = p.accent,
-                focusedLabelColor = p.accent,
-            ),
-            modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.m),
-        )
+        val field = remember { FocusRequester() }
+        // A new text waits for its words with the keyboard out.
+        LaunchedEffect(overlay.id) { if (text.text.isEmpty()) field.requestFocus() }
+        Row(Modifier.fillMaxWidth().padding(start = Spacing.m, end = Spacing.xs), verticalAlignment = Alignment.CenterVertically) {
+            OutlinedTextField(
+                value = text.text,
+                onValueChange = { change(text.copy(text = it), live = true) },
+                label = { Text(tr("Your words")) },
+                textStyle = AurumType.body,
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = p.accent, unfocusedBorderColor = p.hairline,
+                    focusedTextColor = p.textPrimary, unfocusedTextColor = p.textPrimary, cursorColor = p.accent,
+                    focusedLabelColor = p.accent,
+                ),
+                modifier = Modifier.weight(1f).focusRequester(field),
+            )
+            IconAction(AurumIcons.trash, tr("Delete text"), {
+                session.end()
+                session.commit(session.document.removeOverlay(overlay.id))
+                session.selectedOverlayID = null
+            })
+        }
         LazyRow(contentPadding = PaddingValues(horizontal = Spacing.m), horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
             items(OverlayFont.all, key = { it.id }) { font ->
                 val family = OverlayPainter.FONT_RESOURCES[font.resourceName]?.let {
@@ -211,36 +220,27 @@ private fun TextEditor(session: StudioSession, overlay: Overlay, text: TextOverl
                 )
             }
         }
-        LazyRow(contentPadding = PaddingValues(horizontal = Spacing.m), horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+        // Each dot answers to 48 dp around it, so the row starts that much further out.
+        LazyRow(contentPadding = PaddingValues(horizontal = Spacing.m - 8.dp)) {
             items(TEXT_COLOURS, key = { it }) { hexValue ->
                 val isSelected = text.colorHex.equals(hexValue, ignoreCase = true)
                 val colourLabel = tr("Colour %@", hexValue)
                 Box(
                     Modifier
-                        .size(32.dp)
+                        .size(48.dp)
                         .clip(CircleShape)
-                        .background(hex(hexValue))
-                        .border(if (isSelected) 2.dp else 1.dp, if (isSelected) p.accent else p.hairline, CircleShape)
                         .clickable(role = Role.RadioButton) { session.end(); change(text.copy(colorHex = hexValue)) }
-                        .semantics { contentDescription = colourLabel; selected = isSelected },
+                        .semantics { contentDescription = colourLabel; selected = isSelected }
+                        .padding(8.dp)
+                        .background(hex(hexValue), CircleShape)
+                        .border(if (isSelected) 2.dp else 1.dp, if (isSelected) p.accent else p.hairline, CircleShape),
                 )
             }
         }
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            LazyRow(
-                Modifier.weight(1f),
-                contentPadding = PaddingValues(horizontal = Spacing.m),
-                horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
-            ) {
-                items(TEXT_STYLES, key = { it.first.name }) { (style, key) ->
-                    Chip(tr(key), text.style == style, { session.end(); change(text.copy(style = style)) })
-                }
+        LazyRow(contentPadding = PaddingValues(horizontal = Spacing.m), horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+            items(TEXT_STYLES, key = { it.first.name }) { (style, key) ->
+                Chip(tr(key), text.style == style, { session.end(); change(text.copy(style = style)) })
             }
-            IconAction(AurumIcons.trash, tr("Delete text"), {
-                session.end()
-                session.commit(session.document.removeOverlay(overlay.id))
-                session.selectedOverlayID = null
-            })
         }
     }
 }

@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -143,6 +144,7 @@ private fun PhotoViewer(session: StudioSession, comparing: Boolean) {
         // Only where looks are being chosen: elsewhere a sideways stroke is a slip, and must not change the photo.
         val changesLook = session.tool == StudioTool.looks
         val eraseHint = tr("Your photo. Drag to brush over what should be removed.")
+        val wordsHint = tr("Your words")
         val nextLook = tr("Next look")
         val previousLook = tr("Previous look")
         val closer = tr("Actual size")
@@ -154,14 +156,14 @@ private fun PhotoViewer(session: StudioSession, comparing: Boolean) {
                 .semantics {
                     contentDescription = if (isErasing) eraseHint else if (changesLook) "$name. $swipeHint" else name
                     customActions = buildList {
-                        if (look != null && changesLook) {
+                        if (changesLook) {
                             add(CustomAccessibilityAction(nextLook) { session.cycleLook(1); true })
                             add(CustomAccessibilityAction(previousLook) { session.cycleLook(-1); true })
                         }
                         add(CustomAccessibilityAction(if (zoom.isZoomed) whole else closer) { zoom.toggle(); true })
                     }
                 }
-                .pointerInput(session, zoom, isErasing) { if (isErasing) eraserGestures(session, zoom, eraser) else photoGestures(session, zoom) },
+                .pointerInput(session, zoom, isErasing, wordsHint) { if (isErasing) eraserGestures(session, zoom, eraser) else photoGestures(session, zoom, wordsHint) },
             contentAlignment = Alignment.Center,
         ) {
             Box(
@@ -175,7 +177,7 @@ private fun PhotoViewer(session: StudioSession, comparing: Boolean) {
                 Image(image, contentDescription = null, contentScale = ContentScale.FillBounds, modifier = Modifier.fillMaxSize())
                 if (!comparing) {
                     LookChangeLayer(session, look, Modifier.fillMaxSize())
-                    OverlayLayer(session, zoom, Modifier.fillMaxSize())
+                    OverlayLayer(session, zoom, wordsHint, Modifier.fillMaxSize())
                     EraserStrokes(session, eraser, Modifier.fillMaxSize())
                 }
             }
@@ -188,6 +190,7 @@ private fun PhotoViewer(session: StudioSession, comparing: Boolean) {
             Text(
                 "%.1f×".format(zoom.scale), style = AurumType.headline, color = p.textPrimary,
                 modifier = Modifier
+                    .minimumInteractiveComponentSize()
                     .padding(bottom = Spacing.s)
                     .clip(CircleShape)
                     .background(p.background.copy(alpha = 0.72f))
@@ -243,12 +246,19 @@ private fun ZoomMap(image: ImageBitmap, ratio: Float, zoom: PhotoZoom, modifier:
     }
 }
 
+/** A text without words as it shows on the photo: [hint], faintly, where the words will be. */
+private fun Overlay.orHint(hint: String): Overlay {
+    val text = (content as? OverlayContent.Text)?.text
+    if (text == null || !isBlank) return this
+    return copy(content = OverlayContent.Text(text.copy(text = hint)), opacity = opacity * 0.55)
+}
+
 /** Text and stickers over the photo, and the outline of the selected one. */
 @Composable
-private fun OverlayLayer(session: StudioSession, zoom: PhotoZoom, modifier: Modifier) {
+private fun OverlayLayer(session: StudioSession, zoom: PhotoZoom, wordsHint: String, modifier: Modifier) {
     val accent = LocalPalette.current.accent
     Canvas(modifier) {
-        val overlays = session.document.overlays
+        val overlays = session.overlays.map { if (it.id == session.pendingText?.id) it.orHint(wordsHint) else it }
         drawIntoCanvas { session.painter.draw(it.nativeCanvas, overlays, size.width, size.height, null) }
         val selected = overlays.firstOrNull { it.id == session.selectedOverlayID && !it.isHidden } ?: return@Canvas
         val s = selected.scale.toFloat() * size.width / OverlayPainter.REFERENCE_WIDTH
@@ -283,7 +293,7 @@ private fun hits(session: StudioSession, overlay: Overlay, x: Float, y: Float, w
     return lx >= b.left - pad && lx <= b.right + pad && ly >= b.top - pad && ly <= b.bottom + pad
 }
 
-private suspend fun PointerInputScope.photoGestures(session: StudioSession, zoom: PhotoZoom) {
+private suspend fun PointerInputScope.photoGestures(session: StudioSession, zoom: PhotoZoom, wordsHint: String) {
     var lastTapMillis = 0L
     var lastTap = Offset.Zero
     awaitEachGesture {
@@ -291,8 +301,8 @@ private suspend fun PointerInputScope.photoGestures(session: StudioSession, zoom
         zoom.hold()
         val photo = zoom.photoSize
         val at = zoom.onPhoto(down.position)
-        val target = session.document.overlays.lastOrNull {
-            !it.isHidden && hits(session, it, at.x, at.y, photo.width, photo.height, 12.dp.toPx() / zoom.scale)
+        val target = session.overlays.lastOrNull {
+            !it.isHidden && hits(session, it.orHint(wordsHint), at.x, at.y, photo.width, photo.height, 12.dp.toPx() / zoom.scale)
         }
         if (target != null) {
             session.selectedOverlayID = target.id
@@ -315,7 +325,7 @@ private suspend fun PointerInputScope.photoGestures(session: StudioSession, zoom
             if (target != null) {
                 val rotation = event.calculateRotation()
                 if (pan == Offset.Zero && factor == 1f && rotation == 0f) continue
-                val current = session.document.overlays.firstOrNull { it.id == target.id } ?: break
+                val current = session.overlays.firstOrNull { it.id == target.id } ?: break
                 if (!movedOverlay) {
                     session.begin()
                     movedOverlay = true

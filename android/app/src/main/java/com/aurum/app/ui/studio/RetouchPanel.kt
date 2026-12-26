@@ -15,7 +15,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -52,26 +55,32 @@ fun RetouchPanel(session: StudioSession) {
         if (live) session.update(doc) else session.commit(doc)
     }
 
+    val hasFace = session.hasFace
+    LaunchedEffect(session) { session.analyse() }
     // Nothing to smooth without a face, so the eraser is what comes to hand.
-    LaunchedEffect(session.analysis) {
-        if (session.analysis?.faces?.isEmpty() == true) session.isEraserOut = true
-    }
+    LaunchedEffect(hasFace) { if (hasFace == false) session.isEraserOut = true }
 
     val controls = RetouchControl.entries
-    val isErasing = session.isEraserOut
+    val isErasing = session.isEraserOut || hasFace == false
     val headings = mapOf(RetouchControl.smoothing to tr("Skin"), RetouchControl.teethWhitening to tr("Features"), RetouchControl.jaw to tr("Shape"))
 
     Column(Modifier.fillMaxWidth().padding(vertical = Spacing.s), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
         ControlNames(
             listOf(tr("Erase")) + controls.map { trDynamic(it.displayName) }, if (isErasing) 0 else controls.indexOf(control) + 1,
-            isChanged = { if (it == 0) session.document.touch(PhotoTouch.Kind.remove) != null else value(controls[it - 1]) != 0.0 },
+            isChanged = { if (it == 0) session.document.touch(PhotoTouch.Kind.remove) != null else hasFace == true && value(controls[it - 1]) != 0.0 },
             headings = headings.mapKeys { controls.indexOf(it.key) + 1 },
+            isEnabled = { it == 0 || hasFace == true },
         ) {
             session.isEraserOut = it == 0
             if (it > 0) control = controls[it - 1]
         }
+        if (hasFace == false) Message(tr("No face was found in this photo, so skin retouching is off."), p.textSecondary)
         if (isErasing) {
             EraserControls(session)
+            return@Column
+        }
+        if (hasFace == null) {
+            Message(tr("Looking at your photo…"), p.textSecondary, Modifier.padding(vertical = Spacing.l))
             return@Column
         }
         FilmDial(
@@ -98,6 +107,15 @@ fun RetouchPanel(session: StudioSession) {
             Text(note, style = AurumType.caption, color = p.textTertiary)
         }
     }
+}
+
+/** Said aloud too, as it appears. */
+@Composable
+private fun Message(text: String, color: Color, modifier: Modifier = Modifier) {
+    Text(
+        text, style = AurumType.caption, color = color, textAlign = TextAlign.Center,
+        modifier = modifier.fillMaxWidth().padding(horizontal = Spacing.m).semantics { liveRegion = LiveRegionMode.Polite },
+    )
 }
 
 @Composable
