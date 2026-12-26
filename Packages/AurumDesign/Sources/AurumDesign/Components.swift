@@ -302,13 +302,16 @@ public struct ToolRailItem: View {
     let title: String
     let isActive: Bool
     let isAvailable: Bool
+    let minWidth: CGFloat
     let action: () -> Void
 
-    public init(icon: AurumIcon, title: String, isActive: Bool, isAvailable: Bool = true, action: @escaping () -> Void) {
+    /// `minWidth` is how narrow the item may get where many share a row.
+    public init(icon: AurumIcon, title: String, isActive: Bool, isAvailable: Bool = true, minWidth: CGFloat = 64, action: @escaping () -> Void) {
         self.icon = icon
         self.title = title
         self.isActive = isActive
         self.isAvailable = isAvailable
+        self.minWidth = minWidth
         self.action = action
     }
 
@@ -317,14 +320,15 @@ public struct ToolRailItem: View {
             VStack(spacing: 6) {
                 IconView(icon, size: 24)
                     .scaleEffect(isActive ? 1.08 : 1)
-                Text(title).font(.caption2)
+                Text(title).font(.caption2).lineLimit(1).minimumScaleFactor(0.75)
                 Capsule()
                     .fill(AurumColor.accent)
                     .frame(width: isActive ? 14 : 0, height: 2)
                     .opacity(isActive ? 1 : 0)
             }
             .animation(Motion.respectingReduceMotion(.spring(response: 0.35, dampingFraction: 0.7)), value: isActive)
-            .frame(width: 64, height: 64)
+            .frame(minWidth: minWidth, idealWidth: minWidth, maxWidth: 64)
+            .frame(height: 64)
             .foregroundColor(isActive ? AurumColor.accent : (isAvailable ? AurumColor.textSecondary : AurumColor.textTertiary.opacity(0.6)))
             .contentShape(Rectangle())
         }

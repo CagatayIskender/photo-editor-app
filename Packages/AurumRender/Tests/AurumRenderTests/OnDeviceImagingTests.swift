@@ -38,6 +38,19 @@ final class OnDeviceImagingTests: XCTestCase {
         XCTAssertEqual(far[0], 0.6, accuracy: 0.02)
     }
 
+    func testARemovalWorkedOutSmallFitsTheFullPhoto() async throws {
+        func photo(_ k: CGFloat) -> CIImage {
+            CIImage(color: CIColor.black).cropped(to: CGRect(x: 28 * k, y: 32 * k, width: 8 * k, height: 8 * k))
+                .composited(over: CIImage(color: flat).cropped(to: CGRect(x: 0, y: 0, width: 64 * k, height: 48 * k)))
+        }
+        let touch = PhotoTouch(.remove, mask: BrushMask(strokes: [BrushMask.Stroke(points: [NormalizedPoint(x: 0.5, y: 0.25)], radius: 0.15)]))
+        let touching = PhotoTouching(photoID: "a") { _, _ in photo(1) }
+        let result = try await touching.apply([touch], to: photo(4))
+        XCTAssertEqual(result.extent, CGRect(x: 0, y: 0, width: 256, height: 192))
+        XCTAssertEqual(average(result, in: CGRect(x: 112, y: 128, width: 32, height: 32))[0], 0.6, accuracy: 0.06)
+        XCTAssertEqual(average(result, in: CGRect(x: 0, y: 0, width: 64, height: 64))[0], 0.6, accuracy: 0.02)
+    }
+
     func testObjectRemoveRefusesAnEmptyMask() {
         let photo = CIImage(color: flat).cropped(to: size)
         XCTAssertThrowsError(try ObjectRemover.remove(BrushMask(), from: photo, context: context))

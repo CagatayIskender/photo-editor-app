@@ -3001,16 +3001,6 @@
         }
       }
     },
-    "Discard" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vazgeç"
-          }
-        }
-      }
-    },
     "End" : {
       "localizations" : {
         "tr" : {
@@ -3471,32 +3461,12 @@
         }
       }
     },
-    "Depth and gentle movement for a still photo" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Durağan bir fotoğrafa derinlik ve yumuşak bir hareket"
-          }
-        }
-      }
-    },
     "Portrait" : {
       "localizations" : {
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Portre"
-          }
-        }
-      }
-    },
-    "Relight" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Yeniden ışıkla"
           }
         }
       }
@@ -3517,26 +3487,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "İyileştir"
-          }
-        }
-      }
-    },
-    "Soft, warm light on faces" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Yüzlere yumuşak, sıcak bir ışık"
-          }
-        }
-      }
-    },
-    "Brush over what shouldn't be there" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Orada olmaması gerekenin üzerini fırçala"
           }
         }
       }
@@ -3581,36 +3531,6 @@
         }
       }
     },
-    "Soft focus" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Yumuşak odak"
-          }
-        }
-      }
-    },
-    "Brush over what you'd like removed." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kaldırmak istediğin şeyin üzerini fırçala."
-          }
-        }
-      }
-    },
-    "Choose a photo." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bir fotoğraf seç."
-          }
-        }
-      }
-    },
     "That didn't work on this photo. Please try another." : {
       "localizations" : {
         "tr" : {
@@ -3627,16 +3547,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Çalışıyor"
-          }
-        }
-      }
-    },
-    "Result" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sonuç"
           }
         }
       }
@@ -3661,16 +3571,6 @@
         }
       }
     },
-    "Light from" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Işığın yönü"
-          }
-        }
-      }
-    },
     "Light intensity" : {
       "localizations" : {
         "tr" : {
@@ -3681,62 +3581,12 @@
         }
       }
     },
-    "Brush" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fırça"
-          }
-        }
-      }
-    },
-    "Paint" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Boya"
-          }
-        }
-      }
-    },
     "Erase" : {
       "localizations" : {
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sil"
-          }
-        }
-      }
-    },
-    "Undo stroke" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fırça darbesini geri al"
-          }
-        }
-      }
-    },
-    "Clear" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Temizle"
-          }
-        }
-      }
-    },
-    "Brush size" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fırça boyutu"
           }
         }
       }
@@ -3781,32 +3631,12 @@
         }
       }
     },
-    "Saving to Photos…" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fotoğraflar'a kaydediliyor…"
-          }
-        }
-      }
-    },
     "Opening your photo…" : {
       "localizations" : {
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fotoğrafın açılıyor…"
-          }
-        }
-      }
-    },
-    "Working…" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Çalışıyor…"
           }
         }
       }
@@ -3827,26 +3657,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fotoğrafın. Kaldırılacak şeyin üzerini fırçalamak için sürükle."
-          }
-        }
-      }
-    },
-    "Brushed" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fırçalandı"
-          }
-        }
-      }
-    },
-    "Nothing brushed yet" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Henüz fırçalanmadı"
           }
         }
       }
@@ -4561,112 +4371,12 @@
         }
       }
     },
-    "Quick fixes, made on your iPhone." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "iPhone'unda yapılan hızlı düzeltmeler."
-          }
-        }
-      }
-    },
-    "Open a photo and AURUM looks for faces, people, the horizon and the light, then suggests fixes. Everything runs on your iPhone with classic photo processing; nothing is uploaded." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bir fotoğraf aç; AURUM yüzleri, kişileri, ufku ve ışığı bulup düzeltmeler önersin. Her şey iPhone'unda klasik fotoğraf işlemeyle yapılır; hiçbir şey yüklenmez."
-          }
-        }
-      }
-    },
     "Looking at your photo…" : {
       "localizations" : {
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fotoğrafına bakılıyor…"
-          }
-        }
-      }
-    },
-    "Suggested for this photo" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bu fotoğraf için öneriler"
-          }
-        }
-      }
-    },
-    "On your iPhone" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "iPhone'unda"
-          }
-        }
-      }
-    },
-    "Members" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Üyeler"
-          }
-        }
-      }
-    },
-    "Free preview · members keep" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Önizleme ücretsiz"
-          }
-        }
-      }
-    },
-    "Free and members' looks" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ücretsiz ve üyelere özel görünümler"
-          }
-        }
-      }
-    },
-    "Free · on your iPhone" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ücretsiz · iPhone'unda"
-          }
-        }
-      }
-    },
-    "Members' tool" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Üyelere özel araç"
-          }
-        }
-      }
-    },
-    "Preview it as often as you like. Membership is needed only to keep the result." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "İstediğin kadar önizle. Üyelik yalnızca sonucu saklamak için gerekir."
           }
         }
       }
@@ -4681,222 +4391,12 @@
         }
       }
     },
-    "Blur" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bulanıklık"
-          }
-        }
-      }
-    },
     "Blur amount" : {
       "localizations" : {
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bulanıklık miktarı"
-          }
-        }
-      }
-    },
-    "Strength" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Güç"
-          }
-        }
-      }
-    },
-    "Retouch strength" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rötuş gücü"
-          }
-        }
-      }
-    },
-    "Works best on small things against plain or repeating backgrounds, such as sky, sand, walls or grass." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "En iyi sonucu gökyüzü, kum, duvar ya da çimen gibi düz veya tekrar eden arka planların önündeki küçük nesnelerde verir."
-          }
-        }
-      }
-    },
-    "Include" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dahil et"
-          }
-        }
-      }
-    },
-    "Auto tone" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Otomatik ton"
-          }
-        }
-      }
-    },
-    "White balance" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Beyaz dengesi"
-          }
-        }
-      }
-    },
-    "Red eye" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kırmızı göz"
-          }
-        }
-      }
-    },
-    "Choose another photo" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Başka bir fotoğraf seç"
-          }
-        }
-      }
-    },
-    "Preview" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Önizle"
-          }
-        }
-      }
-    },
-    "Free to preview. Your photo stays on your iPhone." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Önizleme ücretsiz. Fotoğrafın iPhone'unda kalır."
-          }
-        }
-      }
-    },
-    "Auto Enhance" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Otomatik İyileştir"
-          }
-        }
-      }
-    },
-    "Portrait Blur" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Portre Bulanıklığı"
-          }
-        }
-      }
-    },
-    "Skin Retouch" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cilt Rötuşu"
-          }
-        }
-      }
-    },
-    "Remove Object" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nesne Kaldır"
-          }
-        }
-      }
-    },
-    "Portrait Looks" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Portre Görünümleri"
-          }
-        }
-      }
-    },
-    "Tone, colour, horizon and red eye in one tap" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ton, renk, ufuk ve kırmızı göz tek dokunuşta"
-          }
-        }
-      }
-    },
-    "A soft, blurred background behind people" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kişinin arkası yumuşakça bulanır"
-          }
-        }
-      }
-    },
-    "Keep the subject, change what's behind" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Konuyu koru, arkasını değiştir"
-          }
-        }
-      }
-    },
-    "Natural smoothing, placed on each face" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Her yüze ayrı uygulanan doğal yumuşatma"
-          }
-        }
-      }
-    },
-    "Curated looks made for faces" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Yüzler için seçilmiş görünümler"
           }
         }
       }
@@ -5027,36 +4527,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rengi dengele"
-          }
-        }
-      }
-    },
-    "Choose the photo to put behind." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Arkaya konacak fotoğrafı seç."
-          }
-        }
-      }
-    },
-    "No person was found in this photo. This tool works best on portraits." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bu fotoğrafta kişi bulunamadı. Bu araç en iyi portrelerde çalışır."
-          }
-        }
-      }
-    },
-    "No face was found in this photo." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bu fotoğrafta yüz bulunamadı."
           }
         }
       }

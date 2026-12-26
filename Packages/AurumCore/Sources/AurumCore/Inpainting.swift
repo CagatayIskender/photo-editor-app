@@ -108,12 +108,169 @@ public enum Inpainter {
         }
 
         let smooth = pushPull(image.pixels, weights: known, width: image.width, height: image.height, channels: 4)
+        let grain = useTexture ? grain(image, known: known, smooth: smooth) : nil
         for i in 0..<n where known[i] == 0 {
             for k in 0..<4 {
-                result.pixels[i * 4 + k] = min(max(smooth[i * 4 + k], 0), 1)
+                result.pixels[i * 4 + k] = min(max(smooth[i * 4 + k] + (grain?[i * 4 + k] ?? 0), 0), 1)
             }
         }
         return result
+    }
+
+    // MARK: Grain
+
+    /// What the smooth fill lacks: the fine texture of the ground around it.
+    /// Each overlapping tile of the hole borrows the detail (the difference
+    /// from a local average) of a known tile that is as bright, as plain and
+    /// as grainy as the hole's surroundings. Detail averages zero, so tiles
+    /// from different places join without seams.
+    static func grain(_ image: RGBAImageBuffer, known: [Float], smooth: [Float]) -> [Float]? {
+        let w = image.width
+        let h = image.height
+        guard let box = holeBounds(known: known, width: w, height: h) else { return nil }
+        let tile = min(max(min(w, h) / 10, 12), 64) / 2 * 2
+        guard tile <= w, tile <= h else { return nil }
+        let mean = localMean(image.pixels, known: known, width: w, height: h, radius: max(2, tile / 6))
+        var detail = [Float](repeating: 0, count: w * h * 4)
+        var energy = [Float](repeating: 0, count: w * h)
+        var light = [Float](repeating: 0, count: w * h)
+        for i in 0..<(w * h) where known[i] != 0 {
+            for k in 0..<3 {
+                let d = image.pixels[i * 4 + k] - mean[i * 4 + k]
+                detail[i * 4 + k] = d
+                energy[i] += d * d
+                light[i] += mean[i * 4 + k] / 3
+            }
+        }
+        let holes = Sums(known.map { 1 - $0 }, width: w, height: h)
+        let energies = Sums(energy, width: w, height: h)
+        let lights = Sums(light, width: w, height: h)
+        let squares = Sums(light.map { $0 * $0 }, width: w, height: h)
+
+        struct Source {
+            let x: Int, y: Int
+            let light: Float, spread: Float, roughness: Float
+            var used: Float = 0
+        }
+        let area = Float(tile * tile)
+        var sources: [Source] = []
+        let step = max(1, tile / 3)
+        for y in stride(from: 0, through: h - tile, by: step) {
+            for x in stride(from: 0, through: w - tile, by: step) where holes.sum(x, y, tile, tile) == 0 {
+                let l = lights.sum(x, y, tile, tile) / area
+                sources.append(Source(
+                    x: x, y: y, light: l,
+                    spread: max(0, squares.sum(x, y, tile, tile) / area - l * l),
+                    roughness: (energies.sum(x, y, tile, tile) / area).squareRoot()
+                ))
+            }
+        }
+        guard !sources.isEmpty else { return nil }
+        /// The source with the lowest cost.
+        func best(_ cost: (Source) -> Float) -> Int {
+            var found = 0
+            var lowest = Float.infinity
+            for i in sources.indices {
+                let c = cost(sources[i])
+                if c < lowest { (found, lowest) = (i, c) }
+            }
+            return found
+        }
+
+        var out = [Float](repeating: 0, count: w * h * 4)
+        var weight = [Float](repeating: 0, count: w * h)
+        let window = (0..<tile).map { sin(Float.pi * (Float($0) + 0.5) / Float(tile)) }
+        let half = tile / 2
+        for ty in stride(from: max(0, box.minY - half), through: box.maxY, by: half) {
+            for tx in stride(from: max(0, box.minX - half), through: box.maxX, by: half) {
+                let y0 = min(ty, h - tile)
+                let x0 = min(tx, w - tile)
+                guard holes.sum(x0, y0, tile, tile) > 0 else { continue }
+                var wanted: Float = 0
+                for y in stride(from: y0, to: y0 + tile, by: 2) {
+                    for x in stride(from: x0, to: x0 + tile, by: 2) {
+                        let i = (y * w + x) * 4
+                        wanted += (smooth[i] + smooth[i + 1] + smooth[i + 2]) / 3
+                    }
+                }
+                wanted /= Float(half * half)
+                // The nearest known ground says how rough this tile should be.
+                let near = sources[best { s in
+                    let dx = Float(s.x - x0), dy = Float(s.y - y0), dl = s.light - wanted
+                    return dx * dx + dy * dy + 40 * area * dl * dl
+                }].roughness
+                let from = best { s in
+                    let dx = Float(s.x - x0) / Float(w), dy = Float(s.y - y0) / Float(h)
+                    let dl = s.light - wanted, dr = s.roughness - near
+                    let match: Float = dl * dl + 4 * s.spread + 4 * dr * dr
+                    return match + 0.004 * (dx * dx + dy * dy) + 0.0004 * s.used
+                }
+                // The same tile over and over would show as a weave.
+                sources[from].used += 1
+                let source = sources[from]
+                for y in 0..<tile {
+                    for x in 0..<tile {
+                        let i = (y0 + y) * w + x0 + x
+                        let s = (source.y + y) * w + source.x + x
+                        let m = window[x] * window[y]
+                        for k in 0..<3 { out[i * 4 + k] += detail[s * 4 + k] * m }
+                        weight[i] += m * m
+                    }
+                }
+            }
+        }
+        // Unrelated grain adds up by its squares, so this keeps it as strong as it was.
+        for i in 0..<(w * h) where weight[i] > 0 {
+            let s = 1 / weight[i].squareRoot()
+            for k in 0..<3 { out[i * 4 + k] *= s }
+        }
+        return out
+    }
+
+    /// Sums over any rectangle of some values, in constant time.
+    private struct Sums {
+        private let width: Int
+        private var table: [Double]
+
+        init(_ values: [Float], width w: Int, height h: Int) {
+            width = w
+            table = [Double](repeating: 0, count: (w + 1) * (h + 1))
+            for y in 0..<h {
+                var row = 0.0
+                for x in 0..<w {
+                    row += Double(values[y * w + x])
+                    table[(y + 1) * (w + 1) + x + 1] = table[y * (w + 1) + x + 1] + row
+                }
+            }
+        }
+
+        func sum(_ x: Int, _ y: Int, _ w: Int, _ h: Int) -> Float {
+            let a = y * (width + 1) + x
+            let b = (y + h) * (width + 1) + x
+            // Rounded, so that a rectangle of zeros is exactly zero.
+            let sum = table[b + w] - table[b] - table[a + w] + table[a]
+            return sum < 1e-6 ? 0 : Float(sum)
+        }
+    }
+
+    /// The average of the known pixels within `radius` of each pixel.
+    private static func localMean(_ pixels: [Float], known: [Float], width w: Int, height h: Int, radius: Int) -> [Float] {
+        let counts = Sums(known, width: w, height: h)
+        var out = [Float](repeating: 0, count: w * h * 4)
+        for k in 0..<3 {
+            let sums = Sums((0..<(w * h)).map { pixels[$0 * 4 + k] * known[$0] }, width: w, height: h)
+            for y in 0..<h {
+                for x in 0..<w {
+                    let x0 = max(0, x - radius)
+                    let y0 = max(0, y - radius)
+                    let cw = min(w, x + radius + 1) - x0
+                    let ch = min(h, y + radius + 1) - y0
+                    let count = counts.sum(x0, y0, cw, ch)
+                    if count > 0 { out[(y * w + x) * 4 + k] = sums.sum(x0, y0, cw, ch) / count }
+                }
+            }
+        }
+        return out
     }
 
     // MARK: Push-pull
