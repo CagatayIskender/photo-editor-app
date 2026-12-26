@@ -96,6 +96,16 @@ public final class StudioViewModel: ObservableObject, Identifiable {
     private var detailTask: Task<Void, Never>?
     /// The edit as it was when last saved to the library, and when that was.
     private var printed: (document: EditDocument, date: Date)?
+    /// The edit as it was opened, dressed in its starting look; the draft it was opened from, if any.
+    private var baseline: EditDocument
+    private let opened: EditDocument?
+    /// What the Vault was last handed, and the edit its picture shows.
+    private var kept: EditDocument?
+    private var pictured: EditDocument?
+    /// When the edit last changed. Undo brings back an older document, but is itself a change.
+    private var changedAt: Date
+    private var pendingSave: Task<Void, Never>?
+    private var writing: Task<Void, Never>?
 
     /// Longest side of the on-screen proxy and of look thumbnails, in pixels.
     static let previewPixelSize: CGFloat = 1600
@@ -108,6 +118,10 @@ public final class StudioViewModel: ObservableObject, Identifiable {
     public init(document: EditDocument, isNew: Bool, deps: AppDependencies, entitlement: @escaping () -> Entitlement) {
         self.history = EditHistory(initial: document)
         self.isNew = isNew
+        self.baseline = document
+        self.opened = isNew ? nil : document
+        self.kept = isNew ? nil : document
+        self.changedAt = document.modifiedAt
         self.deps = deps
         self.currentEntitlement = entitlement
         self.scheduler = PreviewScheduler(engine: deps.engine)
@@ -162,6 +176,7 @@ public final class StudioViewModel: ObservableObject, Identifiable {
             }
             // The starting look is where the user begins, not an edit to undo.
             history = EditHistory(initial: doc)
+            baseline = doc
             if let id = doc.lookApplications.last?.lookID, let look = catalog.look(id: id) {
                 selectedCollectionID = look.collection
             }
@@ -228,6 +243,7 @@ public final class StudioViewModel: ObservableObject, Identifiable {
         } else {
             history.commit(doc)
         }
+        keepChange()
         render()
     }
 
@@ -241,6 +257,7 @@ public final class StudioViewModel: ObservableObject, Identifiable {
         guard isInteracting else { return }
         isInteracting = false
         history.commit(document)
+        keep()
         render()
     }
 
@@ -249,11 +266,13 @@ public final class StudioViewModel: ObservableObject, Identifiable {
 
     public func undo() {
         history.undo()
+        keepChange()
         render()
     }
 
     public func redo() {
         history.redo()
+        keepChange()
         render()
     }
 
@@ -600,18 +619,72 @@ public final class StudioViewModel: ObservableObject, Identifiable {
     }
 
     /// Called when the export sheet has saved this edit to the library.
-    func didPrint(at date: Date) { printed = (document, date) }
-
-    /// Saves the edit to the Vault.
-    public func saveDraft() async {
-        // A new photo the user never touched is not
-        // saved, unless it was saved to the library: then its print can be reopened.
-        guard !isNew || history.canUndo || printed != nil else { return }
-        let thumb = scheduler.image.flatMap { Self.jpegThumbnail(of: $0) }
-        // Unchanged since the last save to the library: that is when it was last modified, not now.
-        let modifiedAt = printed.flatMap { $0.document == document ? $0.date : nil }
-        try? await deps.drafts.save(document, thumbnailJPEG: thumb, modifiedAt: modifiedAt)
+    func didPrint(at date: Date) {
+        printed = (document, date)
+        keep()
     }
+
+    /// Hands the edit to the Vault as it is now, which writes it off the main
+    /// thread. Called for every change, so nothing is lost when the app is
+    /// closed or crashes. A photo that was only opened leaves no draft, nor
+    /// does one whose changes were all undone, unless it was saved to the
+    /// library: then its print can be reopened.
+    public func keep(withPicture: Bool = false) {
+        pendingSave?.cancel()
+        guard !isLoading, !loadFailed else { return }
+        let document = self.document
+        let store = deps.drafts
+        let earlier = writing
+        if isNew, printed == nil, document == baseline || document.isPristine {
+            guard kept != nil else { return }
+            kept = nil
+            pictured = nil
+            writing = Task {
+                await earlier?.value
+                try? await store.delete(id: document.id)
+            }
+            return
+        }
+        var draft = document
+        if let printed, printed.document == document {
+            // Unchanged since the last save to the library: that is when it was last modified, not now.
+            draft.modifiedAt = printed.date
+        } else if document != baseline {
+            draft.modifiedAt = changedAt
+        }
+        let needsPicture = withPicture && pictured != document
+        // Only looked at: what is stored stays as it is.
+        guard draft != kept || (needsPicture && draft != opened) else { return }
+        kept = draft
+        let thumb = needsPicture ? scheduler.image.flatMap { Self.jpegThumbnail(of: $0) } : nil
+        if thumb != nil { pictured = document }
+        writing = Task {
+            // One after the other, so an older state never lands last.
+            await earlier?.value
+            try? await store.save(draft, thumbnailJPEG: thumb, modifiedAt: draft.modifiedAt)
+        }
+    }
+
+    /// Keeps a finished change at once, and one still in progress, such as
+    /// words being typed, when it pauses.
+    private func keepChange() {
+        changedAt = Date(timeIntervalSince1970: Date().timeIntervalSince1970.rounded(.down))
+        guard isInteracting else { return keep() }
+        pendingSave?.cancel()
+        pendingSave = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: Self.saveDelay)
+            guard !Task.isCancelled else { return }
+            self?.keep()
+        }
+    }
+
+    /// Saves the edit to the Vault with its picture, and waits until it is written.
+    public func saveDraft() async {
+        keep(withPicture: true)
+        await writing?.value
+    }
+
+    private static let saveDelay: UInt64 = 600_000_000
 
     /// Longest side of a draft's picture, large enough for the top of the Salon.
     static let draftPixelSize: CGFloat = 1080

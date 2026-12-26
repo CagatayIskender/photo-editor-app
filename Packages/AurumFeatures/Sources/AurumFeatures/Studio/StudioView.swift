@@ -21,6 +21,7 @@ struct StudioView: View {
     @ObservedObject var app: AppModel
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
     @State private var chromeShown = false
 
     var body: some View {
@@ -52,6 +53,10 @@ struct StudioView: View {
             try? await Task.sleep(nanoseconds: 800_000_000)
             guard !Task.isCancelled else { return }
             await model.analyse()
+        }
+        // The system may end the app any time after it leaves the screen.
+        .onChange(of: scenePhase) { phase in
+            if phase == .background { model.keep(withPicture: true) }
         }
         .sheet(isPresented: $model.isExportPresented) {
             ExportSheet(model: model.makeExportModel(), app: app, picture: model.scheduler.image)

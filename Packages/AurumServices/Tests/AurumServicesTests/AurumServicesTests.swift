@@ -48,6 +48,22 @@ final class AurumServicesTests: XCTestCase {
         XCTAssertEqual(list.first?.modifiedAt, date)
     }
 
+    func testDraftSavedWithoutAPictureIsMarkedAsBehind() async throws {
+        let store = FileDraftStore(directory: tempDir, catalog: catalog)
+        let doc = document()
+        try await store.save(doc, thumbnailJPEG: nil)
+        let bare = await store.list()
+        XCTAssertEqual(bare.first?.isPictureBehind, true)
+        try await store.save(doc, thumbnailJPEG: Data([0xFF, 0xD8]))
+        let pictured = await store.list()
+        XCTAssertEqual(pictured.first?.isPictureBehind, false)
+        try await Task.sleep(nanoseconds: 20_000_000)
+        try await store.save(doc, thumbnailJPEG: nil)
+        let changed = await store.list()
+        XCTAssertEqual(changed.first?.isPictureBehind, true)
+        XCTAssertNotNil(changed.first?.thumbnailURL)
+    }
+
     func testDraftListIgnoresCorruptFiles() async throws {
         try Data("not json".utf8).write(to: tempDir.appendingPathComponent("broken.json"))
         let store = FileDraftStore(directory: tempDir)

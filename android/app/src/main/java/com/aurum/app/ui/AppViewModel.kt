@@ -1,7 +1,6 @@
 package com.aurum.app.ui
 
 import android.app.Application
-import android.content.Intent
 import android.net.Uri
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -152,20 +151,20 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             return
         }
         val app = getApplication<Application>()
-        // Keep access so drafts can reopen the photo later. Not every picker grants it.
-        runCatching { app.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
         viewModelScope.launch {
-            val size = withContext(Dispatchers.IO) { ImageLoader.size(app, uri) }
+            // Kept readable, so the draft can be opened after the app was closed.
+            val kept = withContext(Dispatchers.IO) { MediaKeeper.keep(app, uri, MediaKeeper.PHOTOS) }
+            val size = withContext(Dispatchers.IO) { ImageLoader.size(app, kept) }
             if (size == null) {
                 notice = app.tr("This photo couldn't be opened.")
                 return@launch
             }
-            var doc = EditDocument(source = SourceAsset(uri.toString(), size))
+            var doc = EditDocument(source = SourceAsset(kept.toString(), size))
             queuedPreset?.let { doc = it.apply(doc) }
             val look = queuedLookID
             queuedLookID = null
             queuedPreset = null
-            openStudio(doc, uri, chooseLook = look == null && doc.isPristine, queuedLook = look)
+            openStudio(doc, kept, isNew = true, chooseLook = look == null && doc.isPristine, queuedLook = look)
         }
     }
 
@@ -178,7 +177,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 notice = app.tr("This draft could not be opened.")
                 return@launch
             }
-            openStudio(doc, uri, chooseLook = false, queuedLook = null)
+            openStudio(doc, uri, isNew = false, chooseLook = false, queuedLook = null)
         }
     }
 
@@ -244,8 +243,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     fun closeMonth() { openMonth = null }
 
-    private fun openStudio(doc: EditDocument, uri: Uri, chooseLook: Boolean, queuedLook: String?) {
-        val session = StudioSession(getApplication(), container, uri, doc, viewModelScope)
+    private fun openStudio(doc: EditDocument, uri: Uri, isNew: Boolean, chooseLook: Boolean, queuedLook: String?) {
+        val session = StudioSession(getApplication(), container, uri, doc, isNew, viewModelScope)
         session.load(chooseLook = chooseLook, queuedLookID = queuedLook)
         container.prefs.hasCompletedOnboarding = true
         screen = Screen.Studio(session)
@@ -253,7 +252,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     fun closeStudio(session: StudioSession) {
         screen = Screen.Shell
-        viewModelScope.launch { session.close() }
+        session.close()
     }
 
     /** Deletes a photo or video draft; ids never repeat between the two. */

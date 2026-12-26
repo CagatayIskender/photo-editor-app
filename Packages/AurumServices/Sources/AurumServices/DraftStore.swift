@@ -7,17 +7,21 @@ public struct DraftSummary: Identifiable, Equatable, Sendable {
     public let title: String
     public let modifiedAt: Date
     public let thumbnailURL: URL?
+    /// The picture is missing or older than the edit, because the app was closed in the middle of it.
+    public let isPictureBehind: Bool
 
-    public init(id: UUID, title: String, modifiedAt: Date, thumbnailURL: URL?) {
+    public init(id: UUID, title: String, modifiedAt: Date, thumbnailURL: URL?, isPictureBehind: Bool = false) {
         self.id = id
         self.title = title
         self.modifiedAt = modifiedAt
         self.thumbnailURL = thumbnailURL
+        self.isPictureBehind = isPictureBehind
     }
 }
 
 public protocol DraftStore: Sendable {
-    /// `modifiedAt` is when the edit last changed; nil means now.
+    /// `modifiedAt` is when the edit last changed; nil means now. Without a
+    /// thumbnail the draft keeps the one it has.
     func save(_ document: EditDocument, thumbnailJPEG: Data?, modifiedAt: Date?) async throws
     func load(id: UUID) async throws -> EditDocument
     func list() async -> [DraftSummary]
@@ -76,14 +80,20 @@ public actor FileDraftStore: DraftStore {
             .compactMap { url -> DraftSummary? in
                 guard let data = try? Data(contentsOf: url), let doc = try? EditDocument.decode(from: data) else { return nil }
                 let thumb = thumbURL(doc.id)
+                let pictured = Self.writtenAt(thumb)
                 return DraftSummary(
                     id: doc.id,
                     title: title(for: doc),
                     modifiedAt: doc.modifiedAt,
-                    thumbnailURL: FileManager.default.fileExists(atPath: thumb.path) ? thumb : nil
+                    thumbnailURL: pictured == nil ? nil : thumb,
+                    isPictureBehind: (pictured ?? .distantPast) < (Self.writtenAt(url) ?? .distantPast)
                 )
             }
         return summaries.sorted { $0.modifiedAt > $1.modifiedAt }
+    }
+
+    private static func writtenAt(_ url: URL) -> Date? {
+        (try? FileManager.default.attributesOfItem(atPath: url.path))?[.modificationDate] as? Date
     }
 
     /// Names a draft after its looks, for example "Linen + Graphite".

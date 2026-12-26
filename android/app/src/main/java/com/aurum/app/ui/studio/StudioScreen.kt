@@ -53,6 +53,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import com.aurum.app.l10n.tr
 import com.aurum.app.ui.AppViewModel
 import com.aurum.app.ui.common.AurumIcons
@@ -71,6 +73,8 @@ import kotlin.math.min
 @Composable
 fun StudioScreen(model: AppViewModel, session: StudioSession) {
     val source = session.document.source.pixelSize
+    // The app may be closed any time after this.
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { session.keep(withPicture = true) }
     Crossfade(session.isChoosingLook, animationSpec = motion(520), label = "lookSheet") { choosing ->
         when {
             !choosing -> {

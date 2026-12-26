@@ -154,6 +154,53 @@ final class StudioViewModelTests: XCTestCase {
         let saved = await deps.drafts.list()
         XCTAssertEqual(saved.count, 1)
     }
+
+    /// Waits for what `keep` started, as nothing in the app does until the Studio closes.
+    private func eventually(_ condition: () async -> Bool, line: UInt = #line) async throws {
+        for _ in 0..<100 {
+            if await condition() { return }
+            try await Task.sleep(nanoseconds: 20_000_000)
+        }
+        XCTFail("never happened", line: line)
+    }
+
+    func testEveryChangeIsKeptWithoutClosing() async throws {
+        let (model, deps) = try makeModel()
+        await model.loaded(proxy: Self.card(), startingLook: nil, preset: nil)
+        let id = model.document.id
+        model.setAdjustment(.contrast, 0.2)
+        try await eventually { (try? await deps.drafts.load(id: id))?.adjustments.contrast == 0.2 }
+        // A dial still held is written once it rests.
+        model.beginInteraction()
+        model.setAdjustment(.contrast, 0.4)
+        try await eventually { (try? await deps.drafts.load(id: id))?.adjustments.contrast == 0.4 }
+        model.endInteraction()
+        model.undo()
+        try await eventually { (try? await deps.drafts.load(id: id))?.adjustments.contrast == 0.2 }
+        // Undone altogether: no empty draft stays behind.
+        model.undo()
+        try await eventually { await deps.drafts.list().isEmpty }
+    }
+
+    func testADraftOnlyLookedAtKeepsItsDate() async throws {
+        let (model, deps) = try makeModel(isNew: false)
+        var draft = model.document
+        draft.modifiedAt = Date(timeIntervalSince1970: 1_700_000_000)
+        try await deps.drafts.save(draft, thumbnailJPEG: nil, modifiedAt: draft.modifiedAt)
+        let opened = StudioViewModel(document: draft, isNew: false, deps: deps, entitlement: { .free })
+        await opened.loaded(proxy: Self.card(), startingLook: nil, preset: nil)
+        await opened.saveDraft()
+        let looked = await deps.drafts.list()
+        XCTAssertEqual(looked.first?.modifiedAt, draft.modifiedAt)
+        opened.setAdjustment(.contrast, 0.2)
+        await opened.saveDraft()
+        let changed = await deps.drafts.list()
+        XCTAssertNotEqual(changed.first?.modifiedAt, draft.modifiedAt)
+        opened.undo()
+        await opened.saveDraft()
+        let undone = await deps.drafts.list()
+        XCTAssertEqual(undone.first?.modifiedAt, draft.modifiedAt)
+    }
 }
 
 @MainActor

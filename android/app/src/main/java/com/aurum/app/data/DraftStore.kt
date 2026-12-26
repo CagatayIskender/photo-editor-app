@@ -4,18 +4,26 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
+import android.util.Log
 import com.aurum.app.imaging.EditRendering
 import com.aurum.app.imaging.ImageLoader
 import com.aurum.app.imaging.PhotoTouching
+import com.aurum.app.video.MediaKeeper
 import com.aurum.core.render.PixelRenderer
 import com.aurum.core.EditDocument
 import com.aurum.core.LookCatalog
 import com.aurum.core.photoTouches
+import com.aurum.core.replaceSafely
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.IOException
 import java.time.Instant
 import java.util.UUID
 
@@ -33,63 +41,140 @@ data class DraftSummary(
  * Stores each draft as `<id>.json` (the same JSON the iOS app writes) plus a
  * `<id>.jpg` thumbnail in app storage. The document's source identifier is
  * the photo's content URI, kept readable with a persisted URI permission.
+ *
+ * The Studio hands over every change as it is made, so an edit survives the
+ * app being closed by the system or crashing.
  */
 class DraftStore(private val context: Context, private val catalog: LookCatalog, private val renderer: PixelRenderer) {
     private val dir = File(context.filesDir, "drafts").apply { mkdirs() }
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    /** Reads and writes happen one at a time, in the order they were asked for, so an older state never lands last. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val disk = Dispatchers.IO.limitedParallelism(1)
     private val _drafts = MutableStateFlow<List<DraftSummary>>(emptyList())
     val drafts: StateFlow<List<DraftSummary>> = _drafts
 
-    suspend fun refresh() = withContext(Dispatchers.IO) {
-        _drafts.value = dir.listFiles { f -> f.extension == "json" }.orEmpty().mapNotNull { file ->
-            val doc = runCatching { EditDocument.decode(file.readText()) }.getOrNull() ?: return@mapNotNull null
-            val thumb = File(dir, "${doc.id}.jpg")
+    /** The state handed over last; an older one of the same edit still waiting its turn is not worth writing. */
+    @Volatile private var newest: EditDocument? = null
+    /** What the file of the edit in hand holds. Touched on [disk] only. */
+    private var stored: EditDocument? = null
+
+    suspend fun refresh() = withContext(disk) { publish() }
+
+    /** Lists the drafts again once everything handed over so far is written. */
+    fun relist() {
+        scope.launch(disk) { publish() }
+    }
+
+    /**
+     * Writes [document] in the background; goes on after the Studio has closed.
+     * [drafts] changes with [relist], so the Salon stays still behind the Studio.
+     */
+    fun save(document: EditDocument) {
+        newest = document
+        scope.launch(disk) {
+            val isOutdated = newest?.id == document.id && newest !== document
+            if (isOutdated || stored == document) return@launch
+            try {
+                json(document.id).replaceSafely { it.write(document.encoded().toByteArray()) }
+                stored = document
+            } catch (e: IOException) {
+                Log.w("AURUM", "draft not written", e)
+            }
+        }
+    }
+
+    /**
+     * Pictures the draft [id], when it has been saved. A picture that is behind the
+     * edit ([isCurrent] false) stands in until [sharpen] makes it again.
+     */
+    fun setPicture(id: UUID, picture: Bitmap, isCurrent: Boolean) {
+        scope.launch(disk) {
+            val doc = stored?.takeIf { it.id == id } ?: read(json(id)) ?: return@launch
+            writePicture(doc, EditRendering.scaledCopy(picture, THUMBNAIL_SIZE), isCurrent)
+        }
+    }
+
+    private fun writePicture(doc: EditDocument, picture: Bitmap, isCurrent: Boolean) = try {
+        picture(doc.id).replaceSafely { picture.compress(Bitmap.CompressFormat.JPEG, 85, it) }
+        // Older than the edit, which is how [sharpen] knows.
+        if (!isCurrent) picture(doc.id).setLastModified(json(doc.id).lastModified() - 1000)
+        true
+    } catch (e: IOException) {
+        Log.w("AURUM", "draft not pictured", e)
+        false
+    }
+
+    suspend fun load(id: UUID): EditDocument? = withContext(disk) { read(json(id))?.also { stored = it } }
+
+    suspend fun delete(id: UUID) = withContext(disk) {
+        remove(id)
+        publish()
+        removeUnusedCopies()
+    }
+
+    /** Takes back a draft whose edit was undone altogether. */
+    fun discard(id: UUID) {
+        newest = null
+        scope.launch(disk) { remove(id) }
+    }
+
+    private fun json(id: UUID) = File(dir, "$id.json")
+    private fun picture(id: UUID) = File(dir, "$id.jpg")
+    private fun read(file: File): EditDocument? = runCatching { EditDocument.decode(file.readText()) }.getOrNull()
+    private fun files(): List<File> = dir.listFiles { f -> f.extension == "json" }.orEmpty().toList()
+    private fun all(): List<EditDocument> = files().mapNotNull(::read)
+
+    private fun publish() {
+        _drafts.value = all().map { doc ->
+            val thumb = picture(doc.id)
             DraftSummary(doc.id, title(doc), doc.modifiedAt, thumb.takeIf { it.isFile }, thumb.lastModified())
         }.sortedByDescending { it.modifiedAt }
     }
 
-    suspend fun save(document: EditDocument, thumbnail: Bitmap?) = withContext(Dispatchers.IO) {
-        File(dir, "${document.id}.json").writeText(document.encoded())
-        if (thumbnail != null) {
-            File(dir, "${document.id}.jpg").outputStream().use { thumbnail.compress(Bitmap.CompressFormat.JPEG, 85, it) }
-        }
-        refresh()
+    private fun remove(id: UUID) {
+        if (stored?.id == id) stored = null
+        picture(id).delete()
+        json(id).delete()
     }
 
-    suspend fun load(id: UUID): EditDocument? = withContext(Dispatchers.IO) {
-        runCatching { EditDocument.decode(File(dir, "$id.json").readText()) }.getOrNull()
-    }
-
-    suspend fun delete(id: UUID) = withContext(Dispatchers.IO) {
-        File(dir, "$id.jpg").delete()
-        File(dir, "$id.json").delete()
-        refresh()
+    /** Clears copied photos no draft needs. None go while a draft can't be read, as it may need one. */
+    private fun removeUnusedCopies() {
+        val drafts = all()
+        if (drafts.size < files().size) return
+        val inUse = drafts.flatMapTo(mutableSetOf()) { doc -> listOf(doc.source.localIdentifier) + doc.photoTouches.mapNotNull { it.photo } }
+        MediaKeeper.removeUnused(context, inUse, MediaKeeper.PHOTOS)
     }
 
     /**
-     * Drafts saved by earlier versions have a picture made for a small tile.
-     * This renders it again at [THUMBNAIL_SIZE], once, when it is about to be
-     * shown large. It stays as it is when the photo can no longer be read.
+     * Makes a draft's picture again, once, when it is about to be shown large
+     * and the one it has is behind the edit, because the app was closed in the
+     * middle of it, or was made for a small tile by an earlier version. It
+     * stays as it is when the photo can no longer be read.
      */
     suspend fun sharpen(id: UUID) {
-        val file = File(dir, "$id.jpg")
-        val made = withContext(Dispatchers.Default) {
+        val (doc, isBehind) = withContext(disk) {
+            val isBehind = picture(id).lastModified() < json(id).lastModified()
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            BitmapFactory.decodeFile(file.path, bounds)
-            if (maxOf(bounds.outWidth, bounds.outHeight) > OLD_THUMBNAIL_SIZE) return@withContext false
-            val doc = load(id) ?: return@withContext false
+            if (!isBehind) BitmapFactory.decodeFile(picture(id).path, bounds)
+            if (!isBehind && maxOf(bounds.outWidth, bounds.outHeight) > OLD_THUMBNAIL_SIZE) null else read(json(id))?.to(isBehind)
+        } ?: return
+        val picture = withContext(Dispatchers.Default) {
             runCatching {
                 val uri = Uri.parse(doc.source.localIdentifier)
-                val photo = ImageLoader.decode(context, uri, THUMBNAIL_SIZE) ?: return@runCatching false
+                val photo = ImageLoader.decode(context, uri, THUMBNAIL_SIZE) ?: return@runCatching null
                 val touches = doc.photoTouches
                 val source = if (touches.isEmpty()) photo else PhotoTouching(context, uri).touching(photo, touches)
-                val picture = EditRendering.render(renderer, doc, source)
-                // A heavy crop can leave less than the old picture had, and
-                // the user may have deleted the draft meanwhile.
-                if (maxOf(picture.width, picture.height) <= OLD_THUMBNAIL_SIZE || !File(dir, "$id.json").isFile) return@runCatching false
-                file.outputStream().use { picture.compress(Bitmap.CompressFormat.JPEG, 85, it) }
-            }.getOrDefault(false)
+                EditRendering.render(renderer, doc, source)
+            }.getOrNull()
+        } ?: return
+        // A heavy crop can leave less than the old picture had.
+        if (!isBehind && maxOf(picture.width, picture.height) <= OLD_THUMBNAIL_SIZE) return
+        withContext(disk) {
+            // The user may have changed or deleted the draft meanwhile.
+            if (read(json(id)) != doc) return@withContext
+            if (writePicture(doc, picture, isCurrent = true)) publish()
         }
-        if (made) refresh()
     }
 
     companion object {
