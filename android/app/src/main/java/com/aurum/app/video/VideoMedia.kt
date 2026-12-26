@@ -151,6 +151,8 @@ object MediaKeeper {
     const val VIDEO = "VideoMedia"
     /** Copies for photo edits, apart from the videos' since each kind of draft clears its own. */
     const val PHOTOS = "PhotoMedia"
+    /** Copies for collages, carousels and 3D moves. */
+    const val ATELIER = "AtelierMedia"
 
     /** The address to remember for [uri]; a copy goes into [directory]. Call off the main thread. */
     fun keep(context: Context, uri: Uri, directory: String = VIDEO): Uri {

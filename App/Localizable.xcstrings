@@ -3266,7 +3266,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kaydırmalı"
+            "value" : "Kaydırmalı gönderi"
           }
         }
       }
@@ -5997,6 +5997,76 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld öğe silindi"
+          }
+        }
+      }
+    },
+    "The work you left" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yarım bıraktığın çalışma"
+          }
+        }
+      }
+    },
+    "Some photos are no longer on this phone. The rest of the collage is here." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bazı fotoğraflar artık bu telefonda yok. Kolajın kalanı burada."
+          }
+        }
+      }
+    },
+    "Part of the photo to cut" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fotoğrafın kesilecek bölümü"
+          }
+        }
+      }
+    },
+    "Slide the gold frame to choose the part to cut." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kesilecek bölümü seçmek için altın çerçeveyi kaydır."
+          }
+        }
+      }
+    },
+    "“%@” is for members. Try it freely; membership is asked for only when you save." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” üyelere özel. Dilediğince dene; üyelik yalnızca kaydederken istenir."
+          }
+        }
+      }
+    },
+    "Try it anyway" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yine de dene"
+          }
+        }
+      }
+    },
+    "See membership" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Üyeliği gör"
           }
         }
       }

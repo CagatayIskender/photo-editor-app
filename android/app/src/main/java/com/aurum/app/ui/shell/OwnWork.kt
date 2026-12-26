@@ -65,9 +65,12 @@ fun printTitle(model: AppViewModel, record: PrintRecord): String =
 
 /** What an unfinished edit is called. Template names are translated; look names are the same everywhere. */
 @Composable
-fun workTitle(work: UnfinishedWork): String = when {
-    !work.isVideo -> work.title ?: tr("Untitled edit")
-    else -> work.title?.let { trDynamic(it) } ?: tr("Video")
+fun workTitle(work: UnfinishedWork): String = when (work.kind) {
+    WorkKind.photo -> work.title ?: tr("Untitled edit")
+    WorkKind.video -> work.title?.let { trDynamic(it) } ?: tr("Video")
+    WorkKind.collage -> tr("Collage")
+    WorkKind.carousel -> tr("Carousel")
+    WorkKind.depthMotion -> tr("3D Motion")
 }
 
 /** A video's length on its picture. */
@@ -89,7 +92,7 @@ fun ContinueHero(model: AppViewModel, work: UnfinishedWork, modifier: Modifier =
     val p = LocalPalette.current
     val title = workTitle(work)
     // Drafts saved by earlier versions are too small for this size.
-    LaunchedEffect(work.id) { if (!work.isVideo) model.container.drafts.sharpen(work.id) }
+    LaunchedEffect(work.id) { if (work.kind == WorkKind.photo) model.container.drafts.sharpen(work.id) }
     Box(
         modifier.fillMaxWidth().height(360.dp).clip(RoundedCornerShape(18.dp))
             .pressClickable(onClickLabel = tr("Continue"), scale = 0.985f) { model.open(work) },
@@ -98,7 +101,12 @@ fun ContinueHero(model: AppViewModel, work: UnfinishedWork, modifier: Modifier =
         Box(Modifier.matchParentSize().background(Brush.verticalGradient(0.35f to Color.Transparent, 0.72f to p.background.copy(alpha = 0.66f), 1f to p.background.copy(alpha = 0.95f))))
         Row(Modifier.align(Alignment.BottomStart).padding(20.dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(if (work.isVideo) tr("The video you left") else tr("The frame you left"), style = AurumType.body, color = p.textPrimary)
+                val left = when (work.kind) {
+                    WorkKind.photo -> tr("The frame you left")
+                    WorkKind.video -> tr("The video you left")
+                    else -> tr("The work you left")
+                }
+                Text(left, style = AurumType.body, color = p.textPrimary)
                 Text(title, style = AurumType.display, color = p.textPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() })
             }
             GoldButton(tr("Continue"), onClick = { model.open(work) }, compact = true)
