@@ -172,6 +172,7 @@ public final class StudioViewModel: ObservableObject, Identifiable {
     public func keepLook(_ look: LookRecipe) {
         edit { $0.applyLook(look.id, intensity: LookPicks.startingIntensity(of: look)) }
         selectedCollectionID = look.collection
+        deps.preferences.learnTaste(look.collection)
         deps.analytics.track(.lookApplied(lookID: look.id, premium: look.tier == .member))
         closeLookSheet()
     }
@@ -501,7 +502,12 @@ public final class StudioViewModel: ObservableObject, Identifiable {
         try? await deps.drafts.save(document, thumbnailJPEG: thumb, modifiedAt: modifiedAt)
     }
 
-    static func jpegThumbnail(of image: CGImage, maxSide: CGFloat = 480) -> Data? {
+    /// Longest side of a draft's picture, large enough for the top of the Salon.
+    static let draftPixelSize: CGFloat = 1080
+    /// What earlier versions saved.
+    static let oldDraftPixelSize = 480
+
+    static func jpegThumbnail(of image: CGImage, maxSide: CGFloat = StudioViewModel.draftPixelSize) -> Data? {
         let ui = UIImage(cgImage: image)
         let scale = min(1, maxSide / max(ui.size.width, ui.size.height))
         let size = CGSize(width: ui.size.width * scale, height: ui.size.height * scale)

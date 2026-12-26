@@ -230,7 +230,7 @@ final class Phase3SmallLogicTests: XCTestCase {
         XCTAssertEqual(CarouselViewModel.clampCount(5), 5)
     }
 
-    func testDropsSummaryShowsTheActiveDropAndALiveStreak() {
+    func testDropsSummaryShowsTheActiveDropAndWhatIsNext() {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: "UTC")!
         func day(_ y: Int, _ m: Int, _ d: Int) -> Date {
@@ -240,15 +240,9 @@ final class Phase3SmallLogicTests: XCTestCase {
             Drop(id: "a", title: "A", startsAt: day(2026, 10, 1), endsAt: day(2026, 12, 1), lookIDs: ["x", "y"], stickerIDs: ["s"]),
             Drop(id: "b", title: "B", startsAt: day(2026, 12, 1), endsAt: day(2027, 1, 1))
         ])
-        var streak = Streak()
-        streak.record(date: day(2026, 11, 1), calendar: calendar)
-        streak.record(date: day(2026, 11, 2), calendar: calendar)
-        let summary = DropsSummary(schedule: schedule, streak: streak, date: day(2026, 11, 3), calendar: calendar)
+        let summary = DropsSummary(schedule: schedule, date: day(2026, 11, 3))
         XCTAssertEqual(summary.active?.id, "a")
         XCTAssertEqual(summary.upcoming.map(\.id), ["b"])
-        XCTAssertEqual(summary.streak, 2)
-        XCTAssertTrue(summary.streakAtRisk)
-        XCTAssertNotNil(summary.streakText)
         XCTAssertEqual(DropsSummary.contents(of: schedule.drops[0]), "2 looks · 1 sticker")
     }
 

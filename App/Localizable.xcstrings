@@ -1,102 +1,12 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "Make every photo\nlook considered." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Her fotoğraf\nözenle hazırlanmış görünsün."
-          }
-        }
-      }
-    },
-    "Pick a photo, choose a look, export. Most edits take less than ten seconds." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bir fotoğraf seç, bir görünüm belirle, dışa aktar. Çoğu düzenleme on saniyeden kısa sürer."
-          }
-        }
-      }
-    },
-    "Choose your aesthetic" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Estetiğini seç"
-          }
-        }
-      }
-    },
-    "Pick up to three. We'll start your edits from these." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "En fazla üç tane seç. Düzenlemelerine bunlarla başlayacağız."
-          }
-        }
-      }
-    },
-    "Your photos stay yours" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fotoğrafların sana ait kalır"
-          }
-        }
-      }
-    },
-    "Page %lld of 3" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sayfa %lld / 3"
-          }
-        }
-      }
-    },
-    "Begin" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Başla"
-          }
-        }
-      }
-    },
-    "Skip for now" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Şimdilik geç"
-          }
-        }
-      }
-    },
     "Continue" : {
       "localizations" : {
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Devam et"
-          }
-        }
-      }
-    },
-    "Allow photo access" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fotoğraf erişimine izin ver"
           }
         }
       }
@@ -497,16 +407,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tam çözünürlükte dışa aktarma, filigran yok"
-          }
-        }
-      }
-    },
-    "New collections every week" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Her hafta yeni koleksiyonlar"
           }
         }
       }
@@ -4541,26 +4441,6 @@
         }
       }
     },
-    "Create something today to keep your streak." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Serini sürdürmek için bugün bir şey oluştur."
-          }
-        }
-      }
-    },
-    "Create something today to keep your %lld-day streak." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld günlük serini sürdürmek için bugün bir şey oluştur."
-          }
-        }
-      }
-    },
     "1 day of creating" : {
       "localizations" : {
         "tr" : {
@@ -5091,16 +4971,6 @@
         }
       }
     },
-    "AURUM edits on your iPhone, and your photos are never uploaded. You can choose to share only some photos." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "AURUM düzenlemeleri iPhone'unda yapar ve fotoğrafların asla yüklenmez. Yalnızca bazı fotoğrafları paylaşmayı seçebilirsin."
-          }
-        }
-      }
-    },
     "Enhance, retouch, remove" : {
       "localizations" : {
         "tr" : {
@@ -5457,6 +5327,496 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Koleksiyonlar"
+          }
+        }
+      }
+    },
+    "Untitled edit" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adsız düzenleme"
+          }
+        }
+      }
+    },
+    "Photos without the 2048 px limit or the mark" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2048 piksel sınırı ve filigran olmadan fotoğraf"
+          }
+        }
+      }
+    },
+    "One look for a whole roll at once" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bütün ruloya tek seferde aynı görünüm"
+          }
+        }
+      }
+    },
+    "All %lld looks, without the 2048 px limit or the mark." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld görünümün tamamı. 2048 piksel sınırı yok, filigran yok."
+          }
+        }
+      }
+    },
+    "Keep %@ on this photo." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ bu fotoğrafta kalsın."
+          }
+        }
+      }
+    },
+    "Keep this photo exactly as you made it." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu fotoğraf tam yaptığın gibi kalsın."
+          }
+        }
+      }
+    },
+    "Everything opens. Nothing is charged." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Her şey açılır. Ücret alınmaz."
+          }
+        }
+      }
+    },
+    "Day %lld" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld. gün"
+          }
+        }
+      }
+    },
+    "We remind you two days before it ends." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bitmeden iki gün önce haber veririz."
+          }
+        }
+      }
+    },
+    "We remind you two days before it ends, if you allow notifications." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bildirimlere izin verirsen bitmeden iki gün önce haber veririz."
+          }
+        }
+      }
+    },
+    "Notifications are off, so we can't remind you. Two days left to decide." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bildirimler kapalı, bu yüzden haber veremeyiz. Karar için iki günün kalır."
+          }
+        }
+      }
+    },
+    "Turn on notifications" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bildirimleri aç"
+          }
+        }
+      }
+    },
+    "Membership starts and is charged right away. Cancel anytime; it stays open until the end of the paid period." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Üyelik hemen başlar ve ücreti hemen alınır. İstediğin zaman iptal edebilirsin; ödediğin sürenin sonuna kadar açık kalır."
+          }
+        }
+      }
+    },
+    "No free trial" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deneme süresi yok"
+          }
+        }
+      }
+    },
+    "Save with %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ile kaydet"
+          }
+        }
+      }
+    },
+    "The closest free look" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En yakın ücretsiz görünüm"
+          }
+        }
+      }
+    },
+    "Closest free look" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En yakın ücretsiz"
+          }
+        }
+      }
+    },
+    "Save with the closest free look" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En yakın ücretsiz görünümle kaydet"
+          }
+        }
+      }
+    },
+    "%@ is a member look" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ bir üye görünümü"
+          }
+        }
+      }
+    },
+    "Saving for free also leaves out: %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ücretsiz kaydederken bunlar da çıkar: %@"
+          }
+        }
+      }
+    },
+    "Your free trial ends on %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ücretsiz denemen %@ tarihinde bitiyor"
+          }
+        }
+      }
+    },
+    "Membership" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Üyelik"
+          }
+        }
+      }
+    },
+    "Today" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bugün"
+          }
+        }
+      }
+    },
+    "For members" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Üyelere özel"
+          }
+        }
+      }
+    },
+    "Give us a photo,\nwe'll put it on film." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bir fotoğrafını ver,\nfilme basalım."
+          }
+        }
+      }
+    },
+    "You'll see six frames. Pick one and you're done." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Altı kare göreceksin. Birini seç, bitti."
+          }
+        }
+      }
+    },
+    "Your photo never leaves your phone." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fotoğrafın telefonundan çıkmaz."
+          }
+        }
+      }
+    },
+    "Look around first" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Önce gezineyim"
+          }
+        }
+      }
+    },
+    "Print %lld" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld kareyi bas"
+          }
+        }
+      }
+    },
+    "Stop" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Durdur"
+          }
+        }
+      }
+    },
+    "Finishing this frame…" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu kare bitiyor…"
+          }
+        }
+      }
+    },
+    "Printing %lld of %lld" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld / %lld basılıyor"
+          }
+        }
+      }
+    },
+    "%lld more saved to Photos" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld kare daha Fotoğraflar'da"
+          }
+        }
+      }
+    },
+    "Those photos couldn't be printed" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu fotoğraflar basılamadı"
+          }
+        }
+      }
+    },
+    "%lld more in the same look" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aynı görünümle %lld kare daha"
+          }
+        }
+      }
+    },
+    "%lld couldn't be opened or saved. The others are safe." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld kare açılamadı veya kaydedilemedi. Diğerleri güvende."
+          }
+        }
+      }
+    },
+    "Choose the rest of the roll and it all turns %@." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rulonun kalanını seç, hepsi %@ olsun."
+          }
+        }
+      }
+    },
+    "Choose the rest of the roll and it all gets the same settings." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rulonun kalanını seç, hepsi aynı ayarları alsın."
+          }
+        }
+      }
+    },
+    "The whole roll in %@." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bütün rulo %@ olsun."
+          }
+        }
+      }
+    },
+    "The whole roll at once." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bütün rulo tek seferde."
+          }
+        }
+      }
+    },
+    "Frame %lld" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld. kare"
+          }
+        }
+      }
+    },
+    "Selected" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seçili"
+          }
+        }
+      }
+    },
+    "Not selected" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seçili değil"
+          }
+        }
+      }
+    },
+    "Waiting" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bekliyor"
+          }
+        }
+      }
+    },
+    "Printing" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Basılıyor"
+          }
+        }
+      }
+    },
+    "Not saved" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kaydedilemedi"
+          }
+        }
+      }
+    },
+    "Carry on in the same look" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aynı görünümle devam et"
+          }
+        }
+      }
+    },
+    "%lld frames free, no limit with membership" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld kare ücretsiz, üyelikle sınırsız"
+          }
+        }
+      }
+    },
+    "Finished prints are already in Photos." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Biten baskılar Fotoğraflar'da."
           }
         }
       }

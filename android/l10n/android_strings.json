@@ -36,10 +36,6 @@
     "en": "AURUM can see only the photos you pick. Nothing is uploaded.",
     "tr": "AURUM yalnızca seçtiğin fotoğrafları görebilir. Hiçbir şey yüklenmez."
   },
-  "Untitled edit": {
-    "en": "Untitled edit",
-    "tr": "Adsız düzenleme"
-  },
   "Touch and hold to see the original": {
     "en": "Touch and hold to see the original",
     "tr": "Orijinali görmek için dokunup basılı tut"
@@ -47,10 +43,6 @@
   "Swipe left or right on the photo to change the look": {
     "en": "Swipe left or right on the photo to change the look",
     "tr": "Görünümü değiştirmek için fotoğrafta sola veya sağa kaydır"
-  },
-  "AURUM edits on your phone. Your photos are never uploaded. You choose which photos AURUM can see.": {
-    "en": "AURUM edits on your phone. Your photos are never uploaded. You choose which photos AURUM can see.",
-    "tr": "AURUM telefonunda düzenler. Fotoğrafların hiçbir zaman yüklenmez. AURUM'un hangi fotoğrafları görebileceğini sen seçersin."
   },
   "Back": {
     "en": "Back",
@@ -107,5 +99,25 @@
   "More panels": {
     "en": "More panels",
     "tr": "Daha fazla panel"
+  },
+  "Membership starts. Cancel before then and you pay nothing.": {
+    "en": "Membership starts. Cancel before then and you pay nothing.",
+    "tr": "Üyelik başlar. Öncesinde iptal edersen ödeme yok."
+  },
+  "If you'd rather not continue, cancel in Google Play before then and you won't be charged.": {
+    "en": "If you'd rather not continue, cancel in Google Play before then and you won't be charged.",
+    "tr": "Devam etmek istemezsen o güne kadar Google Play'den iptal et, ücret alınmaz."
+  },
+  "Manage membership": {
+    "en": "Manage membership",
+    "tr": "Üyeliği yönet"
+  },
+  "The largest size this phone can make, no watermark": {
+    "en": "The largest size this phone can make, no watermark",
+    "tr": "Bu telefonun çıkarabildiği en büyük boyut, filigransız"
+  },
+  "They are all in the AURUM album.": {
+    "en": "They are all in the AURUM album.",
+    "tr": "Hepsi AURUM albümünde."
   }
 }

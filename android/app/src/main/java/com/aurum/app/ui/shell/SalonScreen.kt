@@ -239,7 +239,7 @@ fun CreateTile(icon: ImageVector, title: String, subtitle: String, modifier: Mod
     ) {
         Icon(icon, contentDescription = null, tint = p.accent, modifier = Modifier.size(22.dp))
         Spacer(Modifier.height(4.dp))
-        Text(title, style = AurumType.headline.copy(fontSize = 15.sp), color = p.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(title, style = AurumType.headline.copy(fontSize = 15.sp), color = p.textPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
         Text(subtitle, style = AurumType.caption, color = p.textTertiary, maxLines = 2)
     }
 }

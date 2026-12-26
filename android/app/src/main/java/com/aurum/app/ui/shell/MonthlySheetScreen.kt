@@ -8,7 +8,6 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
@@ -132,23 +131,24 @@ fun MonthlySheetScreen(sheet: MonthlySheet, prints: List<PrintSummary>, onClose:
 
     Box(Modifier.fillMaxSize().background(tableTop).safeDrawingPadding()) {
         Column(
-            Modifier.align(Alignment.Center).fillMaxWidth().verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp).padding(top = 56.dp, bottom = Spacing.l),
-            verticalArrangement = Arrangement.spacedBy(28.dp),
+            Modifier.align(Alignment.Center).fillMaxWidth().padding(top = 56.dp, bottom = Spacing.l),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            MonthlySheetPicture(
-                sheet, prints,
-                Modifier.fillMaxWidth().graphicsLayer {
-                    translationY = 120.dp.toPx() * (1f - arrival.value)
-                    rotationZ = -2.5f * (1f - arrival.value)
-                    alpha = (arrival.value * 3f).coerceAtMost(1f)
-                    shadowElevation = 18.dp.toPx()
-                },
-                animated = true,
-            )
+            // A sheet taller than the screen scrolls; the button below it stays in reach.
+            Box(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
+                MonthlySheetPicture(
+                    sheet, prints,
+                    Modifier.fillMaxWidth().padding(bottom = 12.dp).graphicsLayer {
+                        translationY = 120.dp.toPx() * (1f - arrival.value)
+                        rotationZ = -2.5f * (1f - arrival.value)
+                        alpha = (arrival.value * 3f).coerceAtMost(1f)
+                        shadowElevation = 18.dp.toPx()
+                    },
+                    animated = true,
+                )
+            }
             val title = tr("Share the print")
-            GoldButton(title, busy = busy, onClick = {
+            GoldButton(title, modifier = Modifier.padding(horizontal = 20.dp).padding(top = Spacing.m), busy = busy, onClick = {
                 busy = true
                 failed = false
                 scope.launch {
@@ -169,7 +169,7 @@ fun MonthlySheetScreen(sheet: MonthlySheet, prints: List<PrintSummary>, onClose:
                     }
                 }
             })
-            if (failed) Text(tr("The export didn't finish. Please try again."), style = AurumType.body, color = p.textSecondary)
+            if (failed) Text(tr("The export didn't finish. Please try again."), style = AurumType.body, color = p.textSecondary, modifier = Modifier.padding(horizontal = 20.dp).padding(top = Spacing.s))
         }
         IconAction(AurumIcons.close, tr("Close"), onClose, Modifier.align(Alignment.TopStart).padding(Spacing.xs))
     }

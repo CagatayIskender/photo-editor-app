@@ -4,8 +4,8 @@ import AurumCore
 import AurumDesign
 
 /// The app's root: onboarding on first launch, then the Salon and Vault tabs
-/// around a centre "+" that opens the photo picker. The Studio covers
-/// everything while editing.
+/// around a centre "+" that opens the photo picker. The picker and the Studio
+/// are presented here, so both work from onboarding too.
 public struct RootView: View {
     @ObservedObject var app: AppModel
     @State private var showsOpening = OpeningTitle.isWanted
@@ -15,7 +15,7 @@ public struct RootView: View {
     }
 
     public var body: some View {
-        Group {
+        ZStack {
             if app.hasCompletedOnboarding {
                 MainTabsView(app: app)
             } else {
@@ -24,35 +24,6 @@ public struct RootView: View {
             }
         }
         .animation(Motion.respectingReduceMotion(Motion.settle), value: app.hasCompletedOnboarding)
-        .overlay {
-            if showsOpening {
-                OpeningTitle(title: app.deps.brand.appName) { showsOpening = false }
-            }
-        }
-        .background(AurumColor.background.ignoresSafeArea())
-        .preferredColorScheme(.dark)
-        .task { await app.start() }
-        .onOpenURL { app.handle(url: $0) }
-    }
-}
-
-struct MainTabsView: View {
-    @ObservedObject var app: AppModel
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
-    @State private var isDropTargeted = false
-
-    var body: some View {
-        layout
-        .onDrop(of: ImageDrop.types, isTargeted: $isDropTargeted) { providers in
-            ImageDrop.handle(providers, app: app)
-        }
-        .overlay {
-            if isDropTargeted { DropTargetHighlight().transition(.opacity) }
-        }
-        .animation(Motion.respectingReduceMotion(Motion.velvet), value: isDropTargeted)
-        .onChange(of: app.isShellCovered) { covered in
-            Task { await app.gallery.setPaused(covered) }
-        }
         .sheet(isPresented: $app.isPickerPresented, onDismiss: { app.pickerDidDismiss() }) {
             PickerView(app: app)
         }
@@ -90,6 +61,52 @@ struct MainTabsView: View {
             }
         }
         .animation(Motion.respectingReduceMotion(Motion.atelier), value: app.notice)
+        .overlay {
+            if showsOpening {
+                OpeningTitle(title: app.deps.brand.appName) { showsOpening = false }
+            }
+        }
+        .background(AurumColor.background.ignoresSafeArea())
+        .preferredColorScheme(.dark)
+        .task { await app.start() }
+        .onOpenURL { app.handle(url: $0) }
+    }
+}
+
+struct MainTabsView: View {
+    @ObservedObject var app: AppModel
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @State private var isDropTargeted = false
+
+    var body: some View {
+        layout
+        .accessibilityHidden(app.openPrint != nil || app.openMonth != nil)
+        .overlay {
+            if let print = app.openPrint {
+                PrintView(app: app, print: print).transition(.opacity)
+            }
+        }
+        .overlay {
+            if let sheet = openSheet {
+                MonthlySheetView(app: app, sheet: sheet).transition(.opacity)
+            }
+        }
+        .animation(Motion.respectingReduceMotion(Motion.velvet), value: app.openPrint)
+        .animation(Motion.respectingReduceMotion(Motion.velvet), value: app.openMonth)
+        .onDrop(of: ImageDrop.types, isTargeted: $isDropTargeted) { providers in
+            ImageDrop.handle(providers, app: app)
+        }
+        .overlay {
+            if isDropTargeted { DropTargetHighlight().transition(.opacity) }
+        }
+        .animation(Motion.respectingReduceMotion(Motion.velvet), value: isDropTargeted)
+        .onChange(of: app.isShellCovered) { covered in
+            Task { await app.gallery.setPaused(covered) }
+        }
+    }
+
+    private var openSheet: MonthlySheet? {
+        app.openMonth.flatMap { MonthlySheet(prints: app.prints.map(\.record), month: $0, calendar: .current) }
     }
 
     /// The phone's bottom tab bar on compact width; a leading sidebar on iPad.

@@ -7,12 +7,6 @@ final class AurumUITests: XCTestCase {
         app.launchArguments += ["-uiTesting"]
         app.launch()
 
-        // Onboarding: three taps.
-        for _ in 0..<3 {
-            let button = app.buttons["onboarding.primary"]
-            if button.waitForExistence(timeout: 2) { button.tap() }
-        }
-
         let start = Date()
         var last = start
         var timings: [String] = []
@@ -23,10 +17,16 @@ final class AurumUITests: XCTestCase {
             timings.append(line)
             last = now
         }
+        // A first launch asks for a photo right away; later ones start from the "+".
+        let first = app.buttons["onboarding.primary"]
         let create = app.buttons["tab.create"]
-        XCTAssertTrue(create.waitForExistence(timeout: 5), "No Create tab. Screen:\n\(app.debugDescription)")
-        create.tap()
-        mark("create tab")
+        if first.waitForExistence(timeout: 5) {
+            first.tap()
+        } else {
+            XCTAssertTrue(create.waitForExistence(timeout: 5), "No way to a photo. Screen:\n\(app.debugDescription)")
+            create.tap()
+        }
+        mark("photo asked for")
         let cell = app.buttons["picker.cell.0"]
         XCTAssertTrue(cell.waitForExistence(timeout: 3), "No picker cell. Screen:\n\(app.debugDescription)")
         mark("picker shown")

@@ -184,7 +184,6 @@ class CollageSession(
         scope.launch {
             phase = try {
                 val uri = withContext(Dispatchers.Default) { renderAndSave(snapshot, allowed) }
-                container.prefs.recordCreation()
                 Phase.Saved(uri)
             } catch (e: CancellationException) {
                 throw e

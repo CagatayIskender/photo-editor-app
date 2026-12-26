@@ -5,6 +5,8 @@ public struct PrintRecord: Codable, Equatable, Identifiable, Sendable {
     public static let photo = "photo"
     public static let collage = "collage"
     public static let carousel = "carousel"
+    /// A video's poster. The monthly sheet leaves these out.
+    public static let video = "video"
 
     public var id: UUID
     public var createdAt: Date

@@ -74,6 +74,10 @@ final class AurumServicesTests: XCTestCase {
         prefs.toggleFavourite("c.linen")
         XCTAssertTrue(prefs.favouriteLookIDs.isEmpty)
         XCTAssertEqual(Preferences(defaults: defaults).vibes, ["film-analog", "noir", "haze"])
+        prefs.learnTaste("haze")
+        XCTAssertEqual(prefs.vibes, ["haze", "film-analog", "noir"], "A kept look moves its collection to the front")
+        prefs.learnTaste("golden")
+        XCTAssertEqual(prefs.vibes, ["golden", "haze", "film-analog"], "Only the last three are remembered")
     }
 
     @MainActor

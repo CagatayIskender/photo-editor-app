@@ -1,24 +1,18 @@
 import Foundation
 import AurumCore
 
-/// The seasonal drop calendar (from `drops.json` in the bundle) and the
-/// user's creation streak (in UserDefaults).
-public final class DropsStore: @unchecked Sendable {
+/// The seasonal drop calendar, from `drops.json` in the bundle.
+public final class DropsStore: Sendable {
     public let schedule: DropSchedule
-    private let defaults: UserDefaults
-    private let lock = NSLock()
 
-    static let streakKey = "aurum.streak"
-
-    public init(schedule: DropSchedule, defaults: UserDefaults = .standard) {
+    public init(schedule: DropSchedule) {
         self.schedule = schedule
-        self.defaults = defaults
     }
 
     /// Loads `drops.json` from a bundle. A missing or invalid file gives an
     /// empty calendar rather than a crash.
-    public convenience init(bundle: Bundle, defaults: UserDefaults = .standard) {
-        self.init(schedule: Self.loadSchedule(from: bundle), defaults: defaults)
+    public convenience init(bundle: Bundle) {
+        self.init(schedule: Self.loadSchedule(from: bundle))
     }
 
     public static func loadSchedule(from bundle: Bundle) -> DropSchedule {
@@ -26,21 +20,6 @@ public final class DropsStore: @unchecked Sendable {
               let data = try? Data(contentsOf: url),
               let schedule = try? DropSchedule.decode(from: data) else { return DropSchedule(drops: []) }
         return schedule
-    }
-
-    public var streak: Streak {
-        lock.lock(); defer { lock.unlock() }
-        guard let data = defaults.data(forKey: Self.streakKey),
-              let streak = try? JSONDecoder().decode(Streak.self, from: data) else { return Streak() }
-        return streak
-    }
-
-    /// Records a finished creation (an export) for today.
-    public func recordCreation(date: Date = Date(), calendar: Calendar = .current) {
-        var s = streak
-        s.record(date: date, calendar: calendar)
-        lock.lock(); defer { lock.unlock() }
-        if let data = try? JSONEncoder().encode(s) { defaults.set(data, forKey: Self.streakKey) }
     }
 
     public func active(at date: Date = Date()) -> [Drop] { schedule.active(at: date) }

@@ -5,7 +5,7 @@ import Foundation
 /// The product funnel from the spec: import → apply → export → share, plus
 /// paywall conversion. Events carry no photo content and no personal data.
 public enum AnalyticsEvent: Equatable, Sendable {
-    case onboardingCompleted(vibes: [String])
+    case onboardingCompleted
     case photoImported(source: String)
     case lookApplied(lookID: String, premium: Bool)
     case toolOpened(tool: String)
@@ -66,7 +66,7 @@ public struct RemoteConfigValues: Codable, Equatable, Sendable {
 
     public static let defaults = RemoteConfigValues(
         paywallHeadline: "The whole atelier, unlocked.",
-        paywallBenefits: ["Every look, effect and sticker", "Full-resolution export, no watermark", "New collections every week"],
+        paywallBenefits: ["Every look, effect and sticker", "Photos without the 2048 px limit or the mark", "One look for a whole roll at once"],
         highlightedPlan: "yearly",
         salonHeroCollection: "seasons"
     )
@@ -100,6 +100,7 @@ public final class Preferences: @unchecked Sendable {
         static let favourites = "aurum.favouriteLooks"
         static let presets = "aurum.presets"
         static let zoomHint = "aurum.zoomHint.seen"
+        static let seenMonth = "aurum.monthlySheet.seen"
     }
 
     public var hasCompletedOnboarding: Bool {
@@ -107,7 +108,7 @@ public final class Preferences: @unchecked Sendable {
         set { defaults.set(newValue, forKey: Key.onboarded) }
     }
 
-    /// Collection IDs the user picked in "Choose your aesthetic".
+    /// The collections of the looks kept on the six frames, the latest first.
     public var vibes: [String] {
         get { defaults.stringArray(forKey: Key.vibes) ?? [] }
         set { defaults.set(newValue, forKey: Key.vibes) }
@@ -119,9 +120,23 @@ public final class Preferences: @unchecked Sendable {
         set { defaults.set(newValue, forKey: Key.zoomHint) }
     }
 
+    private static let maxVibes = 3
+
+    /// Remembers the collection of a look the person kept, so the next photo's
+    /// frames start from it.
+    public func learnTaste(_ collectionID: String) {
+        vibes = Array(([collectionID] + vibes.filter { $0 != collectionID }).prefix(Self.maxVibes))
+    }
+
     public var favouriteLookIDs: Set<String> {
         get { Set(defaults.stringArray(forKey: Key.favourites) ?? []) }
         set { defaults.set(Array(newValue).sorted(), forKey: Key.favourites) }
+    }
+
+    /// The newest month whose print the user has opened.
+    public var seenMonthlySheet: MonthStamp? {
+        get { defaults.data(forKey: Key.seenMonth).flatMap { try? JSONDecoder().decode(MonthStamp.self, from: $0) } }
+        set { defaults.set(newValue.flatMap { try? JSONEncoder().encode($0) }, forKey: Key.seenMonth) }
     }
 
     public func toggleFavourite(_ lookID: String) {

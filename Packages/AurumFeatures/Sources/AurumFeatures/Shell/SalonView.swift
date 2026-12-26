@@ -3,20 +3,28 @@ import AurumCore
 import AurumDesign
 import AurumServices
 
-/// The home tab: a featured collection, the user's drafts to continue, and
-/// every collection as a row of looks. Tapping a look opens the picker with
-/// that look queued, so the photo opens already wearing it.
+/// The home tab. For someone with work it opens on that work: the edit they
+/// left, then their latest prints. A first visit opens on the film reel.
+/// Below come the film looks, the other ways to create, and one shelf that
+/// shows a collection at a time. Tapping a look opens the picker with that
+/// look queued, so the photo opens already wearing it.
 struct SalonView: View {
     @ObservedObject var app: AppModel
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @State private var collectionID: String?
 
     private var isRegular: Bool { horizontalSizeClass == .regular }
 
     var body: some View {
+        let unfinished = app.unfinished
         ScrollView {
             VStack(alignment: .leading, spacing: Spacing.xl) {
                 header.aurumEntrance(0, distance: 8)
-                hero.aurumEntrance(1, distance: 28)
+                opening(unfinished).aurumEntrance(1, distance: 28)
+                ownShelf(unfinished)
+                if let sheet = offeredSheet {
+                    MonthCard(app: app, sheet: sheet).padding(.horizontal, Spacing.m).aurumEntrance(2)
+                }
                 if !app.catalog.filmLooks.isEmpty {
                     FilmStripSection(looks: app.catalog.filmLooks, gallery: app.gallery) { look in
                         app.startCreating(withLook: look.id)
@@ -29,14 +37,10 @@ struct SalonView: View {
                     AtelierCreateRow(app: app).aurumScrollReveal()
                 }
                 DropsSection(app: app).aurumScrollReveal()
-                if !app.drafts.isEmpty { continueRow.transition(.aurumRise) }
-                ForEach(Array(orderedCollections.enumerated()), id: \.element.id) { index, collection in
-                    collectionRow(collection, sample: SamplePhoto.at(index))
-                        .aurumScrollReveal()
-                }
+                collectionShelf.aurumScrollReveal()
             }
             .padding(.bottom, Spacing.xl)
-            .animation(Motion.respectingReduceMotion(Motion.atelier), value: app.drafts.isEmpty)
+            .animation(Motion.respectingReduceMotion(Motion.atelier), value: unfinished.first?.id)
         }
         .background(
             ZStack {
@@ -58,18 +62,69 @@ struct SalonView: View {
 
     private var header: some View {
         HStack {
-            Text("Salon").aurumText(.title)
-            Spacer()
+            Text("Salon").aurumText(.title).accessibilityAddTraits(.isHeader)
             if app.entitlement == .member {
                 HStack(spacing: 4) {
                     CrownBadge(size: 16)
                     Text("Member").aurumText(.label, color: AurumColor.accent)
                 }
+                .padding(.leading, 6)
                 .accessibilityElement(children: .combine)
+            }
+            Spacer()
+            let month = MonthStamp(date: Date(), calendar: .current)
+            let count = app.prints.filter { MonthStamp(date: $0.record.createdAt, calendar: .current) == month }.count
+            if count > 0 {
+                Button { app.showVault(.prints) } label: {
+                    Text(verbatim: month.name + " · " + printCount(count))
+                        .aurumText(.body, color: AurumColor.textSecondary)
+                        .frame(minHeight: Size.touch)
+                }
+                .buttonStyle(.pressable)
             }
         }
         .padding(.horizontal, Spacing.m)
         .padding(.top, Spacing.m)
+    }
+
+    /// The first picture: the edit the user left, else their newest print, else the film reel.
+    @ViewBuilder
+    private func opening(_ unfinished: [UnfinishedWork]) -> some View {
+        if let work = unfinished.first {
+            ContinueHero(app: app, work: work, height: isRegular ? 480 : 360).padding(.horizontal, Spacing.m)
+        } else if let print = app.prints.first {
+            LatestPrint(app: app, print: print)
+                .frame(maxWidth: RegularLayout.sheetMaxWidth)
+                .padding(.horizontal, Spacing.m)
+        } else {
+            hero
+        }
+    }
+
+    /// Recent prints, or the rest of the unfinished edits for someone who has not printed yet.
+    @ViewBuilder
+    private func ownShelf(_ unfinished: [UnfinishedWork]) -> some View {
+        // The opening already shows the newest print when nothing is unfinished.
+        let recent = unfinished.isEmpty ? app.prints.dropFirst() : app.prints[...]
+        if !recent.isEmpty {
+            OwnShelf(title: "Recent prints", onVault: { app.showVault(.prints) }) {
+                ForEach(recent.prefix(10)) { PrintTile(app: app, print: $0).frame(width: 82) }
+            }
+        } else if unfinished.count > 1 {
+            OwnShelf(title: "Also waiting", onVault: { app.showVault(.drafts) }) {
+                ForEach(unfinished.dropFirst().prefix(10)) { work in
+                    Button { app.open(work) } label: { DraftTile(work: work) }
+                        .buttonStyle(.pressable)
+                        .frame(width: 104)
+                }
+            }
+        }
+    }
+
+    private var offeredSheet: MonthlySheet? {
+        guard let month = MonthlySheet.offered(today: DayStamp(date: Date(), calendar: .current)),
+              app.seenMonth.map({ month > $0 }) ?? true else { return nil }
+        return MonthlySheet(prints: app.prints.map(\.record), month: month, calendar: .current)
     }
 
     /// The film looks, running. The featured collection stands in if a
@@ -150,51 +205,48 @@ struct SalonView: View {
         .padding(.horizontal, Spacing.m)
     }
 
-    private var continueRow: some View {
-        VStack(alignment: .leading, spacing: Spacing.s) {
-            Text("Continue").aurumText(.headline).padding(.horizontal, Spacing.m)
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: Spacing.s) {
-                    ForEach(app.drafts.prefix(10)) { draft in
-                        Button { Task { await app.openDraft(id: draft.id) } } label: {
-                            DraftTile(draft: draft, width: 104)
+    /// One shelf for every collection: the names on top, the chosen one's looks below.
+    @ViewBuilder
+    private var collectionShelf: some View {
+        let collections = orderedCollections
+        if let selected = collections.first(where: { $0.id == collectionID }) ?? collections.first {
+            let sample = SamplePhoto.at(collections.firstIndex { $0.id == selected.id } ?? 0)
+            VStack(alignment: .leading, spacing: Spacing.s) {
+                Text("Collections").aurumText(.headline).padding(.horizontal, Spacing.m).accessibilityAddTraits(.isHeader)
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: Spacing.xs) {
+                        ForEach(collections) { collection in
+                            Chip(Localized.dynamic(collection.name), isSelected: collection.id == selected.id) {
+                                withAnimation(Motion.respectingReduceMotion(Motion.velvet)) { collectionID = collection.id }
+                            }
                         }
-                        .buttonStyle(.pressable)
                     }
+                    .padding(.horizontal, Spacing.m)
                 }
-                .padding(.horizontal, Spacing.m)
+                Text(Localized.dynamic(selected.tagline))
+                    .aurumText(.caption, color: AurumColor.textTertiary)
+                    .padding(.horizontal, Spacing.m)
+                looks(of: selected, sample: sample).id(selected.id).transition(.opacity)
             }
         }
     }
 
-    private func collectionRow(_ collection: LookCollection, sample: SamplePhoto) -> some View {
-        VStack(alignment: .leading, spacing: Spacing.s) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(collection.name).aurumText(.editorial)
-                Text(collection.tagline).aurumText(.caption, color: AurumColor.textTertiary)
+    @ViewBuilder
+    private func looks(of collection: LookCollection, sample: SamplePhoto) -> some View {
+        if isRegular {
+            // On iPad the looks wrap into a grid instead of a long sideways row.
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 76), spacing: Spacing.s)], alignment: .leading, spacing: Spacing.m) {
+                ForEach(app.catalog.looks(in: collection.id)) { lookButton($0, sample: sample) }
             }
             .padding(.horizontal, Spacing.m)
-            .accessibilityElement(children: .combine)
-            .accessibilityAddTraits(.isHeader)
-            if isRegular {
-                // On iPad the looks wrap into a grid instead of a long sideways row.
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 76), spacing: Spacing.s)], alignment: .leading, spacing: Spacing.m) {
-                    ForEach(app.catalog.looks(in: collection.id)) { look in
-                        lookButton(look, sample: sample)
-                    }
+            .padding(.vertical, 3)
+        } else {
+            ScrollView(.horizontal, showsIndicators: false) {
+                LazyHStack(spacing: Spacing.s) {
+                    ForEach(app.catalog.looks(in: collection.id)) { lookButton($0, sample: sample) }
                 }
                 .padding(.horizontal, Spacing.m)
                 .padding(.vertical, 3)
-            } else {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    LazyHStack(spacing: Spacing.s) {
-                        ForEach(app.catalog.looks(in: collection.id)) { look in
-                            lookButton(look, sample: sample)
-                        }
-                    }
-                    .padding(.horizontal, Spacing.m)
-                    .padding(.vertical, 3)
-                }
             }
         }
     }
@@ -206,33 +258,6 @@ struct SalonView: View {
         .buttonStyle(.pressable)
         .hoverEffect(.lift)
         .accessibilityHint("Pick a photo to edit with this look")
-    }
-}
-
-/// A saved draft's thumbnail and title.
-struct DraftTile: View {
-    let draft: DraftSummary
-    let width: CGFloat
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Group {
-                if let url = draft.thumbnailURL, let image = UIImage(contentsOfFile: url.path) {
-                    Image(uiImage: image).resizable().scaledToFill()
-                } else {
-                    AurumColor.surfaceRaised
-                }
-            }
-            .frame(width: width, height: width * 1.25)
-            .clipShape(RoundedRectangle(cornerRadius: Radius.thumbnail))
-            .overlay(RoundedRectangle(cornerRadius: Radius.thumbnail).stroke(AurumColor.hairline, lineWidth: 0.5))
-            Text(draft.title).aurumText(.caption).lineLimit(1)
-            Text(draft.modifiedAt, style: .relative).aurumText(.label, color: AurumColor.textTertiary)
-        }
-        .frame(width: width, alignment: .leading)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Draft, \(draft.title)")
-        .accessibilityAddTraits(.isButton)
     }
 }
 

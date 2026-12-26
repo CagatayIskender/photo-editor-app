@@ -132,7 +132,6 @@ public final class CarouselViewModel: ObservableObject {
             // One print for the whole carousel, shown by its first panel.
             if let firstPanel { await deps.prints.record(kind: PrintRecord.carousel, picture: firstPanel) }
             phase = .saved(cuts.count)
-            deps.drops.recordCreation()
             deps.analytics.track(.exportCompleted(format: "jpeg", watermark: isFree, seconds: Date().timeIntervalSince(started)))
         } catch {
             phase = .failed(AtelierSupport.saveFailureMessage(error))

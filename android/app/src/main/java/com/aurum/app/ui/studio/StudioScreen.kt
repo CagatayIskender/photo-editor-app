@@ -85,7 +85,6 @@ fun StudioScreen(model: AppViewModel, session: StudioSession) {
 @Composable
 private fun Editor(model: AppViewModel, session: StudioSession) {
     val p = LocalPalette.current
-    var exportFlow by remember(session) { mutableStateOf(false) }
     var comparing by remember { mutableStateOf(false) }
 
     Box(Modifier.fillMaxSize().background(p.background)) {
@@ -98,7 +97,7 @@ private fun Editor(model: AppViewModel, session: StudioSession) {
                 IconAction(AurumIcons.undo, tr("Undo"), session::undo, enabled = session.canUndo)
                 IconAction(AurumIcons.redo, tr("Redo"), session::redo, enabled = session.canRedo)
                 Spacer(Modifier.width(4.dp))
-                TextAction(tr("Export"), { exportFlow = true }, enabled = session.preview != null)
+                TextAction(tr("Export"), session::openExport, enabled = session.preview != null)
             }
             PhotoCanvas(session, comparing, Modifier.weight(1f).fillMaxWidth())
             HorizontalDivider(color = p.hairline, thickness = 0.5.dp)
@@ -148,8 +147,12 @@ private fun Editor(model: AppViewModel, session: StudioSession) {
             }
         }
 
-        AnimatedVisibility(exportFlow, enter = fadeIn(motion()), exit = fadeOut(motion())) {
-            ExportFlow(model, session, onDismiss = { exportFlow = false })
+        // Kept while it fades out, after the session has let go of it.
+        val export = session.export
+        val lastExport = remember(session) { arrayOfNulls<ExportSession>(1) }
+        if (export != null) lastExport[0] = export
+        AnimatedVisibility(export != null, enter = fadeIn(motion()), exit = fadeOut(motion())) {
+            lastExport[0]?.let { ExportFlow(it, onDismiss = session::closeExport) }
         }
     }
 }

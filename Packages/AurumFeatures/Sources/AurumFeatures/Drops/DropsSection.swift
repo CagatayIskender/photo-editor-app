@@ -3,22 +3,18 @@ import AurumCore
 import AurumDesign
 import AurumServices
 
-/// What the Salon shows about drops and the streak at a given moment. Pure,
+/// What the Salon shows about drops at a given moment. Pure,
 /// so tests can check it without the UI.
 struct DropsSummary: Equatable {
     var active: Drop?
     var upcoming: [Drop]
-    var streak: Int
-    var streakAtRisk: Bool
 
-    init(schedule: DropSchedule, streak: Streak, date: Date, calendar: Calendar, upcomingLimit: Int = 2) {
+    init(schedule: DropSchedule, date: Date, upcomingLimit: Int = 2) {
         active = schedule.active(at: date).first
         upcoming = Array(schedule.upcoming(after: date).prefix(upcomingLimit))
-        self.streak = streak.current(at: date, calendar: calendar)
-        streakAtRisk = streak.isAtRisk(at: date, calendar: calendar)
     }
 
-    var isEmpty: Bool { active == nil && upcoming.isEmpty && streak == 0 }
+    var isEmpty: Bool { active == nil && upcoming.isEmpty }
 
     /// "4 looks · 2 templates · 3 stickers", leaving out empty kinds.
     static func contents(of drop: Drop) -> String {
@@ -35,42 +31,20 @@ struct DropsSummary: Equatable {
         return parts.joined(separator: " · ")
     }
 
-    /// A quiet line about the streak, or nil when there is none.
-    var streakText: String? {
-        guard streak > 0 else { return nil }
-        if streakAtRisk {
-            return streak == 1
-                ? String(localized: "Create something today to keep your streak.")
-                : String(localized: "Create something today to keep your \(streak)-day streak.")
-        }
-        return streak == 1 ? String(localized: "1 day of creating") : String(localized: "\(streak) days in a row")
-    }
-
     /// The last day a drop is available (its end is exclusive).
     static func lastDay(of drop: Drop) -> Date { drop.endsAt.addingTimeInterval(-1) }
 }
 
-/// The Salon's drops section: the drop running now, what's next, and a
-/// quiet streak line.
+/// The Salon's drops section: the drop running now and what's next.
 struct DropsSection: View {
     @ObservedObject var app: AppModel
 
     var body: some View {
-        let summary = DropsSummary(schedule: app.deps.drops.schedule, streak: app.deps.drops.streak, date: Date(), calendar: .current)
+        let summary = DropsSummary(schedule: app.deps.drops.schedule, date: Date())
         if !summary.isEmpty {
             VStack(alignment: .leading, spacing: Spacing.s) {
-                HStack(alignment: .firstTextBaseline) {
-                    Text("Drops").aurumText(.headline)
-                    Spacer()
-                    if let streak = summary.streakText {
-                        HStack(spacing: 4) {
-                            IconView(.sparkle, size: 12).foregroundColor(AurumColor.accent)
-                            Text(streak).aurumText(.caption, color: AurumColor.textTertiary)
-                        }
-                        .accessibilityElement(children: .combine)
-                    }
-                }
-                .padding(.horizontal, Spacing.m)
+                Text("Drops").aurumText(.headline)
+                    .padding(.horizontal, Spacing.m)
                 if let drop = summary.active {
                     activeCard(drop)
                 }

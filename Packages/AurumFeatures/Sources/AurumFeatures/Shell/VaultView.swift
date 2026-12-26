@@ -3,21 +3,22 @@ import AurumCore
 import AurumDesign
 import AurumServices
 
-/// The user's own work: drafts to reopen and presets to reuse or share.
+/// The user's own things: finished prints by month, edits still waiting, and
+/// presets to reuse or share.
 struct VaultView: View {
     @ObservedObject var app: AppModel
-    @State private var section: VaultSection = .drafts
     @State private var isPaywallPresented = false
 
-    enum VaultSection: String, CaseIterable {
-        case drafts = "Drafts"
-        case presets = "Presets"
+    /// Someone who has printed nothing yet starts at the edits they left.
+    private var section: VaultSection {
+        app.vaultSection ?? (app.prints.isEmpty && !app.unfinished.isEmpty ? .drafts : .prints)
+    }
 
-        var title: String {
-            switch self {
-            case .drafts: return String(localized: "Drafts")
-            case .presets: return String(localized: "Presets")
-            }
+    private func title(_ section: VaultSection) -> String {
+        switch section {
+        case .prints: return String(localized: "Prints")
+        case .drafts: return String(localized: "Drafts")
+        case .presets: return String(localized: "Presets")
         }
     }
 
@@ -39,8 +40,8 @@ struct VaultView: View {
             }
             HStack(spacing: Spacing.xs) {
                 ForEach(VaultSection.allCases, id: \.self) { s in
-                    Chip(s.title, isSelected: section == s) {
-                        withAnimation(Motion.respectingReduceMotion(Motion.velvet)) { section = s }
+                    Chip(title(s), isSelected: section == s) {
+                        withAnimation(Motion.respectingReduceMotion(Motion.velvet)) { app.vaultSection = s }
                     }
                 }
             }
@@ -48,6 +49,7 @@ struct VaultView: View {
             ScrollView {
                 Group {
                     switch section {
+                    case .prints: prints
                     case .drafts: drafts
                     case .presets: presets
                     }
@@ -71,24 +73,67 @@ struct VaultView: View {
         }
     }
 
+    /// Every finished print, newest month first. A month that is over carries its nine-frame print.
+    @ViewBuilder
+    private var prints: some View {
+        if app.prints.isEmpty {
+            EmptyVaultMessage(icon: .vault, title: String(localized: "No prints yet"), message: String(localized: "Photos you save from AURUM are kept here, month by month."))
+        } else {
+            let months = Dictionary(grouping: app.prints) { MonthStamp(date: $0.record.createdAt, calendar: .current) }
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 104), spacing: 9)], alignment: .leading, spacing: 9) {
+                ForEach(months.keys.sorted(by: >), id: \.self) { month in
+                    let monthPrints = months[month] ?? []
+                    Section {
+                        ForEach(Array(monthPrints.enumerated()), id: \.element.id) { index, print in
+                            PrintTile(app: app, print: print).aurumEntrance(min(index, 8), distance: 10)
+                        }
+                    } header: {
+                        monthHeader(month, prints: monthPrints)
+                    }
+                }
+            }
+            .padding(.bottom, Spacing.xl)
+        }
+    }
+
+    private func monthHeader(_ month: MonthStamp, prints: [PrintSummary]) -> some View {
+        HStack {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: month.name).aurumText(.title)
+                Text(verbatim: printCount(prints.count)).aurumText(.caption, color: AurumColor.textSecondary)
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isHeader)
+            Spacer()
+            if MonthlySheet.isReady(month, today: DayStamp(date: Date(), calendar: .current)),
+               prints.contains(where: { $0.record.kind != PrintRecord.video }) {
+                Button { app.showMonth(month) } label: {
+                    Text("Month's print").aurumText(.headline, color: AurumColor.accent).frame(minHeight: Size.touch)
+                }
+                .buttonStyle(.pressable)
+            }
+        }
+        .padding(.top, Spacing.xs)
+    }
+
+    /// Edits the user left before printing them.
     @ViewBuilder
     private var drafts: some View {
-        if app.drafts.isEmpty {
+        let work = app.unfinished
+        if work.isEmpty {
             EmptyVaultMessage(icon: .vault, title: String(localized: "No drafts yet"), message: String(localized: "Edits you leave unfinished are kept here."))
         } else {
             LazyVGrid(columns: columns, alignment: .leading, spacing: Spacing.m) {
-                ForEach(Array(app.drafts.enumerated()), id: \.element.id) { index, draft in
-                    Button { Task { await app.openDraft(id: draft.id) } } label: {
-                        DraftTile(draft: draft, width: 104)
-                    }
-                    .buttonStyle(.pressable)
-                    .aurumEntrance(min(index, 8), distance: 10)
-                    .contextMenu {
-                        Button(role: .destructive) { Task { await app.deleteDraft(id: draft.id) } } label: {
-                            Label("Delete draft", systemImage: "trash")
+                ForEach(Array(work.enumerated()), id: \.element.id) { index, draft in
+                    Button { app.open(draft) } label: { DraftTile(work: draft) }
+                        .buttonStyle(.pressable)
+                        .aurumEntrance(min(index, 8), distance: 10)
+                        .contextMenu {
+                            Button(role: .destructive) { Task { await app.deleteDraft(id: draft.id) } } label: {
+                                Label("Delete draft", systemImage: "trash")
+                            }
                         }
-                    }
-                    .accessibilityAction(named: "Delete draft") { Task { await app.deleteDraft(id: draft.id) } }
+                        .accessibilityAction(named: "Delete draft") { Task { await app.deleteDraft(id: draft.id) } }
                 }
             }
         }
