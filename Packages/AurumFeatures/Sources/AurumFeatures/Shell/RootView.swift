@@ -28,37 +28,33 @@ public struct RootView: View {
             PickerView(app: app)
         }
         .fullScreenCover(item: Binding(get: { app.cover }, set: { if $0 == nil { app.coverDismissed() } })) { cover in
-            switch cover {
-            case .studio(let model):
-                StudioView(model: model, onClose: { app.closeStudio() }, app: app)
-            case .flow(.video(let model)):
-                VideoEditorView(model: model, app: app, onClose: { app.closeVideoEditor() })
-            case .flow(.templates):
-                TemplatesView(app: app)
-            case .flow(.camera):
-                CameraView(app: app)
-            case .flow(.mediaPicker):
-                MediaPickerView(app: app, required: nil, title: String(localized: "Choose photos and clips")) { picked in
-                    app.openVideo(MediaPickerView.project(from: picked), source: "picker")
-                } onCancel: {
-                    app.closeFlow()
+            Group {
+                switch cover {
+                case .studio(let model):
+                    StudioView(model: model, onClose: { app.closeStudio() }, app: app)
+                case .flow(.video(let model)):
+                    VideoEditorView(model: model, app: app, onClose: { app.closeVideoEditor() })
+                case .flow(.templates):
+                    TemplatesView(app: app)
+                case .flow(.camera):
+                    CameraView(app: app)
+                case .flow(.mediaPicker):
+                    MediaPickerView(app: app, required: nil, title: String(localized: "Choose photos and clips")) { picked in
+                        app.openVideo(MediaPickerView.project(from: picked), source: "picker")
+                    } onCancel: {
+                        app.closeFlow()
+                    }
+                case .flow(.depthMotion):
+                    DepthMotionView(app: app)
+                case .flow(.collage):
+                    CollageView(app: app)
+                case .flow(.carousel):
+                    CarouselView(app: app)
                 }
-            case .flow(.depthMotion):
-                DepthMotionView(app: app)
-            case .flow(.collage):
-                CollageView(app: app)
-            case .flow(.carousel):
-                CarouselView(app: app)
             }
+            .modifier(AppNotices(app: app))
         }
-        .overlay(alignment: .top) {
-            if let notice = app.notice {
-                NoticeBanner(text: notice) { app.notice = nil }
-                    .padding(.top, Spacing.xs)
-                    .transition(.move(edge: .top).combined(with: .opacity))
-            }
-        }
-        .animation(Motion.respectingReduceMotion(Motion.atelier), value: app.notice)
+        .modifier(AppNotices(app: app))
         .overlay {
             if showsOpening {
                 OpeningTitle(title: app.deps.brand.appName) { showsOpening = false }
@@ -193,6 +189,23 @@ struct AurumTabBar: View {
         .buttonStyle(.pressable)
         .accessibilityAddTraits(isSelected ? [.isSelected] : [])
         .accessibilityIdentifier("tab.\(id)")
+    }
+}
+
+/// The app's passing messages, over the tabs and over whatever covers them.
+private struct AppNotices: ViewModifier {
+    @ObservedObject var app: AppModel
+
+    func body(content: Content) -> some View {
+        content
+            .overlay(alignment: .top) {
+                if let notice = app.notice {
+                    NoticeBanner(text: notice) { app.notice = nil }
+                        .padding(.top, Spacing.xs)
+                        .transition(.move(edge: .top).combined(with: .opacity))
+                }
+            }
+            .animation(Motion.respectingReduceMotion(Motion.atelier), value: app.notice)
     }
 }
 

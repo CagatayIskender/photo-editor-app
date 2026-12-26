@@ -31,62 +31,12 @@
         }
       }
     },
-    "AURUM can see only the photos you selected. You can change this in Settings." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "AURUM yalnızca seçtiğin fotoğrafları görebilir. Bunu Ayarlar'dan değiştirebilirsin."
-          }
-        }
-      }
-    },
-    "No photos yet." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Henüz fotoğraf yok."
-          }
-        }
-      }
-    },
-    "Photo access is off" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fotoğraf erişimi kapalı"
-          }
-        }
-      }
-    },
-    "To edit a photo, allow AURUM to access your photos in Settings." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fotoğraf düzenlemek için Ayarlar'dan AURUM'un fotoğraflarına erişmesine izin ver."
-          }
-        }
-      }
-    },
     "Open Settings" : {
       "localizations" : {
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ayarlar'ı aç"
-          }
-        }
-      }
-    },
-    "Photo, %@" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fotoğraf, %@"
           }
         }
       }
@@ -2021,46 +1971,6 @@
         }
       }
     },
-    "1 picked" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "1 seçildi"
-          }
-        }
-      }
-    },
-    "%lld picked" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld seçildi"
-          }
-        }
-      }
-    },
-    "%lld of %lld picked" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld / %lld seçildi"
-          }
-        }
-      }
-    },
-    "picked %lld" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld. seçim"
-          }
-        }
-      }
-    },
     "AURUM needs permission to add videos. You can allow it in Settings." : {
       "localizations" : {
         "tr" : {
@@ -2087,36 +1997,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Efekti seçer; kaldırmak için yeniden dokun"
-          }
-        }
-      }
-    },
-    "All" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tümü"
-          }
-        }
-      }
-    },
-    "Photos" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fotoğraflar"
-          }
-        }
-      }
-    },
-    "Videos" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Videolar"
           }
         }
       }
@@ -2821,36 +2701,6 @@
         }
       }
     },
-    "Release to stop" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Durdurmak için bırak"
-          }
-        }
-      }
-    },
-    "Tap for photo · hold for video" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fotoğraf için dokun · video için basılı tut"
-          }
-        }
-      }
-    },
-    "Tap to take a photo. Touch and hold to record a video." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fotoğraf çekmek için dokun. Video kaydetmek için basılı tut."
-          }
-        }
-      }
-    },
     "Shutter" : {
       "localizations" : {
         "tr" : {
@@ -3201,16 +3051,6 @@
         }
       }
     },
-    "Nothing here yet." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Burada henüz bir şey yok."
-          }
-        }
-      }
-    },
     "Pause" : {
       "localizations" : {
         "tr" : {
@@ -3341,16 +3181,6 @@
         }
       }
     },
-    "To make a video, allow AURUM to access your photos and videos in Settings." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Video hazırlamak için Ayarlar'dan AURUM'un fotoğraflarına ve videolarına erişmesine izin ver."
-          }
-        }
-      }
-    },
     "Up to 4K, no watermark" : {
       "localizations" : {
         "tr" : {
@@ -3377,16 +3207,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Video önizlemesi"
-          }
-        }
-      }
-    },
-    "Video, %@" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Video, %@"
           }
         }
       }
@@ -5957,6 +5777,196 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hareketli"
+          }
+        }
+      }
+    },
+    "Fetching %lld of %lld…" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld / %lld alınıyor…"
+          }
+        }
+      }
+    },
+    "Fetching from Photos…" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fotoğraflar'dan alınıyor…"
+          }
+        }
+      }
+    },
+    "One item couldn't be opened" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bir kare açılamadı"
+          }
+        }
+      }
+    },
+    "%lld items couldn't be opened" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld kare açılamadı"
+          }
+        }
+      }
+    },
+    "If it is in iCloud, check your connection and try again." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud'daysa bağlantını kontrol edip tekrar dene."
+          }
+        }
+      }
+    },
+    "Choose again" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yeniden seç"
+          }
+        }
+      }
+    },
+    "Continue with the other %lld" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diğer %lld kareyle devam et"
+          }
+        }
+      }
+    },
+    "Suggest photos from the same day" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aynı günün fotoğraflarını öner"
+          }
+        }
+      }
+    },
+    "Choose others" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Başka fotoğraf seç"
+          }
+        }
+      }
+    },
+    "Flash" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flaş"
+          }
+        }
+      }
+    },
+    "Automatic" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otomatik"
+          }
+        }
+      }
+    },
+    "On" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Açık"
+          }
+        }
+      }
+    },
+    "Photo" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fotoğraf"
+          }
+        }
+      }
+    },
+    "The microphone is off, so the video will be silent. You can allow it in Settings." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mikrofon kapalı, video sessiz olacak. Ayarlar'dan izin verebilirsin."
+          }
+        }
+      }
+    },
+    "The photo couldn't be saved. Free up some space and try again." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fotoğraf kaydedilemedi. Biraz yer açıp tekrar dene."
+          }
+        }
+      }
+    },
+    "Your photo is safe in AURUM. To add it to Photos too, allow access in Settings." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fotoğrafın AURUM'da duruyor. Fotoğraflar'a da eklenmesi için Ayarlar'dan izin ver."
+          }
+        }
+      }
+    },
+    "Your photo is safe in AURUM, but it couldn't be added to Photos." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fotoğrafın AURUM'da duruyor ama Fotoğraflar'a eklenemedi."
+          }
+        }
+      }
+    },
+    "Your video is safe in AURUM. To add it to Photos too, allow access in Settings." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Videon AURUM'da duruyor. Fotoğraflar'a da eklenmesi için Ayarlar'dan izin ver."
+          }
+        }
+      }
+    },
+    "Your video is safe in AURUM, but it couldn't be added to Photos." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Videon AURUM'da duruyor ama Fotoğraflar'a eklenemedi."
           }
         }
       }

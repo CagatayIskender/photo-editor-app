@@ -28,8 +28,11 @@ public struct AppDependencies {
     public var content: ContentLibrary
     /// Seasonal drops.
     public var drops: DropsStore
+    /// Photos and videos kept in the app: what its camera took, and copies of
+    /// picked ones it can't read in the library.
+    public var files: MediaFiles
 
-    public init(catalog: LookCatalog, brand: Brand, engine: RenderEngine, photos: PhotoLibraryService, drafts: DraftStore, presets: PresetStore, purchases: PurchaseService, analytics: Analytics, remoteConfig: RemoteConfig, preferences: Preferences, content: ContentLibrary = ContentLibrary.load(from: .main), drops: DropsStore? = nil, prints: PrintStore = PrintStore(directory: PrintStore.defaultDirectory()), reminder: TrialReminding = TrialReminder(), videoDrafts: VideoDraftStore = VideoDraftStore(directory: VideoDraftStore.defaultDirectory())) {
+    public init(catalog: LookCatalog, brand: Brand, engine: RenderEngine, photos: PhotoLibraryService, drafts: DraftStore, presets: PresetStore, purchases: PurchaseService, analytics: Analytics, remoteConfig: RemoteConfig, preferences: Preferences, content: ContentLibrary = ContentLibrary.load(from: .main), drops: DropsStore? = nil, prints: PrintStore = PrintStore(directory: PrintStore.defaultDirectory()), reminder: TrialReminding = TrialReminder(), videoDrafts: VideoDraftStore = VideoDraftStore(directory: VideoDraftStore.defaultDirectory()), files: MediaFiles = MediaFiles()) {
         self.catalog = catalog
         self.brand = brand
         self.engine = engine
@@ -45,6 +48,7 @@ public struct AppDependencies {
         self.preferences = preferences
         self.content = content
         self.drops = drops ?? DropsStore(bundle: .main)
+        self.files = files
     }
 
     /// Mock services with generated sample photos, for previews and tests.
@@ -65,7 +69,8 @@ public struct AppDependencies {
             drops: DropsStore(bundle: .main),
             prints: PrintStore(directory: directory.appendingPathComponent("Prints")),
             reminder: SilentTrialReminder(),
-            videoDrafts: VideoDraftStore(directory: directory.appendingPathComponent("VideoDrafts"))
+            videoDrafts: VideoDraftStore(directory: directory.appendingPathComponent("VideoDrafts")),
+            files: MediaFiles(documents: directory)
         )
     }
 }
@@ -169,6 +174,7 @@ public final class AppModel: ObservableObject {
 
     /// Called once at launch.
     public func start() async {
+        let kept = deps.files.all()
         deps.purchases.onEntitlementChange = { [weak self] entitlement in
             Task { @MainActor in
                 guard let self else { return }
@@ -179,7 +185,30 @@ public final class AppModel: ObservableObject {
         }
         await deps.purchases.start()
         config = await deps.remoteConfig.values()
+        await tidyFiles(kept)
         await refreshVault()
+    }
+
+    /// Clears away the files no edit needs any more. A capture that got neither
+    /// into Photos nor into an edit, because the app was closed right after it
+    /// was taken, is put in the Vault instead.
+    private func tidyFiles(_ files: [URL]) async {
+        let names = files.map(\.lastPathComponent)
+        guard !names.isEmpty,
+              let inPhotos = try? await deps.drafts.mentioned(names),
+              let inVideos = try? await deps.videoDrafts.mentioned(names) else { return }
+        for capture in deps.files.tidy(files, needed: inPhotos.union(inVideos)) {
+            let identifier = MediaFiles.identifier(for: capture)
+            if let size = MediaFiles.photoSize(at: capture) {
+                let document = EditDocument(source: SourceAsset(localIdentifier: identifier, pixelSize: size))
+                let photo = try? await deps.photos.image(for: identifier, maxPixelSize: StudioViewModel.draftPixelSize)
+                var picture: CGImage?
+                if let photo { picture = await deps.engine.renderPreview(document, proxy: photo) }
+                try? await deps.drafts.save(document, thumbnailJPEG: picture.flatMap { StudioViewModel.jpegThumbnail(of: $0) })
+            } else if let project = await Self.project(ofRecording: capture) {
+                try? await deps.videoDrafts.save(VideoDraft(project: project))
+            }
+        }
     }
 
     /// Coming back to the app, perhaps after cancelling a trial in Settings.
@@ -240,6 +269,10 @@ public final class AppModel: ObservableObject {
             pendingStudio = nil
             studio = model
             completeOnboarding()
+        } else if !isPickerPresented {
+            // Closed without a photo, however that was done: what was waiting for one is off.
+            queuedLookID = nil
+            queuedPreset = nil
         }
     }
 
@@ -259,39 +292,72 @@ public final class AppModel: ObservableObject {
         Task { await refreshVault() }
     }
 
-    /// Opens a photo just taken with the camera, wearing the look it was shot with.
-    public func openCapturedPhoto(_ item: LibraryPhoto, lookID: String?) {
+    // MARK: Photos and videos made here
+
+    /// Opens a photo that is not in the library yet: one just taken, wearing
+    /// the look it was shot with, or one dropped onto the app. It is kept in the
+    /// app first, opened, and only then added to Photos, so neither a missing
+    /// permission nor a failed save can lose it. False when it couldn't be kept.
+    @discardableResult
+    public func openNewPhoto(_ data: Data, fileExtension: String, lookID: String?, source: String) async -> Bool {
+        guard let file = try? await deps.files.keepCapture(data, fileExtension: fileExtension),
+              let size = MediaFiles.photoSize(at: file) else { return false }
         flow = nil
-        let document = EditDocument(source: SourceAsset(localIdentifier: item.id, pixelSize: item.pixelSize))
+        let document = EditDocument(source: SourceAsset(localIdentifier: MediaFiles.identifier(for: file), pixelSize: size))
         let model = makeStudio(document: document, isNew: true)
         studio = model
-        deps.analytics.track(.photoImported(source: "camera"))
+        deps.analytics.track(.photoImported(source: source))
         Task { await model.load(startingLook: lookID, preset: nil) }
+        Task {
+            do {
+                try await deps.photos.save(data, fileExtension: fileExtension)
+                deps.files.release(file)
+            } catch {
+                await model.keepOnlyCopy()
+                notice = (error as? PhotoLibraryError) == .notAuthorized
+                    ? String(localized: "Your photo is safe in AURUM. To add it to Photos too, allow access in Settings.")
+                    : String(localized: "Your photo is safe in AURUM, but it couldn't be added to Photos.")
+                if studio == nil { await refreshVault() }
+            }
+        }
+        return true
     }
 
-    /// Opens an image dropped onto the app. Like a camera capture, it is
-    /// added to Photos first, so the Studio edits a photo in the library.
+    /// Opens a video just recorded into `file`, then adds it to Photos. False
+    /// when nothing playable was recorded.
+    public func openRecording(_ file: URL) async -> Bool {
+        guard let project = await Self.project(ofRecording: file) else {
+            deps.files.release(file)
+            return false
+        }
+        // Opening it keeps it as a draft, so it can always be found again.
+        openVideo(project, source: "camera")
+        Task {
+            do {
+                try await deps.photos.saveVideo(at: file)
+                deps.files.release(file)
+            } catch {
+                notice = (error as? PhotoLibraryError) == .notAuthorized
+                    ? String(localized: "Your video is safe in AURUM. To add it to Photos too, allow access in Settings.")
+                    : String(localized: "Your video is safe in AURUM, but it couldn't be added to Photos.")
+            }
+        }
+        return true
+    }
+
+    private static func project(ofRecording file: URL) async -> VideoProject? {
+        guard let video = await MediaFiles.video(at: file) else { return nil }
+        var project = VideoProject(aspect: video.size.aspectRatio > 1 ? .landscape : .story)
+        project.append(Clip(kind: .video, source: SourceAsset(localIdentifier: MediaFiles.identifier(for: file), pixelSize: video.size), sourceDuration: video.duration))
+        return project
+    }
+
+    /// Opens an image dropped onto the app.
     public func importDroppedImage(_ data: Data, fileExtension: String) async {
         guard studio == nil else { return }
-        do {
-            try await deps.photos.save(data, fileExtension: fileExtension)
-        } catch {
-            notice = String(localized: "AURUM needs permission to add photos. You can allow it in Settings.")
-            return
+        if await !openNewPhoto(data, fileExtension: fileExtension, lookID: nil, source: "drop") {
+            notice = String(localized: "This image couldn't be opened.")
         }
-        if deps.photos.access() == .notDetermined {
-            _ = await deps.photos.requestAccess()
-        }
-        guard let item = await deps.photos.recentPhotos(limit: 1).first else {
-            notice = String(localized: "Saved to Photos")
-            return
-        }
-        flow = nil
-        let document = EditDocument(source: SourceAsset(localIdentifier: item.id, pixelSize: item.pixelSize))
-        let model = makeStudio(document: document, isNew: true)
-        studio = model
-        deps.analytics.track(.photoImported(source: "drop"))
-        Task { await model.load(startingLook: nil, preset: nil) }
     }
 
     func makeStudio(document: EditDocument, isNew: Bool) -> StudioViewModel {
@@ -300,7 +366,8 @@ public final class AppModel: ObservableObject {
 
     /// The "+" button and the Salon's call to action.
     public func startCreating(withLook lookID: String? = nil) {
-        if let lookID { queuedLookID = lookID }
+        queuedLookID = lookID
+        queuedPreset = nil
         isPickerPresented = true
     }
 
@@ -496,10 +563,18 @@ public final class AppModel: ObservableObject {
     /// Deletes a photo or video draft; ids never repeat between the two.
     private func deleteEdit(id: UUID) async {
         if await deps.videoDrafts.contains(id: id) {
+            if let draft = try? await deps.videoDrafts.load(id: id) { releaseFiles(draft.mediaIdentifiers) }
             try? await deps.videoDrafts.delete(id: id)
         } else {
+            if let document = try? await deps.drafts.load(id: id) { releaseFiles([document.source.localIdentifier]) }
             try? await deps.drafts.delete(id: id)
         }
+    }
+
+    /// The user threw the edit away, and a capture that is only in AURUM goes
+    /// with it. It is deleted at a later launch, unless another edit needs it.
+    private func releaseFiles(_ identifiers: Set<String>) {
+        for file in identifiers.compactMap(MediaFiles.url(from:)) { deps.files.release(file) }
     }
 
     public func deletePreset(id: UUID) async {
@@ -515,6 +590,7 @@ public final class AppModel: ObservableObject {
 
     /// Applies a saved preset to the next photo the user picks.
     public func usePreset(_ preset: Preset) {
+        queuedLookID = nil
         queuedPreset = preset
         isPickerPresented = true
     }
@@ -529,6 +605,7 @@ public final class AppModel: ObservableObject {
             if url.scheme == deps.brand.urlScheme { notice = String(localized: "That link isn't a preset AURUM can open.") }
             return false
         }
+        queuedLookID = nil
         queuedPreset = preset
         notice = String(localized: "“\(preset.name)” is ready. Pick a photo to use it.")
         isPickerPresented = true

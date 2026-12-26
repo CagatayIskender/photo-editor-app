@@ -7,13 +7,6 @@ import AurumServices
 /// Small pieces shared by the Phase 3 screens (Auto Studio, 3D Motion, collage
 /// and carousel).
 enum AtelierSupport {
-    /// Saves encoded image data to Photos and returns the new photo, the same
-    /// way the camera hands a capture to the Studio.
-    static func saveAndFetch(_ data: Data, fileExtension: String = "jpg", photos: PhotoLibraryService) async throws -> LibraryPhoto? {
-        try await photos.save(data, fileExtension: fileExtension)
-        return await photos.recentPhotos(limit: 1).first
-    }
-
     /// The message shown for a failed save.
     static func saveFailureMessage(_ error: Error) -> String {
         if (error as? PhotoLibraryError) == .notAuthorized {

@@ -9,6 +9,7 @@ public enum AurumIcon: String, CaseIterable, Sendable {
     case crown, compare, sparkle, check, camera, rotate, flip, share, download
     case film, play, pause
     case minus, sound, soundOff, bookmark
+    case flash, flashOff
 
     /// Accessibility name used when the icon stands alone.
     public var accessibilityName: String {
@@ -44,6 +45,9 @@ public enum AurumIcon: String, CaseIterable, Sendable {
                 path.move(to: p(16, 9)); path.addQuadCurve(to: p(16, 15), control: p(19, 12))
                 path.move(to: p(18.5, 6.5)); path.addQuadCurve(to: p(18.5, 17.5), control: p(24, 12))
             }
+        case .flash, .flashOff:
+            path.move(to: p(13, 3)); path.addLine(to: p(6, 13.5)); path.addLine(to: p(11.5, 13.5)); path.addLine(to: p(10.5, 21)); path.addLine(to: p(18, 10)); path.addLine(to: p(12.5, 10)); path.closeSubpath()
+            if self == .flashOff { path.move(to: p(4.5, 4.5)); path.addLine(to: p(19.5, 19.5)) }
         case .bookmark:
             path.move(to: p(7, 4)); path.addLine(to: p(17, 4)); path.addLine(to: p(17, 20)); path.addLine(to: p(12, 16)); path.addLine(to: p(7, 20)); path.closeSubpath()
         case .close:
