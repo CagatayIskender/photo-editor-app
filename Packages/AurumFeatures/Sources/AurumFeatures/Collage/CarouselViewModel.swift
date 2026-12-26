@@ -159,18 +159,18 @@ public final class CarouselViewModel: ObservableObject {
             let needed = min(panelSide * CGFloat(max(total, 1)) * 1.1, 12_000)
             let image = try await deps.photos.image(for: photo.id, maxPixelSize: needed)
             let cuts = CarouselRenderer.panels(image, count: total, panelAspect: panelAspect, position: position)
-            var firstPanel: Data?
+            var firstPanel: (data: Data, asset: String?)?
             for (index, panel) in cuts.enumerated() {
                 var scaled = RenderEngine.proxy(of: panel, maxPixelSize: panelSide)
                 scaled = scaled.transformed(by: CGAffineTransform(translationX: -scaled.extent.minX, y: -scaled.extent.minY))
                 let mark = isFree && index == cuts.count - 1 ? deps.brand.watermarkText : nil
                 let data = try await deps.engine.encode(scaled, watermark: mark)
-                try await deps.photos.save(data, fileExtension: "jpg")
-                if index == 0 { firstPanel = data }
+                let asset = try await deps.photos.save(data, fileExtension: "jpg")
+                if index == 0 { firstPanel = (data, asset) }
                 phase = .exporting(done: index + 1, total: total)
             }
             // One print for the whole carousel, shown by its first panel.
-            if let firstPanel { await deps.prints.record(kind: PrintRecord.carousel, documentID: keeper.id, createdAt: started, picture: firstPanel) }
+            if let firstPanel { await deps.prints.record(kind: PrintRecord.carousel, documentID: keeper.id, assetID: firstPanel.asset, createdAt: started, picture: firstPanel.data) }
             onPrinted()
             phase = .saved(cuts.count)
             deps.analytics.track(.exportCompleted(format: "jpeg", watermark: isFree, seconds: Date().timeIntervalSince(started)))

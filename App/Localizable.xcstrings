@@ -6390,6 +6390,46 @@
           }
         }
       }
+    },
+    "To open your saved pictures here, allow AURUM to see your photos in Settings." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kaydettiklerini buradan açmak için Ayarlar'dan AURUM'un fotoğraflarını görmesine izin ver."
+          }
+        }
+      }
+    },
+    "AURUM may not see this one. In Settings, let it see all photos, or open it in Photos." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AURUM'un bunu görme izni yok. Ayarlar'dan bütün fotoğraflara izin ver ya da Fotoğraflar uygulamasında aç."
+          }
+        }
+      }
+    },
+    "This one is no longer in your gallery." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu artık galerinde değil."
+          }
+        }
+      }
+    },
+    "This couldn't be shared. Please try again." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paylaşılamadı. Lütfen tekrar dene."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

@@ -248,8 +248,8 @@ public final class CollageViewModel: ObservableObject {
             }
             let output = CollageRenderer.render(project, images: images, canvasSize: canvas)
             let data = try await deps.engine.encode(output, watermark: watermark ? deps.brand.watermarkText : nil)
-            try await deps.photos.save(data, fileExtension: "jpg")
-            await deps.prints.record(kind: PrintRecord.collage, documentID: keeper.id, createdAt: started, picture: data)
+            let asset = try await deps.photos.save(data, fileExtension: "jpg")
+            await deps.prints.record(kind: PrintRecord.collage, documentID: keeper.id, assetID: asset, createdAt: started, picture: data)
             onPrinted()
             phase = .saved
             deps.analytics.track(.exportCompleted(format: "jpeg", watermark: watermark, seconds: Date().timeIntervalSince(started)))

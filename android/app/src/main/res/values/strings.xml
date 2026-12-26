@@ -49,6 +49,7 @@
     <string name="s_a_roll_of_film_frame_by_frame">A roll of film, frame by frame.</string>
     <string name="s_a_slow_day_in_good_light">A slow day in good light.</string>
     <string name="s_aurum_can_see_only_the_photos_you_pick_nothing_i">AURUM can see only the photos you pick. Nothing is uploaded.</string>
+    <string name="s_aurum_may_not_see_this_one_in_settings_let_it_se">AURUM may not see this one. In Settings, let it see all photos, or open it in Photos.</string>
     <string name="s_aurum_needs_permission_to_add_photos_you_can_all">AURUM needs permission to add photos. You can allow it in Settings.</string>
     <string name="s_aurum_needs_permission_to_add_videos_you_can_all">AURUM needs permission to add videos. You can allow it in Settings.</string>
     <string name="s_above">Above</string>
@@ -584,9 +585,11 @@
     <string name="s_the_whole_roll_in">The whole roll in %s.</string>
     <string name="s_the_work_you_left">The work you left</string>
     <string name="s_they_are_all_in_the_aurum_album">They are all in the AURUM album.</string>
+    <string name="s_this_couldn_t_be_shared_please_try_again">This couldn\'t be shared. Please try again.</string>
     <string name="s_this_draft_could_not_be_opened">This draft could not be opened.</string>
     <string name="s_this_edit_uses_member_items">This edit uses member items</string>
     <string name="s_this_image_couldn_t_be_opened">This image couldn\'t be opened.</string>
+    <string name="s_this_one_is_no_longer_in_your_gallery">This one is no longer in your gallery.</string>
     <string name="s_this_part_of_the_atelier_is_still_being_made_for">This part of the atelier is still being made for Android. Photo editing is ready now.</string>
     <string name="s_this_photo_couldn_t_be_opened">This photo couldn\'t be opened.</string>
     <string name="s_this_photo_needs_little_tap_to_make_a_fix_tap_ag">This photo needs little. Tap to make a fix, tap again to undo it.</string>
@@ -599,6 +602,7 @@
     <string name="s_timing">Timing</string>
     <string name="s_tint">Tint</string>
     <string name="s_title_card">Title Card</string>
+    <string name="s_to_open_your_saved_pictures_here_allow_aurum_to">To open your saved pictures here, allow AURUM to see your photos in Settings.</string>
     <string name="s_to_shoot_with_a_look_applied_allow_aurum_to_use">To shoot with a look applied, allow AURUM to use the camera in Settings. Your photos stay on your iPhone.</string>
     <string name="s_to_shoot_with_a_look_applied_allow_aurum_to_use_975870">To shoot with a look applied, allow AURUM to use the camera in Settings. Your photos stay on your phone.</string>
     <string name="s_today">Today</string>

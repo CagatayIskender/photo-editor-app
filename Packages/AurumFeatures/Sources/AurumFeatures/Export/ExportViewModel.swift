@@ -159,8 +159,8 @@ public final class ExportViewModel: ObservableObject {
             let source = try await photo(maxPixelSize: longestNeeded)
             let data = try await deps.engine.export(document, source: source.image, options: options, colorSpace: source.colorSpace)
             if toPhotos {
-                try await deps.photos.save(data, fileExtension: format.fileExtension)
-                let print = await deps.prints.record(documentID: original.id, lookID: document.lookApplications.last?.lookID, picture: data)
+                let asset = try await deps.photos.save(data, fileExtension: format.fileExtension)
+                let print = await deps.prints.record(documentID: original.id, lookID: document.lookApplications.last?.lookID, assetID: asset, picture: data)
                 onPrinted?(print?.record.createdAt ?? Date())
                 savedPicture = print?.thumbnail
                 savedFile = Self.shareFile(data, id: document.id, format: format, appName: deps.brand.appName)
