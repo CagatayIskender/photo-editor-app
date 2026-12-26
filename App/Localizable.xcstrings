@@ -3011,36 +3011,6 @@
         }
       }
     },
-    "Discard this video?" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bu videodan vazgeçilsin mi?"
-          }
-        }
-      }
-    },
-    "Keep editing" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Düzenlemeye devam et"
-          }
-        }
-      }
-    },
-    "Videos aren't kept as drafts yet. Export it first to keep it." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Videolar henüz taslak olarak saklanmıyor. Saklamak için önce dışa aktar."
-          }
-        }
-      }
-    },
     "End" : {
       "localizations" : {
         "tr" : {
@@ -6367,6 +6337,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Havai Fişek"
+          }
+        }
+      }
+    },
+    "The video you left" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yarım bıraktığın video"
+          }
+        }
+      }
+    },
+    "Some photos or clips are no longer on this phone. The rest of the video is here." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bazı kareler artık bu telefonda yok. Videonun kalanı burada."
+          }
+        }
+      }
+    },
+    "Removed from the Vault. The video stays in your library." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kasadan kaldırıldı. Video galerinde duruyor."
+          }
+        }
+      }
+    },
+    "This video couldn't be played." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu video oynatılamadı."
           }
         }
       }

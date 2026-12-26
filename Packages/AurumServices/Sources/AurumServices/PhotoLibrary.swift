@@ -54,9 +54,12 @@ public protocol PhotoLibraryService: Sendable {
     func videoAsset(for id: String) async throws -> AVAsset
     /// Saves a movie file as a new video in the library.
     func saveVideo(at url: URL) async throws
+    /// False when the photo or video is no longer in the library.
+    func contains(_ id: String) async -> Bool
 }
 
 extension PhotoLibraryService {
+    public func contains(_ id: String) async -> Bool { true }
     public func recentVideos(limit: Int) async -> [LibraryVideo] { [] }
     public func videoAsset(for id: String) async throws -> AVAsset { throw PhotoLibraryError.notFound }
     public func saveVideo(at url: URL) async throws { throw PhotoLibraryError.notFound }
@@ -107,6 +110,8 @@ public final class LivePhotoLibrary: PhotoLibraryService, @unchecked Sendable {
     private func asset(_ id: String) -> PHAsset? {
         PHAsset.fetchAssets(withLocalIdentifiers: [id], options: nil).firstObject
     }
+
+    public func contains(_ id: String) async -> Bool { asset(id) != nil }
 
     public func thumbnail(for id: String, side: CGFloat) async -> UIImage? {
         guard let asset = asset(id) else { return nil }

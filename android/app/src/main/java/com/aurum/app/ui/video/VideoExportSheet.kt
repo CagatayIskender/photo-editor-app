@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.media3.common.util.UnstableApi
+import com.aurum.app.data.PrintStore
 import com.aurum.app.l10n.tr
 import com.aurum.app.l10n.trDynamic
 import com.aurum.app.ui.AppViewModel
@@ -64,12 +65,15 @@ import com.aurum.app.ui.theme.LocalPalette
 import com.aurum.app.ui.theme.Spacing
 import com.aurum.app.video.VideoRenderer
 import com.aurum.core.Entitlement
+import com.aurum.core.OperationKind
 import com.aurum.core.PremiumItem
+import com.aurum.core.PrintRecord
 import com.aurum.core.VideoExportRules
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.launch
+import com.aurum.core.VideoRenderPlan
 import java.io.File
 import kotlin.math.roundToInt
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 
 /** The phases of a video export (iOS `VideoExportViewModel.Phase`). */
 private sealed interface Phase {
@@ -130,9 +134,17 @@ fun VideoExportSheet(app: AppViewModel, editor: VideoEditorModel, onDismiss: () 
                 renderer.render(project, settings, output) { value ->
                     if (phase is Phase.Rendering) phase = Phase.Rendering(value.coerceIn(0f, 1f))
                 }
-                editor.lastSavedProject = original
                 if (toPhotos) {
-                    VideoRenderer.saveToMovies(context, output)
+                    val saved = VideoRenderer.saveToMovies(context, output)
+                    val size = VideoRenderPlan.renderSize(project.aspect, decision.maxPixelSize)
+                    container.videoPoster.render(project, PrintStore.THUMBNAIL_SIZE)?.let { poster ->
+                        val look = project.operations.firstNotNullOfOrNull { (it.kind as? OperationKind.Look)?.look?.lookID }
+                        val record = PrintRecord(
+                            kind = PrintRecord.VIDEO, documentID = original.id, lookID = look,
+                            assetID = saved.toString(), width = size.width, height = size.height,
+                        )
+                        container.prints.record(record, poster)
+                    }
                     haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                     Phase.Saved
                 } else {

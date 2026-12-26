@@ -63,6 +63,11 @@ public actor RenderEngine {
         return context.createCGImage(output, from: output.extent)
     }
 
+    /// Draws an image in this engine's context.
+    func image(of output: CIImage) -> CGImage? {
+        context.createCGImage(output, from: output.extent)
+    }
+
     /// The current graph, with the photo's faces filled in when the document
     /// has a retouch to apply. Detection runs once per asset (`faceCache`).
     func faceAwareGraph(for document: EditDocument, image: CIImage) async -> FilterGraph {

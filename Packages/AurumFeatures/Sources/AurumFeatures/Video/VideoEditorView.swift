@@ -16,7 +16,7 @@ struct VideoEditorView: View {
     @ObservedObject var model: VideoEditorViewModel
     @ObservedObject var app: AppModel
     let onClose: () -> Void
-    @State private var isConfirmingClose = false
+    @Environment(\.scenePhase) private var scenePhase
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
     var body: some View {
@@ -33,11 +33,9 @@ struct VideoEditorView: View {
         .sheet(isPresented: $model.isExportPresented) {
             VideoExportSheet(model: model.makeExportModel(), app: app)
         }
-        .confirmationDialog("Discard this video?", isPresented: $isConfirmingClose, titleVisibility: .visible) {
-            Button("Discard", role: .destructive) { onClose() }
-            Button("Keep editing", role: .cancel) {}
-        } message: {
-            Text("Videos aren't kept as drafts yet. Export it first to keep it.")
+        // The system may end the app any time after it leaves the screen.
+        .onChange(of: scenePhase) { phase in
+            if phase != .active { model.keep(withPoster: true) }
         }
     }
 
@@ -84,7 +82,7 @@ struct VideoEditorView: View {
 
     private var topBar: some View {
         HStack(spacing: Spacing.xs) {
-            IconButton(.close, label: String(localized: "Close")) { isConfirmingClose = true }
+            IconButton(.close, label: String(localized: "Close")) { onClose() }
                 .accessibilityIdentifier("video.close")
             Spacer()
             IconButton(.undo, label: String(localized: "Undo"), isEnabled: model.canUndo) { model.undo() }

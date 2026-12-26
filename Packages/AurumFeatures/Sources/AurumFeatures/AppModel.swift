@@ -13,6 +13,8 @@ public struct AppDependencies {
     public var engine: RenderEngine
     public var photos: PhotoLibraryService
     public var drafts: DraftStore
+    /// Video edits in progress.
+    public var videoDrafts: VideoDraftStore
     public var presets: PresetStore
     /// What was saved to the library, for the Salon and the Vault.
     public var prints: PrintStore
@@ -27,13 +29,14 @@ public struct AppDependencies {
     /// Seasonal drops.
     public var drops: DropsStore
 
-    public init(catalog: LookCatalog, brand: Brand, engine: RenderEngine, photos: PhotoLibraryService, drafts: DraftStore, presets: PresetStore, purchases: PurchaseService, analytics: Analytics, remoteConfig: RemoteConfig, preferences: Preferences, content: ContentLibrary = ContentLibrary.load(from: .main), drops: DropsStore? = nil, prints: PrintStore = PrintStore(directory: PrintStore.defaultDirectory()), reminder: TrialReminding = TrialReminder()) {
+    public init(catalog: LookCatalog, brand: Brand, engine: RenderEngine, photos: PhotoLibraryService, drafts: DraftStore, presets: PresetStore, purchases: PurchaseService, analytics: Analytics, remoteConfig: RemoteConfig, preferences: Preferences, content: ContentLibrary = ContentLibrary.load(from: .main), drops: DropsStore? = nil, prints: PrintStore = PrintStore(directory: PrintStore.defaultDirectory()), reminder: TrialReminding = TrialReminder(), videoDrafts: VideoDraftStore = VideoDraftStore(directory: VideoDraftStore.defaultDirectory())) {
         self.catalog = catalog
         self.brand = brand
         self.engine = engine
         self.photos = photos
         self.drafts = drafts
         self.presets = presets
+        self.videoDrafts = videoDrafts
         self.prints = prints
         self.purchases = purchases
         self.reminder = reminder
@@ -61,7 +64,8 @@ public struct AppDependencies {
             content: ContentLibrary.load(from: .main),
             drops: DropsStore(bundle: .main),
             prints: PrintStore(directory: directory.appendingPathComponent("Prints")),
-            reminder: SilentTrialReminder()
+            reminder: SilentTrialReminder(),
+            videoDrafts: VideoDraftStore(directory: directory.appendingPathComponent("VideoDrafts"))
         )
     }
 }
@@ -132,6 +136,7 @@ public final class AppModel: ObservableObject {
     /// The video editor, templates, camera or media picker, when open.
     @Published public var flow: CreateFlow?
     @Published public private(set) var drafts: [DraftSummary] = []
+    @Published public private(set) var videoDrafts: [VideoDraftSummary] = []
     @Published public private(set) var presets: [Preset] = []
     /// Pictures saved to the library, newest first.
     @Published public private(set) var prints: [PrintSummary] = []
@@ -330,12 +335,41 @@ public final class AppModel: ObservableObject {
     public func openVideo(_ project: VideoProject, source: String) {
         let model = VideoEditorViewModel(project: project, deps: deps, entitlement: { [weak self] in self?.entitlement ?? .free })
         flow = .video(model)
+        // What was just picked is already worth keeping.
+        model.keep(withPoster: true)
         deps.analytics.track(.photoImported(source: "video.\(source)"))
     }
 
     public func closeVideoEditor() {
-        if case .video(let model)? = flow { model.close() }
+        if case .video(let model)? = flow {
+            model.close()
+            Task {
+                await model.draftIsWritten()
+                await refreshVault()
+                await model.posterIsWritten()
+                await refreshVault()
+            }
+        }
         flow = nil
+    }
+
+    /// Reopens a video as it was left. Clips whose photo or video is gone from
+    /// the library are left out, and the user is told.
+    func openVideoDraft(id: UUID) async {
+        guard let draft = try? await deps.videoDrafts.load(id: id) else {
+            notice = String(localized: "This draft could not be opened.")
+            return
+        }
+        let media = LibraryMediaSource(photos: deps.photos, content: deps.content)
+        var missing: Set<String> = []
+        for identifier in draft.mediaIdentifiers where await !media.contains(identifier) { missing.insert(identifier) }
+        let readable = draft.without(missing)
+        guard !readable.project.clips.isEmpty else {
+            notice = String(localized: "This draft could not be opened.")
+            return
+        }
+        if !missing.isEmpty { notice = String(localized: "Some photos or clips are no longer on this phone. The rest of the video is here.") }
+        flow = .video(VideoEditorViewModel(draft: readable, deps: deps, entitlement: { [weak self] in self?.entitlement ?? .free }))
     }
 
     public func closeFlow() {
@@ -377,16 +411,27 @@ public final class AppModel: ObservableObject {
 
     public func refreshVault() async {
         drafts = await deps.drafts.list()
+        videoDrafts = await deps.videoDrafts.list()
         presets = await deps.presets.all()
         prints = await deps.prints.list()
     }
 
     /// Drafts that were changed since they were last printed, newest first.
-    public var unfinished: [UnfinishedWork] { UnfinishedWork.list(drafts: drafts, prints: prints) }
+    public var unfinished: [UnfinishedWork] {
+        let videos = videoDrafts.map { draft in
+            UnfinishedWork(draft, title: templateName(draft.templateID) ?? draft.lookID.flatMap { catalog.look(id: $0)?.name })
+        }
+        return UnfinishedWork.list(drafts: drafts, videos: videos, prints: prints)
+    }
+
+    private func templateName(_ id: String?) -> String? {
+        guard let id, let template = deps.content.templates.first(where: { $0.id == id }) else { return nil }
+        return Localized.dynamic(template.name)
+    }
 
     /// Takes up something unfinished exactly where it was left.
     public func open(_ work: UnfinishedWork) {
-        Task { await openDraft(id: work.id) }
+        Task { if work.isVideo { await openVideoDraft(id: work.id) } else { await openDraft(id: work.id) } }
     }
 
     /// Opens the Vault on one of its sections.
@@ -399,7 +444,8 @@ public final class AppModel: ObservableObject {
     public func editPrint(_ print: PrintSummary) {
         openPrint = nil
         guard let id = print.record.documentID else { return }
-        Task { await openDraft(id: id) }
+        let isVideo = print.record.kind == PrintRecord.video
+        Task { if isVideo { await openVideoDraft(id: id) } else { await openDraft(id: id) } }
     }
 
     /// Takes a print out of the Vault; the photo in the library stays. Its
@@ -410,10 +456,12 @@ public final class AppModel: ObservableObject {
         if let edit = print.record.documentID,
            !prints.contains(where: { $0.id != print.id && $0.record.documentID == edit }),
            !unfinished.contains(where: { $0.id == edit }) {
-            try? await deps.drafts.delete(id: edit)
+            await deleteEdit(id: edit)
         }
         await deletePrint(id: print.id)
-        notice = String(localized: "Removed from the Vault. The photo stays in your library.")
+        notice = print.record.kind == PrintRecord.video
+            ? String(localized: "Removed from the Vault. The video stays in your library.")
+            : String(localized: "Removed from the Vault. The photo stays in your library.")
     }
 
     public func showMonth(_ month: MonthStamp) {
@@ -445,8 +493,17 @@ public final class AppModel: ObservableObject {
     }
 
     public func deleteDraft(id: UUID) async {
-        try? await deps.drafts.delete(id: id)
+        await deleteEdit(id: id)
         await refreshVault()
+    }
+
+    /// Deletes a photo or video draft; ids never repeat between the two.
+    private func deleteEdit(id: UUID) async {
+        if await deps.videoDrafts.contains(id: id) {
+            try? await deps.videoDrafts.delete(id: id)
+        } else {
+            try? await deps.drafts.delete(id: id)
+        }
     }
 
     public func deletePreset(id: UUID) async {
