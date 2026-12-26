@@ -23,6 +23,8 @@ open class Undoable<T>(initial: T, limit: Int = 100) {
     val canUndo: Boolean get() = cursor > 0 && !inTransaction
     val canRedo: Boolean get() = cursor < _snapshots.size - 1 && !inTransaction
     val isInTransaction: Boolean get() = inTransaction
+    /** The value from before the change in progress, or null when there is none. */
+    val beforeTransaction: T? get() = transactionBase
 
     /** Records a finished change as one step; an unchanged value is ignored. */
     fun commit(value: T) {

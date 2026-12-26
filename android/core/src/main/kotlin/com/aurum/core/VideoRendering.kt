@@ -1,5 +1,6 @@
 package com.aurum.core
 
+import java.util.UUID
 import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.min
@@ -106,10 +107,15 @@ object VideoRenderPlan {
 
 /** Timed layers at a moment, with their in and out animation (iOS `AurumVideoCompositor.layers`). */
 object LayerAnimator {
-    fun overlays(project: VideoProject, t: Seconds): List<Overlay> {
+    /** What is drawn at [t]. The layer [atRest] is shown without its animation, so it can be arranged in the editor. */
+    fun overlays(project: VideoProject, t: Seconds, atRest: UUID? = null): List<Overlay> {
         val visible = mutableListOf<Overlay>()
         for (layer in project.layers) {
-            if (!layer.isVisible(t) || layer.overlay.isHidden) continue
+            if (!layer.isVisible(t) || layer.overlay.isHidden || layer.overlay.isBlank) continue
+            if (layer.id == atRest) {
+                visible.add(layer.overlay)
+                continue
+            }
             val presence = layer.presence(t)
             var o = layer.overlay
             val entering = t - layer.start < layer.end - t

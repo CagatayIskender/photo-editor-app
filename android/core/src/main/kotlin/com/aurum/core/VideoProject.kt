@@ -285,6 +285,10 @@ data class VideoProject(
         return copy(clips = list)
     }
 
+    /** The same edit without texts that were left empty. */
+    fun withoutBlankLayers(): VideoProject =
+        if (layers.none { it.overlay.isBlank }) this else copy(layers = layers.filterNot { it.overlay.isBlank })
+
     fun removeClip(id: UUID) = copy(clips = clips.filter { it.id != id })
 
     /** Splits the clip under [t] in two, or returns null if [t] is too close to an end. */

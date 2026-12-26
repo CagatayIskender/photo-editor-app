@@ -11,8 +11,6 @@ import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
-import android.os.Handler
-import android.os.Looper
 import android.provider.MediaStore
 import androidx.media3.common.C
 import androidx.media3.common.Effect
@@ -43,8 +41,12 @@ import com.aurum.core.StillMotion
 import com.aurum.core.VideoProject
 import com.aurum.core.VideoRenderPlan
 import com.aurum.core.render.VideoGrade
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -97,8 +99,12 @@ class VideoRenderer(private val context: Context, private val catalog: LookCatal
             output.delete()
             withContext(Dispatchers.Main) { runTransformer(composition, output, max(settings.maxPixelSize, 1), onProgress) }
             return output
+        } catch (e: Throwable) {
+            // Stopped or failed: half a video is of no use to anyone.
+            output.delete()
+            throw e
         } finally {
-            withContext(Dispatchers.IO) { work.deleteRecursively() }
+            withContext(NonCancellable + Dispatchers.IO) { work.deleteRecursively() }
         }
     }
 
@@ -112,6 +118,7 @@ class VideoRenderer(private val context: Context, private val catalog: LookCatal
         var black: File? = null
 
         for (item in items) {
+            currentCoroutineContext().ensureActive()
             when (item.kind) {
                 VideoRenderPlan.Item.Kind.intro, VideoRenderPlan.Item.Kind.outro -> {
                     val file = black ?: File(work, "black.jpg").also {
@@ -139,6 +146,7 @@ class VideoRenderer(private val context: Context, private val catalog: LookCatal
         // The outgoing clip's last frame for each transition.
         val outgoing = HashMap<Int, File>()
         for (w in VideoRenderPlan.transitions(project)) {
+            currentCoroutineContext().ensureActive()
             val previous = project.clips[w.clipIndex - 1]
             val frame: Bitmap? = when (previous.kind) {
                 Clip.Kind.photo -> stills[w.clipIndex - 1]?.let { zoomed(it, StillMotion.pushIn.transform(w.outgoingLocal / max(previous.duration, 0.01)).first) }
@@ -288,7 +296,6 @@ class VideoRenderer(private val context: Context, private val catalog: LookCatal
     // ---------------------------------------------------------------- export
 
     private suspend fun runTransformer(composition: Composition, output: File, maxPixelSize: Int, onProgress: (Float) -> Unit) = coroutineScope {
-        val main = Handler(Looper.getMainLooper())
         var finished: ((Throwable?) -> Unit)? = null
         val listener = object : Transformer.Listener {
             override fun onCompleted(composition: Composition, exportResult: ExportResult) {
@@ -319,9 +326,12 @@ class VideoRenderer(private val context: Context, private val catalog: LookCatal
                         if (error == null) cont.resume(Unit) else cont.resumeWithException(error)
                     }
                 }
-                cont.invokeOnCancellation { main.post { runCatching { transformer.cancel() } } }
                 transformer.start(composition, output.absolutePath)
             }
+        } catch (e: CancellationException) {
+            // Returns once the file is let go of.
+            runCatching { transformer.cancel() }
+            throw e
         } finally {
             poll.cancel()
         }
@@ -330,7 +340,7 @@ class VideoRenderer(private val context: Context, private val catalog: LookCatal
 
     companion object {
         /** Copies a finished movie into Movies/AURUM. Android 8–9 need WRITE_EXTERNAL_STORAGE. */
-        fun saveToMovies(context: Context, file: File): Uri {
+        suspend fun saveToMovies(context: Context, file: File): Uri = withContext(Dispatchers.IO) {
             val resolver = context.contentResolver
             val name = "AURUM_" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss")) + ".mp4"
             val values = ContentValues().apply {
@@ -354,7 +364,7 @@ class VideoRenderer(private val context: Context, private val catalog: LookCatal
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                     resolver.update(uri, ContentValues().apply { put(MediaStore.Video.Media.IS_PENDING, 0) }, null, null)
                 }
-                return uri
+                uri
             } catch (e: Exception) {
                 resolver.delete(uri, null, null)
                 throw e

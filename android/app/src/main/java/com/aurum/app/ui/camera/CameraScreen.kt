@@ -7,6 +7,7 @@ import android.content.ContextWrapper
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Configuration
+import android.graphics.Bitmap
 import android.net.Uri
 import android.provider.Settings
 import android.view.Surface
@@ -99,6 +100,7 @@ import com.aurum.app.ui.common.AurumIcons
 import com.aurum.app.ui.common.GoldButton
 import com.aurum.app.ui.common.GoldProgressRing
 import com.aurum.app.ui.common.IconAction
+import com.aurum.app.ui.common.LookPictures
 import com.aurum.app.ui.common.LookThumbnail
 import com.aurum.app.ui.common.TextAction
 import com.aurum.app.ui.common.aurumEntrance
@@ -119,6 +121,9 @@ import java.io.File
 
 /** Strength of the live look, and of the look the Studio opens with: the iOS default. */
 private const val LOOK_INTENSITY = 0.8
+
+/** Wait before the look tiles are pictured. */
+private const val PICTURE_DELAY_MS = 700L
 
 private enum class Access { Checking, Granted, Denied, DeniedForGood }
 
@@ -274,6 +279,19 @@ private fun CameraContent(model: AppViewModel) {
     LaunchedEffect(front, rotation) {
         ready = false
         camera.bind(lifecycleOwner, previewView, front, rotation) { ok -> ready = ok }
+    }
+
+    // The tiles show what this lens saw when it opened, in every look.
+    val pictures = remember { LookPictures(renderer, LOOK_INTENSITY) }
+    LaunchedEffect(ready) {
+        if (!ready) return@LaunchedEffect
+        var view: Bitmap? = null
+        repeat(5) {
+            // Exposure and focus settle first.
+            if (view == null) delay(PICTURE_DELAY_MS)
+            view = view ?: previewView.bitmap
+        }
+        view?.let { pictures.show(it) }
     }
 
     LaunchedEffect(message) {
@@ -465,12 +483,13 @@ private fun CameraContent(model: AppViewModel) {
         ) {
             item(key = "original") {
                 LookTile(enabled = !busy, selected = lookID == null, label = originalName, onClick = { selectLook(null) }) {
-                    LookThumbnail(originalName, null, originalSwatch, selected = lookID == null, premium = false)
+                    LookThumbnail(originalName, pictures.original, originalSwatch, selected = lookID == null, premium = false)
                 }
             }
             items(catalog.looks, key = { it.id }) { look ->
+                LaunchedEffect(pictures.key) { pictures.make(look.id) }
                 LookTile(enabled = !busy, selected = lookID == look.id, label = look.name, onClick = { selectLook(look.id) }) {
-                    LookThumbnail(look.name, null, look.swatch, selected = lookID == look.id, premium = look.tier == Tier.member)
+                    LookThumbnail(look.name, pictures[look.id], look.swatch, selected = lookID == look.id, premium = look.tier == Tier.member)
                 }
             }
         }
