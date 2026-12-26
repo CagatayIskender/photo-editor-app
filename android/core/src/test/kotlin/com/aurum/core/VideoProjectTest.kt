@@ -210,6 +210,15 @@ class TemplateTest {
         assertEquals("#C9A86A", brand.colors.champagne)
         assertEquals(ExportGate.FREE_MAX_PIXEL_SIZE, brand.freeExportMaxPixelSize)
     }
+
+    @Test fun brandLinksShowOnlyOnceTheyAreReal() {
+        val none = BrandConfig.Links()
+        assertEquals(listOf(null, null, null), listOf(none.termsUrl, none.privacyUrl, none.supportUrl))
+        val odd = BrandConfig.Links("http://example.com", "javascript:x", "a@b.c?bcc=d")
+        assertEquals(listOf(null, null, null), listOf(odd.termsUrl, odd.privacyUrl, odd.supportUrl))
+        val real = BrandConfig.Links("https://example.com/terms", " https://example.com/privacy ", "help@example.com")
+        assertEquals(listOf("https://example.com/terms", "https://example.com/privacy", "mailto:help@example.com"), listOf(real.termsUrl, real.privacyUrl, real.supportUrl))
+    }
 }
 
 class AnimatedEffectTest {

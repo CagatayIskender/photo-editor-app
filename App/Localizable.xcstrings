@@ -6170,6 +6170,196 @@
           }
         }
       }
+    },
+    "Membership and help" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Üyelik ve yardım"
+          }
+        }
+      }
+    },
+    "You're a member" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Üyesin"
+          }
+        }
+      }
+    },
+    "You're not a member" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Üye değilsin"
+          }
+        }
+      }
+    },
+    "Editing is free. Membership opens every look and saves without the 2048 px limit or the mark." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Düzenlemek ücretsiz. Üyelik bütün görünümleri açar, 2048 piksel sınırı ve filigran olmadan kaydeder."
+          }
+        }
+      }
+    },
+    "Every look and tool is open." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bütün görünümler ve araçlar açık."
+          }
+        }
+      }
+    },
+    "Restore purchases" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Satın almayı geri yükle"
+          }
+        }
+      }
+    },
+    "Your membership is back." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Üyeliğin geri geldi."
+          }
+        }
+      }
+    },
+    "Your free trial ends on %@. It is cancelled, so you won't be charged." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ücretsiz denemen %@ tarihinde bitiyor. İptal ettiğin için ücret alınmayacak."
+          }
+        }
+      }
+    },
+    "How do I cancel?" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nasıl iptal ederim?"
+          }
+        }
+      }
+    },
+    "I'm a member but the app doesn't know" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Üyeyim ama uygulama görmüyor"
+          }
+        }
+      }
+    },
+    "Where are my photos?" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fotoğraflarım nerede?"
+          }
+        }
+      }
+    },
+    "Photos are edited on your phone; AURUM has no server. Finished ones are saved to your gallery." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fotoğraflar telefonunda düzenlenir, AURUM'un sunucusu yoktur. Bitenler galerine kaydedilir."
+          }
+        }
+      }
+    },
+    "If I remove a print from the Vault, is the photo deleted?" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Baskıyı Kasa'dan kaldırırsam fotoğraf silinir mi?"
+          }
+        }
+      }
+    },
+    "No. The photo stays in your gallery; only its place in the Vault goes." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hayır. Fotoğraf galerinde kalır, yalnızca Kasa'daki yeri kalkar."
+          }
+        }
+      }
+    },
+    "Write to us" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bize yaz"
+          }
+        }
+      }
+    },
+    "Manage or cancel in the App Store" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Store'da yönet veya iptal et"
+          }
+        }
+      }
+    },
+    "Open the App Store with the button above and cancel there. Membership stays open until the end of the paid period." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yukarıdaki düğmeyle App Store'u aç, oradan iptal et. Üyelik, ödediğin sürenin sonuna kadar açık kalır."
+          }
+        }
+      }
+    },
+    "Sign in to the App Store with the Apple ID you bought it with, then tap “Restore purchases”." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Store'a satın aldığın Apple ID ile gir, sonra “Satın almayı geri yükle”ye dokun."
+          }
+        }
+      }
+    },
+    "Your free trial ends on %@. Membership starts then unless you cancel at least a day before." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ücretsiz denemen %@ tarihinde bitiyor. En az bir gün önce iptal etmezsen üyelik o gün başlar."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
