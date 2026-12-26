@@ -53,6 +53,7 @@
     <string name="s_aurum_needs_permission_to_add_photos_you_can_all">AURUM needs permission to add photos. You can allow it in Settings.</string>
     <string name="s_aurum_needs_permission_to_add_videos_you_can_all">AURUM needs permission to add videos. You can allow it in Settings.</string>
     <string name="s_above">Above</string>
+    <string name="s_actual_size">Actual size</string>
     <string name="s_add_a_photo">Add a photo</string>
     <string name="s_add_photos">Add photos</string>
     <string name="s_add_text">Add text</string>
@@ -144,6 +145,7 @@
     <string name="s_create">Create</string>
     <string name="s_crescent">Crescent</string>
     <string name="s_crop">Crop</string>
+    <string name="s_crop_frame">Crop frame</string>
     <string name="s_curated_looks_made_for_faces">Curated looks made for faces</string>
     <string name="s_cut">Cut</string>
     <string name="s_cut_to_the_beat">Cut to the beat</string>
@@ -161,6 +163,7 @@
     <string name="s_dissolve">Dissolve</string>
     <string name="s_dolly">Dolly</string>
     <string name="s_done">Done</string>
+    <string name="s_double_tap_for_actual_size_pinch_to_zoom">Double-tap for actual size, pinch to zoom</string>
     <string name="s_draft">Draft, %s</string>
     <string name="s_drafts">Drafts</string>
     <string name="s_drop">Drop</string>
@@ -201,6 +204,7 @@
     <string name="s_finishing_your_photo">Finishing your photo…</string>
     <string name="s_finishing_your_video">Finishing your video…</string>
     <string name="s_first_light">First Light</string>
+    <string name="s_fit_to_screen">Fit to screen</string>
     <string name="s_fix_red_eye">Fix red eye</string>
     <string name="s_flash">Flash</string>
     <string name="s_flash_auto">Flash auto</string>
@@ -280,6 +284,8 @@
     <string name="s_look_around_first">Look around first</string>
     <string name="s_looking_at_your_photo">Looking at your photo…</string>
     <string name="s_looks">Looks</string>
+    <string name="s_make_the_frame_larger">Make the frame larger</string>
+    <string name="s_make_the_frame_smaller">Make the frame smaller</string>
     <string name="s_manage_membership">Manage membership</string>
     <string name="s_marquee">Marquee</string>
     <string name="s_matte_film">Matte Film</string>
@@ -298,6 +304,10 @@
     <string name="s_mosaic">Mosaic</string>
     <string name="s_move_earlier">Move earlier</string>
     <string name="s_move_later">Move later</string>
+    <string name="s_move_the_frame_down">Move the frame down</string>
+    <string name="s_move_the_frame_left">Move the frame left</string>
+    <string name="s_move_the_frame_right">Move the frame right</string>
+    <string name="s_move_the_frame_up">Move the frame up</string>
     <string name="s_music">Music</string>
     <string name="s_music_volume">Music volume</string>
     <string name="s_my_preset">My preset</string>

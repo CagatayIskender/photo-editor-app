@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.net.Uri
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -15,12 +16,14 @@ import androidx.compose.ui.graphics.asImageBitmap
 import com.aurum.app.AppContainer
 import com.aurum.app.data.DraftStore
 import com.aurum.app.imaging.EditRendering
-import com.aurum.app.ondevice.FaceCache
 import com.aurum.app.imaging.ImageLoader
 import com.aurum.app.imaging.OverlayPainter
 import com.aurum.app.imaging.PhotoExporter
+import com.aurum.app.ondevice.FaceCache
+import com.aurum.core.CropSpec
 import com.aurum.core.EditDocument
 import com.aurum.core.EditHistory
+import com.aurum.core.EditOperation
 import com.aurum.core.ExportGate
 import com.aurum.core.LookApplication
 import com.aurum.core.LookPicks
@@ -34,11 +37,12 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.Instant
@@ -73,10 +77,24 @@ class StudioSession(
     val canRedo: Boolean get() { historyVersion; return history.canRedo }
 
     var tool by mutableStateOf(StudioTool.looks)
+    /** True while the straighten control is moving; the crop stage lays a finer grid over the photo. */
+    var isStraightening by mutableStateOf(false)
     var selectedOverlayID by mutableStateOf<UUID?>(null)
 
-    /** Graded and cropped preview, about 1280 px on the long side. */
+    /** Graded and cropped preview, about 1280 px on the long side; smaller while a control is being dragged. */
     var preview by mutableStateOf<ImageBitmap?>(null)
+        private set
+    /** Width over height of [preview], exact where a small draft's rounded pixels are not. */
+    var previewRatio by mutableFloatStateOf(1f)
+        private set
+    /** The graded photo before the crop, for the crop tool to frame. */
+    var graded by mutableStateOf<ImageBitmap?>(null)
+        private set
+    /** The untouched photo before the crop. */
+    var ungraded by mutableStateOf<ImageBitmap?>(null)
+        private set
+    /** [preview] again with more pixels, rendered while the photo is zoomed in. */
+    var detail by mutableStateOf<ImageBitmap?>(null)
         private set
     /** The cropped photo without looks, for press-and-hold compare. */
     var original by mutableStateOf<ImageBitmap?>(null)
@@ -92,7 +110,10 @@ class StudioSession(
     private var base: Bitmap? = null
     /** The document as opened; closing without changes saves no draft. */
     private var baseline: EditDocument = initial
-    private val renderRequests = MutableStateFlow<EditDocument?>(null)
+    /** What to render. A live request comes from a finger still moving, so speed matters more than pixels. */
+    private data class RenderRequest(val document: EditDocument, val isLive: Boolean)
+    private val renderRequests = MutableStateFlow<RenderRequest?>(null)
+    private val isZoomed = MutableStateFlow(false)
     private var renderJob: Job? = null
 
     // ---------------------------------------------------------------- the six frames
@@ -127,7 +148,12 @@ class StudioSession(
 
     /** The person's choice on the six frames. Undo takes it off again. */
     fun keepLook(look: LookRecipe) {
-        lookSheet?.finishedPrint(look.id)?.let { if (document.operations.isEmpty()) preview = it }
+        lookSheet?.finishedPrint(look.id)?.let {
+            if (document.operations.isEmpty()) {
+                preview = it
+                previewRatio = document.crop.outputSize(document.source.pixelSize).aspectRatio.toFloat()
+            }
+        }
         commit(document.applyLook(look.id, LookPicks.startingIntensity(look)))
         container.prefs.learnTaste(look.collection)
         closeLookSheet()
@@ -154,34 +180,94 @@ class StudioSession(
                 return@launch
             }
             base = bitmap
+            ungraded = bitmap.asImageBitmap()
             if (queued != null) commit(document.applyLook(queued.id))
             if (isChoosingLook) dealLookSheet(bitmap).join() else startRendering()
             renderThumbnails(bitmap)
         }
     }
 
-    @OptIn(ExperimentalCoroutinesApi::class)
+    /** The document as far as the photo's pixels are concerned: overlays are drawn live by the canvas. */
+    private fun request(doc: EditDocument) =
+        RenderRequest(doc.copy(overlays = emptyList(), modifiedAt = Instant.EPOCH), history.isInTransaction)
+
+    private suspend fun grade(doc: EditDocument, photo: Bitmap): Bitmap = withContext(Dispatchers.Default) {
+        // Retouching needs the photo's faces: detected once per photo, then cached.
+        val faces = if (EditRendering.needsFaces(doc)) FaceCache.faces(sourceUri.toString(), base ?: photo) else emptyList()
+        EditRendering.render(renderer, doc, photo, applyCrop = false, faces = faces)
+    }
+
     private fun startRendering() {
         if (renderJob?.isActive == true || base == null) return
-        renderRequests.value = document
+        renderRequests.value = request(document)
         renderJob = scope.launch {
-            // Overlays are drawn live by the canvas, so only photo changes re-render.
-            renderRequests.filterNotNull()
-                .map { it.copy(overlays = emptyList(), modifiedAt = Instant.EPOCH) }
-                .distinctUntilChanged()
-                .collectLatest { doc ->
-                    val source = base ?: return@collectLatest
-                    val (graded, plain) = withContext(Dispatchers.Default) {
-                        // Retouching needs the photo's faces: detected once per photo, then cached.
-                        val faces = if (EditRendering.needsFaces(doc)) FaceCache.faces(sourceUri.toString(), source) else emptyList()
-                        EditRendering.render(renderer, doc, source, faces = faces).asImageBitmap() to
-                            EditRendering.crop(source, doc.crop).asImageBitmap()
+            launch { renderDetail() }
+            var full: Pair<List<EditOperation>, Bitmap>? = null
+            var plain: Pair<CropSpec, ImageBitmap>? = null
+            var small: Bitmap? = null
+            // What [graded] was made from; null while it is only a draft.
+            var shown: List<EditOperation>? = null
+            // Each picture is finished and shown before the newest request is taken up, so the
+            // photo follows a finger that never pauses instead of waiting for it to stop.
+            renderRequests.filterNotNull().collect { (doc, isLive) ->
+                val source = base ?: return@collect
+                val cached = full?.takeIf { it.first == doc.operations }?.second
+                // The crop tool frames the graded photo itself, so a moving frame needs no pictures.
+                if (isLive && shown == doc.operations) return@collect
+                val picture = when {
+                    cached != null -> cached
+                    isLive && !isZoomed.value -> {
+                        val draft = small ?: withContext(Dispatchers.Default) { EditRendering.scaledCopy(source, DRAFT_SIZE) }.also { small = it }
+                        grade(doc, draft)
                     }
-                    preview = graded
-                    original = plain
-                    isLoading = false
+                    else -> grade(doc, source).also { full = doc.operations to it }
                 }
+                val cropped = withContext(Dispatchers.Default) { EditRendering.crop(picture, doc.crop).asImageBitmap() }
+                val plainPicture = plain?.takeIf { it.first == doc.crop }
+                    ?: (doc.crop to withContext(Dispatchers.Default) { EditRendering.crop(source, doc.crop).asImageBitmap() }).also { plain = it }
+                detail = null
+                shown = doc.operations.takeIf { full?.second === picture }
+                graded = picture.asImageBitmap()
+                preview = cropped
+                previewRatio = doc.crop.outputSize(doc.source.pixelSize).aspectRatio.toFloat()
+                original = plainPicture.second
+                isLoading = false
+            }
         }
+    }
+
+    /** Told by the canvas when the photo is close enough for the preview's pixels to show. */
+    fun setZoomed(zoomed: Boolean) {
+        isZoomed.value = zoomed
+        if (!zoomed) detail = null
+    }
+
+    /** While zoomed in, and once the edit has rested a moment, renders the photo again with the pixels it really has. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private suspend fun renderDetail() {
+        var photo: Bitmap? = null
+        combine(isZoomed, renderRequests.filterNotNull()) { zoomed, request -> request.takeIf { zoomed && !it.isLive } }
+            .distinctUntilChanged()
+            .collectLatest { request ->
+                if (request == null) {
+                    if (!isZoomed.value) photo = null
+                    return@collectLatest
+                }
+                delay(DETAIL_REST_MILLIS)
+                val sharp = try {
+                    val limit = EditRendering.detailLongEdge(document.source.pixelSize)
+                    if (limit <= PREVIEW_SIZE) return@collectLatest
+                    val large = photo ?: withContext(Dispatchers.IO) { ImageLoader.decode(context, sourceUri, limit) }?.also { photo = it }
+                        ?: return@collectLatest
+                    val picture = grade(request.document, large)
+                    withContext(Dispatchers.Default) { EditRendering.crop(picture, request.document.crop).asImageBitmap() }
+                } catch (e: OutOfMemoryError) {
+                    // The preview stays up; only the extra sharpness is missing.
+                    photo = null
+                    return@collectLatest
+                }
+                detail = sharp
+            }
     }
 
     private fun renderThumbnails(bitmap: Bitmap) {
@@ -204,7 +290,7 @@ class StudioSession(
     private fun publish(doc: EditDocument) {
         document = doc
         historyVersion++
-        renderRequests.value = doc
+        renderRequests.value = request(doc)
     }
 
     /** A single, undoable change. */
@@ -336,6 +422,9 @@ class StudioSession(
 
     companion object {
         const val PREVIEW_SIZE = 1280
+        /** The long side while a control is moving: about a third of the preview's work. */
+        const val DRAFT_SIZE = 720
+        private const val DETAIL_REST_MILLIS = 250L
         const val THUMB_SIZE = 112
         private const val PICTURE_SIZE = 900
     }

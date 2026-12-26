@@ -37,7 +37,14 @@ public final class StudioViewModel: ObservableObject, Identifiable {
     public let id = UUID()
 
     @Published public private(set) var history: EditHistory
-    @Published public var activeTool: StudioTool? = .looks
+    @Published public var activeTool: StudioTool? = .looks {
+        // The crop tool works on the photo before the crop.
+        didSet { if (activeTool == .crop) != (oldValue == .crop) { render() } }
+    }
+    /// True while the straighten control is moving; the crop stage lays a finer grid over the photo.
+    @Published public var isStraightening = false
+    /// The preview again with more pixels, rendered while the photo is zoomed in.
+    @Published public private(set) var detail: CGImage?
     @Published public var selectedCollectionID: String
     @Published public var lookQuery = ""
     @Published public var selectedOverlayID: UUID?
@@ -68,11 +75,16 @@ public final class StudioViewModel: ObservableObject, Identifiable {
     private var thumbnailQueue: [String] = []
     private var renderingThumbnail: String?
     private var isInteracting = false
+    private var isZoomed = false
+    private var detailProxy: CIImage?
+    private var detailTask: Task<Void, Never>?
     /// The edit as it was when last saved to the library, and when that was.
     private var printed: (document: EditDocument, date: Date)?
 
     /// Longest side of the on-screen proxy and of look thumbnails, in pixels.
     static let previewPixelSize: CGFloat = 1600
+    /// Longest side of the photo while it is looked at closely.
+    static let detailPixelSize: CGFloat = 3200
     static let thumbnailPixelSize: CGFloat = 220
 
     public init(document: EditDocument, isNew: Bool, deps: AppDependencies, entitlement: @escaping () -> Entitlement) {
@@ -213,7 +225,40 @@ public final class StudioViewModel: ObservableObject, Identifiable {
     }
 
     func render() {
-        scheduler.request(document, compareOriginal: isComparing)
+        scheduler.request(document, compareOriginal: isComparing, isFraming: activeTool == .crop, isLive: isInteracting)
+        refreshDetail()
+    }
+
+    // MARK: Looking closely
+
+    /// Told by the canvas when the photo is close enough for the preview's pixels to show.
+    func setZoomed(_ zoomed: Bool) {
+        guard zoomed != isZoomed else { return }
+        isZoomed = zoomed
+        if !zoomed { detailProxy = nil }
+        refreshDetail()
+    }
+
+    /// Once the edit has rested a moment, renders the photo again with the pixels it really has.
+    private func refreshDetail() {
+        detailTask?.cancel()
+        if detail != nil { detail = nil }
+        let size = document.source.pixelSize
+        guard isZoomed, !isInteracting, !isComparing, CGFloat(max(size.width, size.height)) > Self.previewPixelSize else { return }
+        let doc = document
+        detailTask = Task {
+            try? await Task.sleep(nanoseconds: 250_000_000)
+            guard !Task.isCancelled else { return }
+            if detailProxy == nil {
+                let large = try? await deps.photos.image(for: doc.source.localIdentifier, maxPixelSize: Self.detailPixelSize)
+                guard !Task.isCancelled else { return }
+                detailProxy = large
+            }
+            guard let large = detailProxy else { return }
+            let sharp = await deps.engine.renderPreview(doc, proxy: large)
+            guard !Task.isCancelled else { return }
+            detail = sharp
+        }
     }
 
     // MARK: Looks
@@ -359,23 +404,23 @@ public final class StudioViewModel: ObservableObject, Identifiable {
 
     public func setAspect(_ aspect: AspectPreset) {
         edit { doc in
-            var crop = CropSpec.centred(aspect: aspect, source: doc.source.pixelSize)
-            crop.quarterTurns = doc.crop.quarterTurns
-            crop.straightenDegrees = doc.crop.straightenDegrees
-            crop.flipHorizontal = doc.crop.flipHorizontal
-            crop.flipVertical = doc.crop.flipVertical
-            doc.crop = crop
+            doc.crop = doc.crop.withAspect(aspect, source: doc.source.pixelSize)
         }
+    }
+
+    /// Moves the crop to `frame`, normalised to the photo as it is shown.
+    public func setCropFrame(_ frame: NormalizedRect) {
+        edit { $0.crop = CropFrame.placing(frame, in: $0.crop) }
     }
 
     public func rotateQuarterTurn() {
         edit { doc in
-            doc.crop.quarterTurns = (doc.crop.quarterTurns + 1) % 4
+            doc.crop = doc.crop.turned(source: doc.source.pixelSize)
         }
     }
 
     public func flipHorizontal() {
-        edit { $0.crop.flipHorizontal.toggle() }
+        edit { $0.crop = $0.crop.mirrored() }
     }
 
     public func setStraighten(_ degrees: Double) {

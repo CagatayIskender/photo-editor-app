@@ -94,8 +94,9 @@ There is also `render/PixelRenderer`: a CPU renderer for looks and adjustments, 
     - Collections, Saved (long-press to save a look), search with synonyms, intensity, and Refine (grain, fade, vignette, light leak; halation and dust on film looks).
     - Save as preset.
     - Swipe across the photo to step through the looks in a collection.
+    - Pinch to zoom, double-tap for the photo's actual size and back; one finger moves a zoomed photo. A sharper copy of up to 3200 px is rendered while zoomed.
   - Adjust: all 17 controls, plus Reset all.
-  - Crop: aspect presets, straighten, rotate 90°, flip.
+  - Crop: drag the corners (and the sides in Free), move the frame, pinch it, aspect presets, straighten, rotate 90°, flip.
   - Text: the six fonts, the brand palette, and the styles Plain, Shadow, Outline, Glow, Gilded and Label. Drag, pinch and rotate to place it.
   - Stickers: all 15, by category.
   - Undo and redo (one drag is one step), and touch-and-hold compare.
@@ -150,7 +151,6 @@ These are approximations of Core Image, where Core Image has no public formula:
 - **Auto Studio** scene labels are "sky" and "people" only (no bundled scene classifier); the horizon finder, auto tone, red-eye and noise reduction are pixel approximations of the Core Image and Vision versions.
 - **Video**: the preview re-renders about 350 ms after an edit; during a transition the outgoing clip is a held last frame. Bloom has no blur in video. Film looks keep their colour, halation, leaks, grain and dust in video, but not lens softness, hairs and scratches.
 - The licensed music library is still empty on both platforms; songs can be imported from Files.
-- **Crop**: aspect presets are centred. There are no drag handles for a free crop rectangle yet; "Free" keeps the current frame.
 - **Member exports** use full resolution up to what the heap allows (`largeHeap`, about 24 bytes per pixel at peak). Larger photos are scaled to fit, which on most devices means roughly 12–25 MP. Tiled rendering would remove that limit.
 - Remote config and catalogue updates use the bundled defaults.
 

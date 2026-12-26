@@ -9,6 +9,7 @@ import com.aurum.app.ondevice.OnDeviceFaces
 import com.aurum.core.EditDocument
 import com.aurum.core.FaceGeometry
 import com.aurum.core.OperationKind
+import com.aurum.core.PixelSize
 import com.aurum.core.render.CropGeometry
 import com.aurum.core.render.PixelRenderer
 
@@ -74,6 +75,26 @@ object EditRendering {
         if (image !== input && image !== out) image.recycle()
         return out
     }
+
+    /** A copy with its longest side at most [maxPixelSize]; [bitmap] itself is left alone. */
+    fun scaledCopy(bitmap: Bitmap, maxPixelSize: Int): Bitmap {
+        val size = PixelSize(bitmap.width, bitmap.height).fitting(maxPixelSize)
+        return Bitmap.createScaledBitmap(bitmap, size.width, size.height, true)
+    }
+
+    /**
+     * How large to render the photo for looking at it closely: all of it up to
+     * [DETAIL_SIZE], or as much as fits beside the open preview, at about 24
+     * bytes per pixel as in [PhotoExporter].
+     */
+    fun detailLongEdge(photo: PixelSize): Int {
+        val longest = maxOf(photo.width, photo.height)
+        val maxPixels = Runtime.getRuntime().maxMemory() * 0.4 / 24
+        val shape = longest.toDouble() / minOf(photo.width, photo.height).coerceAtLeast(1)
+        return minOf(longest, DETAIL_SIZE, kotlin.math.sqrt(maxPixels * shape).toInt())
+    }
+
+    private const val DETAIL_SIZE = 3200
 
     /** Scales so the longest side is at most [maxPixelSize]. */
     fun fitting(bitmap: Bitmap, maxPixelSize: Int): Bitmap {

@@ -31,6 +31,11 @@ class Prefs(context: Context) {
         get() = sp.getString(KEY_SEEN_MONTH, null)?.let { runCatching { YearMonth.parse(it) }.getOrNull() }
         set(value) = sp.edit().putString(KEY_SEEN_MONTH, value?.toString()).apply()
 
+    /** The one-time note on the canvas that a double tap shows the photo at its actual size. */
+    var hasSeenZoomHint: Boolean
+        get() = sp.getBoolean(KEY_ZOOM_HINT, false)
+        set(value) = sp.edit().putBoolean(KEY_ZOOM_HINT, value).apply()
+
     /** Only used by the debug membership store. */
     var debugMember: Boolean
         get() = sp.getBoolean(KEY_DEBUG_MEMBER, false)
@@ -62,6 +67,7 @@ class Prefs(context: Context) {
         const val KEY_VIBES = "aurum.vibes"
         const val KEY_FAVOURITES = "aurum.favouriteLooks"
         const val KEY_SEEN_MONTH = "aurum.monthlySheet.seen"
+        const val KEY_ZOOM_HINT = "aurum.zoomHint.seen"
         const val KEY_DEBUG_MEMBER = "aurum.debug.member"
     }
 }
