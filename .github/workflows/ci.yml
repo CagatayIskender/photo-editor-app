@@ -1,7 +1,8 @@
 name: CI
 
-# Started by hand only (Actions > Run workflow): builds and tests run locally,
-# so pushes, pull requests and merges use no CI minutes.
+# Switched off in the repository's Actions settings since 2026-12-29: tests run
+# locally with tools/test-local.ps1 (see "Testing" in README.md). Kept for
+# reference. Do not add push, pull_request or schedule triggers.
 on: workflow_dispatch
 
 jobs:
