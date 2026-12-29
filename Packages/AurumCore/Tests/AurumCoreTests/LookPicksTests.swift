@@ -28,7 +28,7 @@ final class LookPicksTests: XCTestCase {
     func testSameChoicesOnBothPlatforms() throws {
         let picks = pick(try TestSupport.shippedCatalog())
         XCTAssertEqual(picks.map(\.lookID), [
-            "riviera.riviera", "film-analog.corner-store", "noir.charcoal",
+            "riviera.riviera", "film-analog.corner-store", "film-analog.darkroom",
             "film-analog.linen", "film-analog.slide-night", "retro.rewind"
         ])
         XCTAssertEqual(picks.map(\.reason), [.taste, .light, .surprise, .taste, .light, .surprise])

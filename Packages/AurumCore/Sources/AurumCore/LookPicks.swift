@@ -38,21 +38,21 @@ public enum LookPicks {
 
     /// Looks that suit each light, best first.
     static let forLight: [Light: [String]] = [
-        .mono: ["film-analog.contact-sheet", "noir.graphite", "film-analog.plate-glass", "noir.silver-gelatin", "film-analog.linen", "noir.pearl"],
-        .night: ["film-analog.night-bus", "nocturne.velvet-hour", "film-analog.gas-station", "glow.candlelight", "nocturne.blue-salon", "prism.neon-atelier"],
+        .mono: ["film-analog.contact-sheet", "noir.graphite", "film-analog.plate-glass", "noir.silver-gelatin", "film-analog.linen", "noir.blue-plate"],
+        .night: ["film-analog.night-bus", "nocturne.velvet-hour-2", "film-analog.gas-station", "glow.candlelight", "nocturne.nocturne", "nocturne.neon-rain"],
         .airy: ["film-analog.linen", "film-analog.seaside-roll", "haze.chiffon", "film-analog.peel-apart", "film-analog.snowmelt", "haze.velours"],
         .flat: ["film-analog.slide-night", "film-analog.flash-run", "film-analog.matinee", "cinematic.opening-night", "film-analog.postcard", "film-analog.silver-kept"],
-        .golden: ["film-analog.sunday-roll", "film-analog.slide-night", "glow.gilt", "film-analog.amber-leader", "riviera.corniche", "film-analog.half-frame"],
+        .golden: ["film-analog.sunday-roll", "film-analog.slide-night", "glow.gilt", "film-analog.amber-leader", "riviera.limoncello", "film-analog.half-frame"],
         .vivid: ["film-analog.slide-night", "film-analog.corner-store", "film-analog.postcard", "riviera.riviera", "film-analog.seaside-roll", "riviera.lido"],
-        .day: ["film-analog.corner-store", "film-analog.slide-night", "film-analog.sunday-roll", "film-analog.matinee", "cinematic.last-reel", "film-analog.half-frame"]
+        .day: ["film-analog.corner-store", "film-analog.slide-night", "film-analog.sunday-roll", "film-analog.matinee", "cinematic.last-reel-2", "film-analog.half-frame"]
     ]
 
     /// Looks with a strong character of their own.
     static let surprises = [
-        "film-analog.contact-sheet", "film-analog.red-room", "nocturne.velvet-hour", "film-analog.cross-street",
-        "glow.candlelight", "film-analog.past-date", "noir.charcoal", "prism.neon-atelier",
+        "film-analog.contact-sheet", "film-analog.red-room", "nocturne.velvet-hour-2", "film-analog.cross-street",
+        "glow.candlelight", "film-analog.past-date", "noir.silver-gelatin", "prism.prism",
         "film-analog.keepsake", "seasons.first-snow", "film-analog.darkroom", "retro.rewind",
-        "film-analog.box-camera", "haze.blush-veil", "film-analog.silver-kept", "film-analog.plate-glass"
+        "film-analog.box-camera", "prism.spectre-2", "film-analog.silver-kept", "film-analog.plate-glass"
     ]
 
     /// Taste to start from before anything is known about the person.
@@ -136,8 +136,8 @@ public enum LookPicks {
         return (0..<2).flatMap { row in order.compactMap { $0.indices.contains(row) ? $0[row] : nil } }
     }
 
-    /// Black and white is meant whole; colour looks start with room to go further.
-    public static func startingIntensity(of look: LookRecipe) -> Double { isMonochrome(look) ? 1 : 0.9 }
+    /// Black and white and anything on the lens or the screen is meant whole; colour looks start with room to go further.
+    public static func startingIntensity(of look: LookRecipe) -> Double { isMonochrome(look) || look.params.optics != nil ? 1 : 0.9 }
 
     private static func isMonochrome(_ look: LookRecipe) -> Bool { look.tags.contains("monochrome") }
 

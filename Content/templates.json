@@ -247,7 +247,7 @@
   ],
   "musicTrackID": "level-3",
   "bpm": 120.0,
-  "lookID": "prism.neon-atelier",
+  "lookID": "prism.electric-rose-2",
   "effects": [
    {
     "id": "00000000-0000-0000-0000-000000000004",
@@ -489,7 +489,7 @@
   ],
   "musicTrackID": "dancing",
   "bpm": 99.0,
-  "lookID": "riviera.corniche",
+  "lookID": "riviera.lido",
   "effects": [],
   "outro": {
    "presetID": "postmark",
@@ -616,7 +616,7 @@
   ],
   "musicTrackID": "level-3",
   "bpm": 120.0,
-  "lookID": "seasons.winter-atelier",
+  "lookID": "seasons.new-year-2",
   "effects": [
    {
     "id": "00000000-0000-0000-0000-000000000011",
@@ -683,7 +683,7 @@
   ],
   "musicTrackID": "snow-drift",
   "bpm": 85.0,
-  "lookID": "nocturne.velvet-hour",
+  "lookID": "nocturne.nocturne",
   "effects": [
    {
     "id": "00000000-0000-0000-0000-000000000013",

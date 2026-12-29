@@ -7,6 +7,7 @@ import com.aurum.core.FilmResponse
 import com.aurum.core.FilmStock
 import com.aurum.core.FilmRandom
 import com.aurum.core.LookParameters
+import com.aurum.core.Optics
 import java.util.stream.IntStream
 import kotlin.math.max
 import kotlin.math.min
@@ -47,6 +48,9 @@ internal object FilmRenderer {
         val halo = if (film.halation > 0) Halo(img, film, scale) else null
         val leak = if (p.lightLeak > 0) leakField(film.leakStyle, p.lightLeak) else null
         val dust = if (film.dust > 0) FilmDust.plane(w, h, film.dust, seed) else null
+        val air = p.optics?.let { OpticsRenderer.Air.of(it, img, linear) }
+        val screen = p.optics?.takeIf { it.hasScreen }?.let { OpticsRenderer.Screen(it, w, h) }
+        val noise = p.optics?.takeIf { it.tapeNoise > 0 }?.let { Optics.noise(w, h, it.tapeNoise, seed) }
 
         val grainOn = p.grain > 0
         val cell = FilmGrain.cell(scale, p.grainSize)
@@ -91,6 +95,11 @@ internal object FilmRenderer {
                         leak.sample(u, v, add)
                         r = 1 - (1 - r) * (1 - add[0]); g = 1 - (1 - g) * (1 - add[1]); b = 1 - (1 - b) * (1 - add[2])
                     }
+                    if (air != null) {
+                        c[0] = r; c[1] = g; c[2] = b
+                        air.light(u, v, c, add)
+                        r = c[0]; g = c[1]; b = c[2]
+                    }
                     if (halo != null) {
                         halo.sample(u, v, r, g, b, add)
                         r = 1 - (1 - r) * (1 - add[0]); g = 1 - (1 - g) * (1 - add[1]); b = 1 - (1 - b) * (1 - add[2])
@@ -107,6 +116,11 @@ internal object FilmRenderer {
                     if (dust != null) {
                         val a = dust.at(u, v) * FilmDust.OPACITY.toFloat()
                         if (a > 0) for (ch in 0..2) c[ch] += (DUST[ch] - c[ch]) * a
+                    }
+                    screen?.show(x, y, c)
+                    if (noise != null) {
+                        val a = noise.at(u, v)
+                        if (a > 0) for (ch in 0..2) c[ch] += (0.96f - c[ch]) * a
                     }
                     img.set(i, c[0], c[1], c[2])
                 }
@@ -164,7 +178,7 @@ internal object FilmRenderer {
     }
 
     /** A small RGB plane sampled bilinearly. */
-    private class Field(val w: Int, val h: Int, val data: FloatArray) {
+    internal class Field(val w: Int, val h: Int, val data: FloatArray) {
         fun sample(u: Float, v: Float, out: FloatArray) {
             val fx = (u * w - 0.5f).coerceIn(0f, w - 1f)
             val fy = (v * h - 0.5f).coerceIn(0f, h - 1f)

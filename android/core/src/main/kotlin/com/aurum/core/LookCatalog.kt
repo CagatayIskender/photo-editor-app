@@ -8,6 +8,8 @@ data class LookCatalog(
     val version: Int = 1,
     val collections: List<LookCollection>,
     val looks: List<LookRecipe>,
+    /** Ids of looks that left the catalogue, each with the look that opens in its place. */
+    val retired: Map<String, String> = emptyMap(),
 ) {
     sealed class LoadError(message: String) : Exception(message) {
         data class DuplicateLookID(val id: String) : LoadError("Duplicate look id $id")
@@ -27,7 +29,14 @@ data class LookCatalog(
 
     private val byId: Map<String, LookRecipe> by lazy { looks.associateBy { it.id } }
 
-    fun look(id: String): LookRecipe? = byId[id]
+    /** The look with [id], or the one that replaced it. Saved edits may name looks that have left the catalogue. */
+    fun look(id: String): LookRecipe? = byId[id] ?: retired[id]?.let(byId::get)
+
+    /** The id [id] goes by today. */
+    fun currentID(id: String): String = look(id)?.id ?: id
+
+    /** [application] under its look's id of today, so lists can mark it. */
+    fun current(application: LookApplication): LookApplication = application.copy(lookID = currentID(application.lookID))
 
     fun looks(collectionID: String): List<LookRecipe> = looks.filter { it.collection == collectionID }
 
@@ -35,7 +44,7 @@ data class LookCatalog(
     fun neighbour(lookID: String, offset: Int): LookRecipe? {
         val current = look(lookID) ?: return null
         val siblings = looks(current.collection)
-        val index = siblings.indexOfFirst { it.id == lookID }
+        val index = siblings.indexOfFirst { it.id == current.id }
         if (index < 0 || siblings.isEmpty()) return null
         val count = siblings.size
         return siblings[((index + offset) % count + count) % count]

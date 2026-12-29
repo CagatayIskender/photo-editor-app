@@ -15,18 +15,40 @@ final class LookCatalogTests: XCTestCase {
         XCTAssertEqual(catalog.collections.count, 10)
         XCTAssertEqual(catalog.collections.first?.id, "film-analog")
         for collection in catalog.collections {
-            XCTAssertEqual(catalog.looks(in: collection.id).count, collection.id == "film-analog" ? 24 : 10, collection.id)
+            let expected = ["film-analog": 24, "seasons": 7][collection.id] ?? 5
+            XCTAssertEqual(catalog.looks(in: collection.id).count, expected, collection.id)
         }
         for look in catalog.looks {
-            XCTAssertEqual(look.params.film != nil, look.collection == "film-analog", look.id)
+            XCTAssertNotNil(look.params.film, look.id)
+            if look.collection == "film-analog" { XCTAssertNil(look.params.optics, look.id) }
         }
         XCTAssertTrue(catalog.looks(in: "film-analog").allSatisfy { $0.tags.contains("film") })
     }
 
     func testFreeLooks() throws {
         let catalog = try TestSupport.shippedCatalog()
-        XCTAssertEqual(catalog.looks.filter { $0.tier == .free }.count, 33)
+        XCTAssertEqual(catalog.looks.filter { $0.tier == .free }.count, 24)
         XCTAssertEqual(catalog.looks(in: "film-analog").first?.tier, .free)
+    }
+
+    /// An edit, preset or template saved with a look of an older catalogue opens with today's closest one.
+    func testRetiredLooksStillOpen() throws {
+        let catalog = try TestSupport.shippedCatalog()
+        XCTAssertEqual(catalog.retired.count, 70)
+        for (old, new) in catalog.retired {
+            XCTAssertFalse(catalog.looks.contains { $0.id == old }, old)
+            XCTAssertEqual(catalog.look(id: old)?.id, new, old)
+            XCTAssertEqual(catalog.currentID(of: old), new)
+        }
+        // These were free, so what stands in for them must be free too.
+        for old in ["cinematic.anamorphic", "cinematic.last-reel", "haze.blush-veil", "glow.halo", "retro.mixtape", "retro.tracking",
+                    "nocturne.blue-salon", "nocturne.velvet-hour", "prism.neon-atelier", "prism.spectre"] {
+            XCTAssertEqual(catalog.look(id: old)?.tier, .free, old)
+        }
+        let current = catalog.current(LookApplication(lookID: "prism.glasshouse", intensity: 0.5))
+        XCTAssertEqual(current.lookID, "prism.prism")
+        XCTAssertEqual(current.intensity, 0.5)
+        XCTAssertNil(catalog.look(id: "no.such-look"))
     }
 
     func testNoNameUsesADeniedTerm() throws {

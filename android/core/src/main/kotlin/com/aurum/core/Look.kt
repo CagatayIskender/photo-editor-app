@@ -42,6 +42,8 @@ data class LookParameters(
      * lightLeak from the values above.
      */
     val film: FilmStock? = null,
+    /** Glass, air, tape and screen around the film. Only used together with [film]. */
+    val optics: LookOptics? = null,
 ) {
     /** Applies the user's Refine overrides on top of the recipe. */
     fun applying(refine: RefineOverrides): LookParameters = copy(

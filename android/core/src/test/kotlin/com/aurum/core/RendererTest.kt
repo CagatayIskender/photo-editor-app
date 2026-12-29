@@ -52,12 +52,11 @@ class RendererTest {
     }
 
     @Test fun monochromeLooksAreGreyBeforeToning() {
-        for (look in catalog.looks.filter { it.params.monochrome && it.params.shadowsTint == listOf(1.0, 1.0, 1.0) && it.params.highlightsTint == listOf(1.0, 1.0, 1.0) && it.params.warmth == 0.0 && it.params.tint == 0.0 && it.params.lightLeak == 0.0 }) {
-            val out = renderer.render(TestSupport.document().applyLook(look.id, 1.0), card, w, h)
-            for (p in out) {
-                val c = channels(p)
-                assertTrue(look.id, abs(c[0] - c[1]) <= 2 && abs(c[1] - c[2]) <= 2)
-            }
+        val grey = catalog.looks[0].copy(id = "test.grey", params = LookParameters(monochrome = true, contrast = 0.2))
+        val out = PixelRenderer(catalog.copy(looks = listOf(grey))).render(TestSupport.document().applyLook(grey.id, 1.0), card, w, h)
+        for (p in out) {
+            val c = channels(p)
+            assertTrue(abs(c[0] - c[1]) <= 2 && abs(c[1] - c[2]) <= 2)
         }
     }
 

@@ -15,6 +15,8 @@ import com.aurum.core.AnimatedEffect
 import com.aurum.core.Clip
 import com.aurum.core.FilmGrain
 import com.aurum.core.FilmLight
+import com.aurum.core.LookOptics
+import com.aurum.core.Optics
 import com.aurum.core.StillMotion
 import com.aurum.core.Transition
 import com.aurum.core.VideoProject
@@ -35,7 +37,8 @@ import kotlin.math.pow
  * lookup table plus vignette, light leak, grain and a bloom approximation),
  * or the film pipeline when the look carries a film stock (vignette, leak,
  * halation and grain before the table, dust after it, as in `FilmRenderer`;
- * lens softness is left out),
+ * lens softness is left out; a look's optics are drawn from the same numbers
+ * as `OpticsRenderer`, without the stars),
  * then the animated effects (flicker, light leak, glitter, tape tracking,
  * handheld and pulse). Intro and outro cards pass through untouched.
  *
@@ -180,6 +183,25 @@ internal class AurumFrameShaderProgram(
         val leak = FilmLight.leaks[Math.floorMod(film.leakStyle, FilmLight.leaks.size)]
         f("uLeakShape", leak.centre.toFloat(), leak.spread.toFloat(), leak.reach.toFloat(), leak.phase.toFloat())
         f("uLeakEdge", leak.edge.toFloat())
+        setOptics(grade.optics ?: LookOptics(), scale)
+    }
+
+    private fun setOptics(o: LookOptics, scale: Float) {
+        fun colour(name: String, c: List<Double>) = f(name, c[0].toFloat(), c[1].toFloat(), c[2].toFloat())
+        f("uGlass", o.split.toFloat(), o.ghost.toFloat(), o.facets.toFloat())
+        f("uTape", o.smear.toFloat(), o.ringing.toFloat(), o.echo.toFloat(), o.tear.toFloat())
+        f("uTapeNoise", o.tapeNoise.toFloat())
+        f("uMist", o.mist.toFloat(), o.edgeBlur.toFloat(), (Optics.MIST_SIGMA * o.mistSize.coerceIn(0.3, 3.0) * scale).toFloat())
+        f("uGlow", o.bloom.toFloat(), (o.bloomSize.coerceIn(0.3, 3.0) * scale).toFloat(), o.bloomThreshold.toFloat())
+        colour("uGlowTint", o.bloomTint)
+        f("uVeil", o.veil.toFloat(), o.veilShape.toFloat())
+        colour("uVeilTint", o.veilTint)
+        f("uSpectrum", o.spectrum.toFloat())
+        f("uGel", o.gel.toFloat())
+        colour("uGelLeft", o.gelLeft)
+        colour("uGelRight", o.gelRight)
+        val visible = Optics.visible(height)
+        f("uTube", (o.lines * 0.60 * visible).toFloat(), (o.phosphor * 0.55 * visible).toFloat(), o.frame.toFloat())
     }
 
     /** Samples every active effect at [t] and sets the shader's effect uniforms. */
@@ -363,6 +385,19 @@ uniform vec2 uHalation;
 uniform float uDust;
 uniform vec4 uLeakShape;
 uniform float uLeakEdge;
+uniform vec3 uGlass;
+uniform vec4 uTape;
+uniform float uTapeNoise;
+uniform vec3 uMist;
+uniform vec3 uGlow;
+uniform vec3 uGlowTint;
+uniform vec2 uVeil;
+uniform vec3 uVeilTint;
+uniform float uSpectrum;
+uniform float uGel;
+uniform vec3 uGelLeft;
+uniform vec3 uGelRight;
+uniform vec3 uTube;
 
 float hash12(vec2 p) {
   vec3 p3 = fract(vec3(p.xyx) * 0.1031);
@@ -380,21 +415,25 @@ vec3 outgoing(vec2 uv) {
   return texture2D(uOutgoing, vec2(q.x, 1.0 - q.y)).rgb;
 }
 
+// Each frame is read in one place only, so the compiled shader stays small.
 vec3 picture(vec2 uv) {
-  float p = uProgress;
   if (uTransition < 0.5) return incoming(uv);
-  if (uTransition < 1.5) return mix(outgoing(uv), incoming(uv), p);
-  if (uTransition < 2.5) {
-    if (p < 0.5) return mix(outgoing(uv), vec3(0.0), p * 2.0);
-    return mix(vec3(0.0), incoming(uv), (p - 0.5) * 2.0);
-  }
-  if (uTransition < 3.5) {
+  float p = uProgress;
+  float k = p;
+  vec2 into = uv;
+  vec2 from = uv;
+  if (uTransition > 3.5) {
+    from = 0.5 + (uv - 0.5) / (1.0 + 0.25 * p);
+  } else if (uTransition > 2.5) {
     float e = p * p * (3.0 - 2.0 * p);
-    if (uv.x >= 1.0 - e) return incoming(vec2(uv.x - (1.0 - e), uv.y));
-    return outgoing(vec2(uv.x + e, uv.y));
+    k = step(1.0 - e, uv.x);
+    into.x = uv.x - (1.0 - e);
+    from.x = uv.x + e;
   }
-  float s = 1.0 + 0.25 * p;
-  return mix(outgoing(0.5 + (uv - 0.5) / s), incoming(uv), p);
+  vec3 a = outgoing(from);
+  vec3 b = incoming(into);
+  if (uTransition > 1.5 && uTransition < 2.5) return a * max(0.0, 1.0 - p * 2.0) + b * max(0.0, p * 2.0 - 1.0);
+  return mix(a, b, k);
 }
 
 vec3 lut(vec3 c) {
@@ -406,6 +445,91 @@ vec3 lut(vec3 c) {
   vec3 c0 = texture2D(uLut, vec2((b0 * n + rg.x) / (n * n), rg.y / n)).rgb;
   vec3 c1 = texture2D(uLut, vec2((b1 * n + rg.x) / (n * n), rg.y / n)).rgb;
   return mix(c0, c1, s.b - b0);
+}
+
+float smooth01(float t) {
+  float x = clamp(t, 0.0, 1.0);
+  return x * x * (3.0 - 2.0 * x);
+}
+
+// Where the picture at uv comes from once the facets have moved it.
+vec2 facetAt(vec2 uv) {
+  if (uGlass.z <= 0.0) return uv;
+  vec2 d = uv * 2.0 - 1.0;
+  float a = (floor(atan(d.y, d.x) / 1.0471976) + 0.5) * 1.0471976;
+  vec2 n = vec2(cos(a), sin(a));
+  return uv - n * 0.30 * uGlass.z * step(0.76, dot(d, n));
+}
+
+// The picture through the look's glass: pale copies or facets, and drifting colours.
+vec3 throughGlass(vec2 uv) {
+  if (dot(uGlass, vec3(1.0)) <= 0.0) return picture(clamp(uv, 0.0, 1.0));
+  vec2 d = uv * 2.0 - 1.0;
+  // A second and a third place are read besides the point itself.
+  vec2 g = vec2(0.050, -0.012) * max(uSize.x, uSize.y) / uSize;
+  float share = uGlass.y * (0.22 + 0.38 * smooth01((length(d) - 0.15) / 0.65));
+  vec3 c = vec3(0.0);
+  vec3 most = vec3(0.0);
+  vec3 sum = vec3(0.0);
+  for (int i = 0; i < 3; i++) {
+    if (i > 0 && uGlass.y <= 0.0) break;
+    vec2 at = facetAt(i == 0 ? uv : (i == 1 ? uv - g : uv + g));
+    vec3 s = vec3(0.0);
+    for (int ch = 0; ch < 3; ch++) {
+      float grow = 1.0 + (2.0 - float(ch)) * 0.022 * uGlass.x;
+      vec3 one = picture(clamp(0.5 + (at - 0.5) / grow, 0.0, 1.0));
+      if (ch == 0) s.r = one.r;
+      else if (ch == 1) s.g = one.g;
+      else s.b = one.b;
+    }
+    most = max(most, s);
+    if (i == 0) c = s;
+    else sum += s;
+  }
+  return uGlass.y > 0.0 ? mix(c, 0.5 * most + 0.25 * sum, share) : c;
+}
+
+// How far a badly tracked row slips, as a share of the width. v counts from the top.
+float torn(float v) {
+  if (v >= 0.80 && v < 0.87) {
+    float i = floor((v - 0.80) / 0.07 * 9.0);
+    return 0.075 * sin(3.14159 * (i + 0.5) / 9.0) * (0.8 + 0.35 * sin(i * 2.4 + 0.7));
+  }
+  if (v >= 0.968) return -(0.02 + 0.022 * floor((v - 0.968) / 0.008));
+  if (v >= 0.22 && v < 0.228) return 0.018;
+  return 0.0;
+}
+
+float brightness(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
+
+// The picture as a tape signal: brightness and colour apart, row by row.
+vec3 scene(vec2 uv) {
+  if (dot(uTape, vec4(1.0)) <= 0.0) return throughGlass(uv);
+  if (uTape.w > 0.0) uv.x = fract(uv.x - torn(1.0 - uv.y) * uTape.w);
+  float px = uScale / uSize.x;
+  vec3 colour = vec3(0.0);
+  float sharp = 0.0;
+  float soft = 0.0;
+  float late = 0.0;
+  // Nine places for the colour, one for the echo and five for the brightness.
+  for (int i = 0; i < 15; i++) {
+    float k = float(i) - 4.0;
+    float x = (k * 0.6 * 17.0 - 10.0) * uTape.x;
+    if (i == 9) x = -17.0;
+    if (i > 9) x = (float(i) - 12.0) * 2.6;
+    vec3 s = picture(vec2(clamp(uv.x + x * px, 0.0, 1.0), uv.y));
+    float l = brightness(s);
+    if (i < 9) colour += (s - l) * exp(-0.18 * k * k) * 0.2408;
+    else if (i == 9) late = l;
+    else {
+      float w = (float(i) - 12.0) * 0.8667;
+      soft += l * exp(-0.5 * w * w) * 0.3547;
+      if (i == 12) sharp = l;
+    }
+  }
+  float l = mix(sharp, late, uTape.z * 0.45);
+  l += (sharp - soft) * uTape.y * 1.9;
+  return clamp(l + colour, 0.0, 1.0);
 }
 
 vec3 screen(vec3 a, vec3 b) { return 1.0 - (1.0 - a) * (1.0 - b); }
@@ -455,7 +579,7 @@ vec3 halation(vec2 uv, vec3 own) {
     float r = (float(i) + 0.5) * 1.8;
     float angle = float(i) * 2.39996 + turn;
     vec2 q = uv + vec2(cos(angle), sin(angle)) * r * uHalation.y / uSize;
-    float m = lightMask(toLinear(picture(clamp(q, 0.0, 1.0))));
+    float m = lightMask(toLinear(picture(facetAt(clamp(q, 0.0, 1.0)))));
     float wn = r * exp(-r * r / 50.0);
     float wf = r * exp(-r * r / 800.0);
     near += m * wn;
@@ -476,6 +600,108 @@ vec3 filmLeak(vec2 down) {
   return vec3(min(1.0, a * 1.1), a * a * 0.62, a * a * a * a * 0.30);
 }
 
+// Mist, coloured lamps, bloom, lit air and the rainbow band, in linear light.
+vec3 air(vec2 uv, vec3 c) {
+  vec2 down = vec2(uv.x, 1.0 - uv.y);
+  float edge = smooth01((length(uv * 2.0 - 1.0) / 1.41421 - 0.38) / 0.5) * uMist.y;
+  float soften = 1.0 - (1.0 - uMist.x) * (1.0 - edge);
+  vec3 soft = vec3(0.0);
+  vec3 near = vec3(0.0);
+  vec3 far = vec3(0.0);
+  if (soften > 0.0 || uGlow.x > 0.0) {
+    vec3 sums = vec3(0.0);
+    vec3 sigma = vec3(max(uMist.z, 0.01), 9.0 * uGlow.y, 38.0 * uGlow.y);
+    float reach = 2.4 * max(soften > 0.0 ? sigma.x : 0.0, uGlow.x > 0.0 ? sigma.z : 0.0);
+    float turn = hash12(uv * uSize) * 6.2832;
+    for (int i = 0; i < 40; i++) {
+      // Radii grow faster outwards, so the small blurs get their share of samples.
+      float t = (float(i) + 0.5) / 40.0;
+      float r = reach * t * t;
+      float angle = float(i) * 2.39996 + turn;
+      vec2 q = clamp(uv + vec2(cos(angle), sin(angle)) * r / uSize, 0.0, 1.0);
+      vec3 s = toLinear(picture(facetAt(q)));
+      vec3 w = r * t * exp(-r * r / (2.0 * sigma * sigma));
+      vec3 bright = s * clamp((dot(s, vec3(0.2126, 0.7152, 0.0722)) - uGlow.z) / (1.0 - uGlow.z), 0.0, 1.0);
+      soft += s * w.x;
+      near += bright * w.y;
+      far += bright * w.z;
+      sums += w;
+    }
+    soft /= sums.x;
+    near /= sums.y;
+    far /= sums.z;
+  }
+  c = mix(c, soft, soften);
+  if (uGel > 0.0) {
+    float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
+    vec3 lamp = mix(uGelLeft, uGelRight, smooth01((down.x + 0.18 * (down.y - 0.5) - 0.18) / 0.64));
+    c = mix(c, (c + l) * 0.5 * lamp, uGel);
+  }
+  if (uGlow.x > 0.0) c = screen(min(c, 1.0), min((near * 0.55 + far * 0.65) * uGlow.x * uGlowTint, 1.0));
+  if (uVeil.x > 0.0) {
+    float k = 1.0;
+    if (uVeil.y > 2.5) k = 0.45 + 0.75 * smooth01((length(down - 0.5) - 0.22) / 0.45);
+    else if (uVeil.y > 1.5) { vec2 d = (down + vec2(0.12, -0.30)) / vec2(0.55, 0.75); k = 0.22 + exp(-dot(d, d)); }
+    else if (uVeil.y > 0.5) k = 0.30 + 0.85 * (1.0 - smooth01(down.y / 0.95));
+    c = mix(c, uVeilTint, clamp(uVeil.x * k, 0.0, 1.0));
+  }
+  if (uSpectrum > 0.0) {
+    vec2 d = down - vec2(0.5, 0.86);
+    float across = d.x * 0.52 + d.y * 0.854 + 0.10 * d.x * d.x;
+    float along = (d.x * 0.854 - d.y * 0.52 + 0.25) / 0.42;
+    vec4 q = (vec4(across) - vec4(-0.056, 0.0, 0.056, 0.092)) / vec4(0.042, 0.036, 0.040, 0.032);
+    vec4 band = exp(-q * q);
+    float flare = 0.12 * exp(-across * across / 0.0676);
+    vec3 light = vec3(0.95 * band.x + 0.30 * band.w + flare, 0.62 * band.y + flare * 0.9, 0.95 * band.z + 0.35 * band.w + flare * 1.1);
+    c = screen(min(c, 1.0), min(light * uSpectrum * (0.35 + 0.65 * exp(-along * along)), 1.0));
+  }
+  return c;
+}
+
+float grille(float depth, float dark) { return (1.0 - depth * dark) / (1.0 - depth * 0.42); }
+
+// Lines and stripes of a picture tube.
+vec3 tube(vec2 down) {
+  vec3 k = vec3(1.0);
+  if (uTube.x > 0.0) k *= grille(uTube.x, 0.5 + 0.5 * cos(6.2832 * down.y * 150.0));
+  if (uTube.y > 0.0) {
+    float x = down.x * 150.0 * uSize.x / uSize.y;
+    k *= vec3(
+      grille(uTube.y, 0.5 - 0.5 * cos(6.2832 * fract(x))),
+      grille(uTube.y, 0.5 - 0.5 * cos(6.2832 * fract(x - 0.33333))),
+      grille(uTube.y, 0.5 - 0.5 * cos(6.2832 * fract(x - 0.66667)))
+    );
+  }
+  return k;
+}
+
+// White dashes of a tape signal, new on every film frame.
+float dashes(vec2 px) {
+  float row = floor(px.y / max(2.0 * uScale, 1.0));
+  float v = px.y / uSize.y;
+  float often = v > 0.79 && v < 0.88 ? 1.4 : (v > 0.965 ? 2.0 : 0.02);
+  float total = 0.0;
+  for (int i = 0; i < 2; i++) {
+    vec3 h = hash32(vec2(row, float(i) * 7.0) + uFilmFrame);
+    if (h.x > often * 0.5 * uTapeNoise) continue;
+    float span = (5.0 + 75.0 * h.y * h.y) * uScale;
+    float d = px.x - h.z * uSize.x;
+    if (d >= 0.0 && d < span) total = max(total, (0.25 + 0.65 * fract(h.x * 91.7)) * (1.0 - d / span));
+  }
+  return total;
+}
+
+float inFrame(vec2 down) {
+  if (uTube.z < 0.5) return 1.0;
+  if (uTube.z < 1.5) return smooth01((min(down.x, 1.0 - down.x) - 0.022) * uSize.x / max(1.0, 0.004 * uSize.x) + 0.5);
+  vec2 p = abs(down - 0.5) * 2.0;
+  float side = min(uSize.x, uSize.y) * 0.5;
+  float r = 0.16 * side;
+  vec2 q = p * uSize * 0.5 - (uSize * 0.5 * (1.0 - 0.012 * p.yx * p.yx) - 0.012 * side - r);
+  float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+  return smooth01(0.5 - d / max(1.0, 0.012 * side));
+}
+
 float specks(vec2 px) {
   float g = 60.0 * uScale;
   vec2 cell = floor(px / g);
@@ -489,7 +715,7 @@ float specks(vec2 px) {
 
 // The film pipeline: light first, then grain, the film's response, and dust.
 vec3 developed(vec2 uv) {
-  vec3 c = picture(uv);
+  vec3 c = scene(uv);
   vec2 down = vec2(uv.x, 1.0 - uv.y);
   vec2 px = down * uSize;
   if (uBloom > 0.0) {
@@ -503,6 +729,7 @@ vec3 developed(vec2 uv) {
     e /= k * k;
   }
   if (uLeak > 0.0) e = screen(e, filmLeak(down));
+  e = air(uv, e);
   if (uHalation.x > 0.0) e = screen(e, halation(uv, e));
   c = toEncoded(clamp(e, 0.0, 1.0));
   if (uGrain > 0.0) {
@@ -512,7 +739,9 @@ vec3 developed(vec2 uv) {
   }
   c = lut(c);
   if (uDust > 0.0) c = mix(c, vec3(0.97, 0.95, 0.90), specks(px) * 0.8);
-  return clamp(c, 0.0, 1.0);
+  c = min(c * tube(down), 1.0);
+  if (uTapeNoise > 0.0) c = mix(c, vec3(0.96), dashes(px));
+  return clamp(c, 0.0, 1.0) * inFrame(down);
 }
 
 vec3 graded(vec2 uv) {
@@ -587,17 +816,16 @@ void main() {
 
   vec3 c;
   if (uTracking > 0.0) {
-    float x = p.x;
-    x = slip(uBand2, p.y, x);
-    x = slip(uBand1, p.y, x);
-    x = slip(uBand0, p.y, x);
-    vec2 q = vec2(x, p.y);
-    float r = graded(clamp(q - vec2(uChroma, 0.0), 0.0, 1.0)).r;
-    vec3 mid = graded(clamp(q, 0.0, 1.0));
-    float b = graded(clamp(q + vec2(uChroma, 0.0), 0.0, 1.0)).b;
-    c = vec3(max(r, 0.0), mid.g, max(b, 0.0));
-  } else {
-    c = graded(clamp(p, 0.0, 1.0));
+    p.x = slip(uBand0, p.y, slip(uBand1, p.y, slip(uBand2, p.y, p.x)));
+  }
+  // Tape tracking pulls red and blue apart, so the picture is graded three times.
+  for (int i = 0; i < 3; i++) {
+    if (uTracking <= 0.0 && i > 0) break;
+    float side = i == 1 ? -uChroma : (i == 2 ? uChroma : 0.0);
+    vec3 g = graded(clamp(p + vec2(uTracking > 0.0 ? side : 0.0, 0.0), 0.0, 1.0));
+    if (i == 0) c = g;
+    else if (i == 1) c.r = g.r;
+    else c.b = g.b;
   }
 
   vec2 px = vec2(uv.x, 1.0 - uv.y) * uSize;

@@ -5,7 +5,7 @@
       "title" : "Velvet Season",
       "startsAt" : "2026-10-15T00:00:00Z",
       "endsAt" : "2026-12-01T00:00:00Z",
-      "lookIDs" : ["nocturne.velvet-hour", "nocturne.opera", "glow.candlelight", "seasons.ember"],
+      "lookIDs" : ["nocturne.velvet-hour-2", "nocturne.lamplight", "glow.candlelight", "seasons.mulled"],
       "templateIDs" : ["after-hours", "blue-hour"],
       "stickerIDs" : ["crescent", "constellation", "wax-seal"],
       "tier" : "free"
@@ -15,7 +15,7 @@
       "title" : "Winter Salon",
       "startsAt" : "2026-12-01T00:00:00Z",
       "endsAt" : "2027-01-08T00:00:00Z",
-      "lookIDs" : ["seasons.first-snow", "seasons.frost", "seasons.mulled", "seasons.evergreen", "seasons.new-year", "glow.champagne"],
+      "lookIDs" : ["seasons.first-snow", "seasons.frost", "seasons.mulled", "seasons.evergreen", "seasons.new-year-2", "glow.champagne-2"],
       "templateIDs" : ["countdown", "gilded"],
       "stickerIDs" : ["snowflake", "holly", "bow", "pearls"],
       "tier" : "member"
@@ -25,7 +25,7 @@
       "title" : "First Light",
       "startsAt" : "2027-03-01T00:00:00Z",
       "endsAt" : "2027-04-15T00:00:00Z",
-      "lookIDs" : ["haze.chiffon", "haze.petal", "haze.morning-room", "riviera.lido", "riviera.limoncello"],
+      "lookIDs" : ["haze.chiffon", "haze.morning-room-2", "glow.lumière", "riviera.lido", "riviera.limoncello"],
       "templateIDs" : ["soft-focus", "postcard"],
       "stickerIDs" : ["laurel", "sunburst", "heart-line", "envelope"],
       "tier" : "free"

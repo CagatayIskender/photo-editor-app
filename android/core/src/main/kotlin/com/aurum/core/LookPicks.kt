@@ -47,21 +47,21 @@ object LookPicks {
 
     /** Looks that suit each light, best first. */
     internal val forLight: Map<Light, List<String>> = mapOf(
-        Light.mono to listOf("film-analog.contact-sheet", "noir.graphite", "film-analog.plate-glass", "noir.silver-gelatin", "film-analog.linen", "noir.pearl"),
-        Light.night to listOf("film-analog.night-bus", "nocturne.velvet-hour", "film-analog.gas-station", "glow.candlelight", "nocturne.blue-salon", "prism.neon-atelier"),
+        Light.mono to listOf("film-analog.contact-sheet", "noir.graphite", "film-analog.plate-glass", "noir.silver-gelatin", "film-analog.linen", "noir.blue-plate"),
+        Light.night to listOf("film-analog.night-bus", "nocturne.velvet-hour-2", "film-analog.gas-station", "glow.candlelight", "nocturne.nocturne", "nocturne.neon-rain"),
         Light.airy to listOf("film-analog.linen", "film-analog.seaside-roll", "haze.chiffon", "film-analog.peel-apart", "film-analog.snowmelt", "haze.velours"),
         Light.flat to listOf("film-analog.slide-night", "film-analog.flash-run", "film-analog.matinee", "cinematic.opening-night", "film-analog.postcard", "film-analog.silver-kept"),
-        Light.golden to listOf("film-analog.sunday-roll", "film-analog.slide-night", "glow.gilt", "film-analog.amber-leader", "riviera.corniche", "film-analog.half-frame"),
+        Light.golden to listOf("film-analog.sunday-roll", "film-analog.slide-night", "glow.gilt", "film-analog.amber-leader", "riviera.limoncello", "film-analog.half-frame"),
         Light.vivid to listOf("film-analog.slide-night", "film-analog.corner-store", "film-analog.postcard", "riviera.riviera", "film-analog.seaside-roll", "riviera.lido"),
-        Light.day to listOf("film-analog.corner-store", "film-analog.slide-night", "film-analog.sunday-roll", "film-analog.matinee", "cinematic.last-reel", "film-analog.half-frame"),
+        Light.day to listOf("film-analog.corner-store", "film-analog.slide-night", "film-analog.sunday-roll", "film-analog.matinee", "cinematic.last-reel-2", "film-analog.half-frame"),
     )
 
     /** Looks with a strong character of their own. */
     internal val surprises: List<String> = listOf(
-        "film-analog.contact-sheet", "film-analog.red-room", "nocturne.velvet-hour", "film-analog.cross-street",
-        "glow.candlelight", "film-analog.past-date", "noir.charcoal", "prism.neon-atelier",
+        "film-analog.contact-sheet", "film-analog.red-room", "nocturne.velvet-hour-2", "film-analog.cross-street",
+        "glow.candlelight", "film-analog.past-date", "noir.silver-gelatin", "prism.prism",
         "film-analog.keepsake", "seasons.first-snow", "film-analog.darkroom", "retro.rewind",
-        "film-analog.box-camera", "haze.blush-veil", "film-analog.silver-kept", "film-analog.plate-glass",
+        "film-analog.box-camera", "prism.spectre-2", "film-analog.silver-kept", "film-analog.plate-glass",
     )
 
     /** Taste to start from before anything is known about the person. */
@@ -136,8 +136,8 @@ object LookPicks {
         return (0 until 2).flatMap { row -> order.mapNotNull { it.getOrNull(row) } }
     }
 
-    /** Black and white is meant whole; colour looks start with room to go further. */
-    fun startingIntensity(look: LookRecipe): Double = if (isMonochrome(look)) 1.0 else 0.9
+    /** Black and white and anything on the lens or the screen is meant whole; colour looks start with room to go further. */
+    fun startingIntensity(look: LookRecipe): Double = if (isMonochrome(look) || look.params.optics != null) 1.0 else 0.9
 
     private fun isMonochrome(look: LookRecipe) = "monochrome" in look.tags
 

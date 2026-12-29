@@ -5,11 +5,22 @@ public struct LookCatalog: Codable, Equatable, Sendable {
     public var version: Int
     public var collections: [LookCollection]
     public var looks: [LookRecipe]
+    /// Ids of looks that left the catalogue, each with the look that opens in its place.
+    public var retired: [String: String]
 
-    public init(version: Int = 1, collections: [LookCollection], looks: [LookRecipe]) {
+    public init(version: Int = 1, collections: [LookCollection], looks: [LookRecipe], retired: [String: String] = [:]) {
         self.version = version
         self.collections = collections
         self.looks = looks
+        self.retired = retired
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        version = try c.decode(Int.self, forKey: .version)
+        collections = try c.decode([LookCollection].self, forKey: .collections)
+        looks = try c.decode([LookRecipe].self, forKey: .looks)
+        retired = try c.decodeIfPresent([String: String].self, forKey: .retired) ?? [:]
     }
 
     public enum LoadError: Error, Equatable {
@@ -36,8 +47,22 @@ public struct LookCatalog: Codable, Equatable, Sendable {
         }
     }
 
+    /// The look with this id, or the one that replaced it. Saved edits may
+    /// name looks that have left the catalogue.
     public func look(id: String) -> LookRecipe? {
-        looks.first { $0.id == id }
+        if let look = looks.first(where: { $0.id == id }) { return look }
+        guard let current = retired[id] else { return nil }
+        return looks.first { $0.id == current }
+    }
+
+    /// The id this id goes by today.
+    public func currentID(of id: String) -> String { look(id: id)?.id ?? id }
+
+    /// The application under its look's id of today, so lists can mark it.
+    public func current(_ application: LookApplication) -> LookApplication {
+        var out = application
+        out.lookID = currentID(of: application.lookID)
+        return out
     }
 
     public func looks(in collectionID: String) -> [LookRecipe] {
@@ -49,7 +74,7 @@ public struct LookCatalog: Codable, Equatable, Sendable {
     public func neighbour(of lookID: String, offset: Int) -> LookRecipe? {
         guard let current = look(id: lookID) else { return nil }
         let siblings = looks(in: current.collection)
-        guard let index = siblings.firstIndex(where: { $0.id == lookID }), !siblings.isEmpty else { return nil }
+        guard let index = siblings.firstIndex(where: { $0.id == current.id }), !siblings.isEmpty else { return nil }
         let count = siblings.count
         let next = ((index + offset) % count + count) % count
         return siblings[next]

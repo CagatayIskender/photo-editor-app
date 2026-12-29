@@ -71,8 +71,10 @@ public struct FilterGraph: Sendable {
         if var film = p.film {
             // On video each mark lives for one frame, so a few per frame are plenty.
             if filmFrame > 0 { film.dust *= 0.35 }
-            let developed = FilmRenderer.apply(p, film: film, to: input, seed: seed &+ filmFrame &* 0x9E3779B97F4A7C15)
-            return mix(from: input, to: developed, amount: application.intensity)
+            let bent = p.optics.map { OpticsRenderer.bend(input, $0.bent(by: min(application.intensity, 1))) } ?? input
+            let developed = FilmRenderer.apply(p, film: film, to: bent, seed: seed &+ filmFrame &* 0x9E3779B97F4A7C15)
+            let mixed = mix(from: bent, to: developed, amount: application.intensity)
+            return p.optics.map { OpticsRenderer.frame(mixed, style: $0.frame) } ?? mixed
         }
         var image = input
 

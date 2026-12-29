@@ -615,7 +615,7 @@ public final class VideoEditorViewModel: ObservableObject, Identifiable {
 
     public var activeLook: LookApplication? {
         for op in project.operations.reversed() {
-            if case .look(let l) = op.kind { return l }
+            if case .look(let l) = op.kind { return catalog.current(l) }
         }
         return nil
     }
