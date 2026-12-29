@@ -20,6 +20,7 @@ Packages/
   AurumRender/            Core Image + Metal render pipeline
   AurumServices/          Photos, drafts, purchases, analytics, remote config
   AurumFeatures/          Onboarding, Salon, Vault, Picker, Studio, Export, Paywall
+tools/test-local.ps1      Runs the tests that need no Mac
 tools/generate_catalog.py Builds Looks/catalog.json: authored film stocks plus parametric families
 project.yml               XcodeGen project spec
 ```
@@ -36,11 +37,22 @@ xcodegen generate
 open Aurum.xcodeproj
 ```
 
-Core logic tests run anywhere Swift runs:
+## Testing
 
-```sh
-cd Packages/AurumCore && swift test
+Tests never run on GitHub: both workflows are switched off. On the Windows PC, from a clone of this repository:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\test-local.ps1        # shared Swift and Kotlin tests
+powershell -ExecutionPolicy Bypass -File tools\test-local.ps1 -App   # the same, plus the Android app build
 ```
+
+It needs Swift, JDK 17 or newer and, for `-App`, the Android SDK with platform 35. It ends with PASS or FAIL for each step.
+
+It does not cover:
+
+- **iOS**: the app, its screens and the packages other than `AurumCore` compile and run only on a Mac.
+- **Android screens**: `-App` proves that the app builds, not that a screen works. That takes an emulator or a phone.
+- **Generated files**: with Python, run `python3 tools/generate_catalog.py --check` and `python3 android/tools/sync_android_assets.py --check`.
 
 Fonts: download Playfair Display and Inter (both SIL Open Font License) from Google Fonts and place the `.ttf` files in `App/Resources/Fonts/`. The app falls back to system serif and SF Pro if they are missing.
 
