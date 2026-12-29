@@ -64,7 +64,7 @@ fun LooksPanel(session: StudioSession) {
     val p = LocalPalette.current
     val catalog = session.catalog
     val doc = session.document
-    val active: LookApplication? = doc.lookApplications.lastOrNull()
+    val active: LookApplication? = doc.lookApplications.lastOrNull()?.let(catalog::current)
     val activeRecipe = active?.let { catalog.look(it.lookID) }
     var collectionID by session::collectionID
     var searching by rememberSaveable { mutableStateOf(false) }

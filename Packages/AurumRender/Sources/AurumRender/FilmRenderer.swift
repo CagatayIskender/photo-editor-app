@@ -11,7 +11,7 @@ import AurumCore
 /// space: light is added in linear sRGB, grain and the response in encoded
 /// sRGB, and the result is converted back at the end.
 enum FilmRenderer {
-    private static let sRGB = CGColorSpace(name: CGColorSpace.sRGB)!
+    static let sRGB = CGColorSpace(name: CGColorSpace.sRGB)!
 
     static func apply(_ p: LookParameters, film: FilmStock, to input: CIImage, seed: UInt64) -> CIImage {
         let extent = input.extent
@@ -21,16 +21,20 @@ enum FilmRenderer {
         var image = clamp(input.matchedFromWorkingSpace(to: sRGB) ?? input)
         if film.softness > 0 { image = blur(image, sigma: FilmLight.softSigma * film.softness * scale, extent: extent) }
 
-        if p.vignette > 0 || p.lightLeak > 0 || film.halation > 0 {
+        let optics = p.optics
+        if p.vignette > 0 || p.lightLeak > 0 || film.halation > 0 || optics?.lightsAir == true {
             image = toLinear(image)
+            let scene = image
             if p.vignette > 0 { image = vignette(image, amount: p.vignette, extent: extent) }
             if p.lightLeak > 0 { image = lightLeak(image, amount: p.lightLeak, style: film.leakStyle, extent: extent) }
+            if let optics, optics.lightsAir { image = OpticsRenderer.light(image, scene: scene, optics, scale: scale, extent: extent) }
             if film.halation > 0 { image = halation(image, film: film, scale: scale, extent: extent) }
             image = toEncoded(image)
         }
         if p.grain > 0 { image = grain(image, amount: p.grain, size: p.grainSize, chroma: film.grainChroma, scale: scale, seed: seed, extent: extent) }
         image = respond(image, p, film: film)
         if film.dust > 0 { image = dust(image, amount: film.dust, seed: seed, extent: extent) }
+        if let optics { image = OpticsRenderer.cover(image, optics, seed: seed, extent: extent) }
 
         return (image.matchedToWorkingSpace(from: sRGB) ?? image).cropped(to: extent)
     }
@@ -211,7 +215,7 @@ enum FilmRenderer {
 
     /// Scales an image to fill `extent`, repeating its edge pixels outwards so
     /// the border stays opaque.
-    private static func stretch(_ image: CIImage, over extent: CGRect) -> CIImage {
+    static func stretch(_ image: CIImage, over extent: CGRect) -> CIImage {
         image.clampedToExtent()
             .samplingLinear()
             .transformed(by: CGAffineTransform(scaleX: extent.width / image.extent.width, y: extent.height / image.extent.height)
@@ -219,12 +223,12 @@ enum FilmRenderer {
             .cropped(to: extent)
     }
 
-    private static func blur(_ image: CIImage, sigma: Double, extent: CGRect) -> CIImage {
+    static func blur(_ image: CIImage, sigma: Double, extent: CGRect) -> CIImage {
         guard sigma >= 0.3 else { return image }
         return image.clampedToExtent().applyingGaussianBlur(sigma: sigma).cropped(to: extent)
     }
 
-    private static func matrix(_ image: CIImage, _ r: CIVector, _ g: CIVector, _ b: CIVector, bias: Double) -> CIImage {
+    static func matrix(_ image: CIImage, _ r: CIVector, _ g: CIVector, _ b: CIVector, bias: Double) -> CIImage {
         let f = CIFilter.colorMatrix()
         f.inputImage = image
         f.rVector = r
@@ -235,7 +239,7 @@ enum FilmRenderer {
         return f.outputImage ?? image
     }
 
-    private static func clamp(_ image: CIImage) -> CIImage {
+    static func clamp(_ image: CIImage) -> CIImage {
         let f = CIFilter.colorClamp()
         f.inputImage = image
         f.minComponents = CIVector(x: 0, y: 0, z: 0, w: 0)

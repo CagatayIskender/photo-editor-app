@@ -19,15 +19,35 @@ class LookCatalogTest {
         val catalog = TestSupport.shippedCatalog()
         assertEquals(10, catalog.collections.size)
         assertEquals("film-analog", catalog.collections.first().id)
-        for (c in catalog.collections) assertEquals(c.id, if (c.id == "film-analog") 24 else 10, catalog.looks(c.id).size)
-        for (look in catalog.looks) assertEquals(look.id, look.collection == "film-analog", look.params.film != null)
+        for (c in catalog.collections) assertEquals(c.id, when (c.id) { "film-analog" -> 24; "seasons" -> 7; else -> 5 }, catalog.looks(c.id).size)
+        for (look in catalog.looks) assertTrue(look.id, look.params.film != null && (look.collection != "film-analog" || look.params.optics == null))
         assertTrue(catalog.looks("film-analog").all { "film" in it.tags })
     }
 
     @Test fun freeLooks() {
         val catalog = TestSupport.shippedCatalog()
-        assertEquals(33, catalog.looks.count { it.tier == Tier.free })
+        assertEquals(24, catalog.looks.count { it.tier == Tier.free })
         assertEquals(Tier.free, catalog.looks("film-analog").first().tier)
+    }
+
+    /** An edit, preset or template saved with a look of an older catalogue opens with today's closest one. */
+    @Test fun retiredLooksStillOpen() {
+        val catalog = TestSupport.shippedCatalog()
+        assertEquals(70, catalog.retired.size)
+        for ((old, new) in catalog.retired) {
+            assertFalse(old, catalog.looks.any { it.id == old })
+            assertEquals(old, new, catalog.look(old)?.id)
+            assertEquals(new, catalog.currentID(old))
+        }
+        // These were free, so what stands in for them must be free too.
+        for (old in listOf(
+            "cinematic.anamorphic", "cinematic.last-reel", "haze.blush-veil", "glow.halo", "retro.mixtape", "retro.tracking",
+            "nocturne.blue-salon", "nocturne.velvet-hour", "prism.neon-atelier", "prism.spectre",
+        )) assertEquals(old, Tier.free, catalog.look(old)?.tier)
+        val doc = TestSupport.document().applyLook("prism.glasshouse", 0.5)
+        assertEquals("prism.glasshouse", doc.lookApplications.single().lookID)
+        assertEquals(LookApplication("prism.prism", 0.5), catalog.current(LookApplication("prism.glasshouse", 0.5)))
+        assertNull(catalog.look("no.such-look"))
     }
 
     @Test fun noNameUsesADeniedTerm() {

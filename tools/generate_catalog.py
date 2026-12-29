@@ -2,9 +2,13 @@
 """Builds Looks/catalog.json, the AURUM look catalogue.
 
 Film & Analog is a set of individually authored film stocks (see FILM below
-and FilmStock in AurumCore). Every other collection is a parametric family: a
-base recipe plus ten named variations. Values are deterministic (no randomness), so running the script
-twice gives identical output and CI can check the committed file is current.
+and FilmStock in AurumCore). Every other collection is one physical idea (a
+lamp, a darkroom filter, a tape, a prism) and each look in it a different use
+of that idea (see LOOKS and LookOptics in AurumCore). Values are deterministic,
+so running the script twice gives identical output.
+
+A look that is removed or renamed goes into tools/retired_looks.json with the
+look that replaces it, so saved edits, presets and templates still open.
 
     python3 tools/generate_catalog.py          # write the catalogue
     python3 tools/generate_catalog.py --check  # fail if the file is stale
@@ -19,6 +23,7 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / "Looks" / "catalog.json"
 NEAREST = ROOT / "tools" / "nearest_free_looks.json"
+RETIRED = ROOT / "tools" / "retired_looks.json"
 
 DENY = [
     "vsco", "huji", "dazz", "lightroom", "snapseed", "picsart", "prequel", "facetune",
@@ -26,66 +31,20 @@ DENY = [
     "portra", "ektar", "velvia", "tri-x", "hp5", "cinestill", "hasselblad", "leica",
 ]
 
-FREE_PER_COLLECTION = 3
-
-# id, display name, tagline, base params, swatch pair, tags, ten look names
+# id, display name, tagline, tags shared by its looks
 COLLECTIONS = [
-    ("film-analog", "Film & Analog", "Grain, warmth and the honesty of a single frame.",
-     {}, [], ["film", "analog", "grain"],
-     []),  # authored one by one in FILM
-    ("cinematic", "Cinematic", "Teal shadows, amber skin, a story in every still.",
-     dict(contrast=0.14, saturation=0.04, warmth=0.06, highlights=-0.12, shadows=0.08, vignette=0.2,
-          shadowsTint=[0.9, 1.0, 1.08], highlightsTint=[1.08, 1.0, 0.9]),
-     ["#E6B884", "#1F4A55"], ["cinematic", "teal", "orange", "movie", "dramatic"],
-     ["Opening Night", "Last Reel", "Anamorphic", "Golden Hour Set", "Night Shoot", "Director's Chair",
-      "Wide Release", "Score", "Location", "Dailies"]),
+    ("film-analog", "Film & Analog", "Grain, warmth and the honesty of a single frame.", ["film", "analog", "grain"]),
+    ("cinematic", "Cinematic", "Teal shadows, amber skin, a story in every still.", ["cinematic", "movie", "dramatic"]),
     ("noir", "Noir", "Black and white, with a little velvet in the shadows.",
-     dict(contrast=0.22, saturation=-1.0, grain=0.18, vignette=0.22, monochrome=True),
-     ["#E6E2DC", "#202022"], ["bw", "monochrome", "black and white", "noir", "classic"],
-     ["Graphite", "Charcoal", "Silver Gelatin", "Ink", "Salon Noir", "Pearl",
-      "Smoke", "Onyx", "Chalk", "Midnight Print"]),
-    ("haze", "Soft Haze", "Low contrast, lifted blacks, a slow afternoon.",
-     dict(contrast=-0.2, saturation=-0.12, fade=0.28, bloom=0.22, exposure=0.06,
-          highlightsTint=[1.03, 0.99, 1.02]),
-     ["#F2DCE0", "#A88A9A"], ["dreamy", "haze", "soft", "pastel", "airy"],
-     ["Velours", "Chiffon", "Blush Veil", "Morning Room", "Linen Sheets", "Petal",
-      "Cloud Nine", "Powder", "Organza", "Daydream"]),
-    ("glow", "Glow & Bloom", "Light that lingers on skin and silk.",
-     dict(contrast=0.02, saturation=0.06, warmth=0.12, bloom=0.42, highlights=-0.06, exposure=0.04),
-     ["#F2D79A", "#8A5A2A"], ["glow", "bloom", "golden", "radiant", "warm", "sparkle"],
-     ["Gilt", "Candlelight", "Halo", "Honey", "Vermeil", "Lantern",
-      "Afterglow", "Champagne", "Aurora Gold", "Lumière"]),
-    ("retro", "Retro Tape", "Nineties home video, kept in a velvet box.",
-     dict(contrast=0.08, saturation=0.14, tint=0.06, fade=0.12, grain=0.34, grainSize=1.6, lightLeak=0.18,
-          shadowsTint=[0.96, 1.0, 1.06]),
-     ["#D98A9A", "#2E2A5A"], ["90s", "retro", "vhs", "camcorder", "tape"],
-     ["Rewind", "Tracking", "Mixtape", "Saturday Tape", "Arcade", "Prom Night",
-      "Pager", "Boombox", "Static", "Freeze Frame"]),
-    ("riviera", "Riviera", "Sun on stone, salt in the air.",
-     dict(contrast=0.1, saturation=0.22, vibrance=0.18, warmth=0.1, exposure=0.06,
-          shadowsTint=[0.94, 1.0, 1.06]),
-     ["#F2C98A", "#2E6A7A"], ["summer", "sunny", "travel", "vivid", "warm"],
-     ["Riviera", "Corniche", "Lido", "Limoncello", "Cabana", "Azure Steps",
-      "Terrace", "Siesta", "Harbour", "Marina Blue"]),
-    ("nocturne", "Nocturne", "Deep shadows and cool, quiet light.",
-     dict(contrast=0.24, saturation=-0.2, exposure=-0.12, warmth=-0.16, vignette=0.32,
-          shadowsTint=[0.9, 0.96, 1.1]),
-     ["#9AA8B6", "#1C232B"], ["moody", "dark", "cool", "night", "shadow"],
-     ["Nocturne", "Velvet Hour", "Blue Salon", "Opera", "Slate", "Moonlit",
-      "After Hours", "Storm", "Indigo", "Last Call"]),
-    ("prism", "Prism & Neon", "City light, refracted.",
-     dict(contrast=0.18, saturation=0.3, vibrance=0.2, tint=0.12, bloom=0.2,
-          shadowsTint=[0.96, 0.9, 1.12], highlightsTint=[1.06, 0.96, 1.04]),
-     ["#D9B8F0", "#2A0E3A"], ["neon", "night city", "prism", "rainbow", "vivid"],
-     ["Prism", "Spectre", "Neon Atelier", "Refraction", "Electric Rose", "Afterparty",
-      "Chromatic", "Signal", "Ultraviolet", "Glasshouse"]),
-    ("seasons", "Seasons", "Collections for the calendar's best days.",
-     dict(contrast=0.06, saturation=0.04, fade=0.08, bloom=0.12),
-     ["#C8D2DA", "#6A2A2A"], ["seasonal", "holiday", "winter", "autumn", "festive"],
-     ["Winter Atelier", "First Snow", "Frost", "Mulled", "Evergreen", "Valentine",
-      "Harvest", "Ember", "Masquerade", "New Year"]),
+     ["bw", "monochrome", "black and white", "noir", "classic"]),
+    ("haze", "Soft Haze", "Low contrast, lifted blacks, a slow afternoon.", ["dreamy", "haze", "soft", "airy"]),
+    ("glow", "Glow & Bloom", "Light that lingers on skin and silk.", ["glow", "bloom", "radiant"]),
+    ("retro", "Retro Tape", "Nineties home video, kept in a velvet box.", ["90s", "retro", "vhs", "camcorder", "tape"]),
+    ("riviera", "Riviera", "Sun on stone, salt in the air.", ["summer", "sunny", "travel"]),
+    ("nocturne", "Nocturne", "Deep shadows and cool, quiet light.", ["moody", "dark", "night", "shadow"]),
+    ("prism", "Prism & Neon", "City light, refracted.", ["prism", "neon", "glass"]),
+    ("seasons", "Seasons", "Collections for the calendar's best days.", ["seasonal", "holiday"]),
 ]
-
 
 
 def couplers(purity: float, r_from_g=0.0, g_from_r=0.0, g_from_b=0.0, b_from_g=0.0) -> list:
@@ -227,39 +186,244 @@ FILM = [
           halation=0.40, softness=0.30, dust=0.10)),
 ]
 
-# Ten variation offsets applied to the base params; index i gives look i.
-VARIATIONS = [
-    {},
-    dict(warmth=0.08, fade=0.04),
-    dict(contrast=0.08, saturation=-0.06),
-    dict(exposure=-0.06, vignette=0.08),
-    dict(warmth=-0.1, tint=-0.04),
-    dict(saturation=0.1, vibrance=0.08),
-    dict(fade=0.1, contrast=-0.08),
-    dict(grain=0.12, lightLeak=0.12),
-    dict(bloom=0.14, exposure=0.04),
-    dict(contrast=0.12, highlights=-0.1, shadows=0.06),
-]
+def tone(contrast, mid=1.0, white=0.95, black=0.004, purity=0.0, density=0.0, halation=0.0, size=1.0,
+         softness=0.0, chroma=0.35, mono=None, dust=0.0, **hue) -> dict:
+    """A FilmStock for looks that are not film: each value may be one number or one per colour layer."""
+    def three(v):
+        return list(v) if isinstance(v, (list, tuple)) else [v] * 3
+    stock = dict(contrast=three(contrast), mid=three(mid), white=three(white), black=three(black),
+                 couplers=couplers(purity, **hue), density=density, halation=halation, halationSize=size,
+                 softness=softness, grainChroma=chroma, dust=dust)
+    if mono:
+        stock["mono"] = mono
+    return stock
 
-RANGES = {
-    "fade": (0, 1), "grain": (0, 1), "vignette": (0, 1), "lightLeak": (0, 1), "bloom": (0, 1),
-    "grainSize": (0.5, 2),
+
+# Every look outside film: (name, tier, tags, swatch, params, stock, optics).
+# One idea per collection, one use of it per look, quiet to bold after the
+# first, which is free and shows the idea whole. Tuned by eye on portraits of
+# light and dark skin, a night street, food and a landscape, then measured:
+# no two looks closer than 4 in mean Lab distance, no member look closer than
+# 5 to a free one.
+LOOKS = {
+    # Colour separation: skin and surroundings pulled apart.
+    "cinematic": [
+        ("Opening Night", "free", ["teal", "orange", "skin", "amber"], ["#E6A468", "#123F4A"],
+         dict(warmth=0.13, vignette=0.20),
+         tone([1.70, 1.34, 1.04], mid=[0.84, 0.94, 0.98], white=[0.99, 0.92, 0.78], black=[0.001, 0.014, 0.020],
+              purity=0.12, g_from_b=0.20, g_from_r=0.09, density=0.35, halation=0.15), None),
+        ("Last Reel", "free", ["silver", "desaturated", "bleach", "hard"], ["#D9D6CE", "#17191A"],
+         dict(exposure=0.12, warmth=-0.06, vignette=0.16, grain=0.16),
+         tone([2.05, 2.0, 1.92], mid=[1.0, 1.05, 1.08], white=[0.97, 0.99, 0.98], black=[0.001, 0.002, 0.004], purity=-0.36, chroma=0.0), None),
+        ("Pastel Set", "member", ["pastel", "pink", "mint", "theatre", "airy"], ["#F3C6C4", "#8FBFB2"],
+         dict(exposure=0.24, tint=0.04, fade=0.10),
+         tone([1.34, 1.18, 1.16], mid=[1.24, 1.12, 1.12], white=[1.0, 0.90, 0.89], black=[0.004, 0.022, 0.020],
+              purity=-0.14, b_from_g=0.22, g_from_b=0.10), None),
+        ("Underpass", "member", ["sodium", "orange", "green", "street", "night"], ["#F0A030", "#1E3A22"],
+         dict(warmth=0.42, tint=-0.10, vignette=0.30, grain=0.14),
+         tone([1.70, 1.42, 1.30], mid=[1.06, 0.92, 0.44], white=[0.98, 0.86, 0.46], black=[0.003, 0.014, 0.006],
+              purity=-0.18, density=0.3, halation=0.45, size=1.4), None),
+        ("Night Shoot", "member", ["day for night", "blue", "cold", "moonlight"], ["#7FA0C8", "#0A1428"],
+         dict(exposure=-0.34, warmth=-0.30, vignette=0.34),
+         tone([1.42, 1.36, 1.22], mid=[0.66, 0.86, 1.22], white=[0.84, 0.92, 0.98], black=[0.001, 0.003, 0.010],
+              purity=-0.24, g_from_b=0.05), None),
+    ],
+    # The filter in front of the lens decides how colours turn to grey.
+    "noir": [
+        ("Graphite", "free", ["red filter", "bright skin", "dramatic sky"], ["#E6E2DC", "#202022"],
+         dict(exposure=0.10, grain=0.14, vignette=0.16),
+         tone(1.72, mid=1.10, white=0.97, black=0.003, mono=[0.90, 0.10, 0.0], chroma=0.0), None),
+        ("Silver Gelatin", "free", ["toned", "warm paper", "selenium", "print"], ["#D8C4A4", "#2A2630"],
+         dict(exposure=0.02, grain=0.18, vignette=0.12),
+         tone([1.28, 1.36, 1.52], mid=[1.14, 0.96, 0.74], white=[0.96, 0.89, 0.74], black=[0.014, 0.010, 0.016],
+              mono=[0.30, 0.50, 0.20], chroma=0.0), None),
+        ("Blue Plate", "member", ["orthochromatic", "freckles", "antique", "pale sky"], ["#D4D8DC", "#26282C"],
+         dict(exposure=0.24, grain=0.10, vignette=0.10),
+         tone([1.48, 1.46, 1.42], mid=[0.92, 0.96, 1.02], white=[0.91, 0.93, 0.95], black=[0.005, 0.006, 0.009],
+              mono=[0.04, 0.40, 0.56], chroma=0.0), None),
+        ("Chalk", "member", ["high key", "white", "airy", "minimal"], ["#FAF9F7", "#9A9A9A"],
+         dict(exposure=0.50),
+         tone(1.56, mid=1.45, white=0.99, black=0.004, mono=[0.55, 0.38, 0.07], chroma=0.0),
+         dict(bloom=0.35, bloomSize=1.2, bloomThreshold=0.45)),
+        ("Onyx", "member", ["low key", "dark", "dramatic", "single light"], ["#8A8A8C", "#050506"],
+         dict(exposure=-0.06, grain=0.20, vignette=0.80),
+         tone(2.05, mid=0.62, white=0.93, black=0.0005, mono=[0.62, 0.32, 0.06], chroma=0.0), None),
+    ],
+    # Air between the camera and the subject.
+    "haze": [
+        ("Chiffon", "free", ["milk glass", "bright", "diffused", "skin"], ["#F6EFEA", "#B9A9A6"],
+         dict(exposure=0.22, warmth=0.03),
+         tone(1.24, mid=[1.14, 1.09, 1.06], white=0.98, black=0.008, purity=-0.04),
+         dict(mist=0.42, mistSize=1.0, edgeBlur=0.5, veil=0.06, veilTint=[1.0, 0.95, 0.93], bloom=0.5, bloomSize=1.4)),
+        ("Velours", "free", ["matte", "faded", "linen", "warm white"], ["#E6D8C2", "#7A6C62"],
+         dict(warmth=0.16, exposure=0.10, fade=0.46, grain=0.12),
+         tone([1.16, 1.12, 1.06], mid=[1.14, 1.02, 0.88], white=[0.94, 0.89, 0.78], black=[0.016, 0.012, 0.012],
+              purity=-0.08), None),
+        ("Morning Room", "member", ["dust", "window light", "warm", "golden"], ["#F6D49A", "#7E5E46"],
+         dict(warmth=0.16, exposure=0.02),
+         tone([1.30, 1.24, 1.18], mid=[1.05, 0.96, 0.84], white=[0.98, 0.93, 0.80], black=0.006, purity=0.02),
+         dict(veil=0.21, veilTint=[1.0, 0.70, 0.36], veilShape=2, bloom=0.2)),
+        ("Low Cloud", "member", ["fog", "mist", "grey", "blue", "quiet"], ["#C9D3DA", "#5F6E7A"],
+         dict(warmth=-0.12),
+         tone([1.16, 1.14, 1.10], mid=[0.92, 0.98, 1.06], white=[0.90, 0.93, 0.95], black=0.008, purity=-0.24),
+         dict(veil=0.25, veilTint=[0.50, 0.59, 0.68], veilShape=1, mist=0.18, mistSize=1.4)),
+        ("Rain Window", "member", ["rain", "cool", "blurred edges", "melancholy"], ["#8FA6A8", "#23343A"],
+         dict(warmth=-0.18, tint=-0.08, exposure=-0.08, fade=0.16),
+         tone([1.28, 1.20, 1.14], mid=[0.72, 0.88, 0.92], white=[0.84, 0.92, 0.92], black=[0.004, 0.010, 0.013],
+              purity=-0.40, g_from_b=0.05),
+         dict(edgeBlur=1.0, mistSize=1.7, mist=0.10, veil=0.07, veilTint=[0.45, 0.60, 0.64], veilShape=3)),
+    ],
+    # A diffusion filter on the lens: bright things spill, eyes stay sharp.
+    "glow": [
+        ("Gilt", "free", ["golden", "warm", "black mist", "skin"], ["#F2D79A", "#8A5A2A"],
+         dict(warmth=0.20, exposure=0.04, vignette=0.10),
+         tone([1.42, 1.34, 1.26], mid=[1.06, 0.95, 0.78], white=[0.99, 0.93, 0.78], black=[0.003, 0.002, 0.003],
+              purity=0.10, g_from_r=0.05, density=0.2),
+         dict(bloom=1.0, bloomSize=1.3, bloomThreshold=0.08, bloomTint=[1.0, 0.74, 0.38], mist=0.14, mistSize=0.9)),
+        ("Candlelight", "free", ["candle", "warm", "dark", "intimate"], ["#F29A3E", "#2A0F06"],
+         dict(warmth=0.46, exposure=-0.10, vignette=0.80),
+         tone([1.40, 1.48, 1.62], mid=[1.02, 0.66, 0.34], white=[0.99, 0.84, 0.52], black=[0.004, 0.001, 0.001],
+              purity=-0.10, density=0.2),
+         dict(bloom=0.75, bloomSize=1.4, bloomThreshold=0.14, bloomTint=[1.0, 0.52, 0.18])),
+        ("Lumière", "member", ["white mist", "dreamy", "bridal", "bright"], ["#FFF6EC", "#C9A99A"],
+         dict(exposure=0.26),
+         tone([1.18, 1.16, 1.14], mid=[1.06, 1.02, 1.0], white=0.99, black=0.012, purity=0.06),
+         dict(bloom=1.0, bloomSize=2.0, bloomThreshold=0.08, bloomTint=[1.0, 0.95, 0.92], mist=0.30, mistSize=1.6)),
+        ("Champagne", "member", ["star", "sparkle", "party", "glitter", "diamond"], ["#F6E3B8", "#3A2C1E"],
+         dict(warmth=0.06, exposure=0.02, vignette=0.14),
+         tone([1.62, 1.56, 1.46], mid=[0.92, 0.84, 0.74], white=[1.0, 0.96, 0.84], black=0.002, purity=-0.12),
+         dict(star=1.0, bloom=0.45, bloomSize=0.7, bloomThreshold=0.3, bloomTint=[1.0, 0.84, 0.54])),
+        ("Eclipse", "member", ["halo", "red", "ring", "halation", "bold"], ["#FF5A2A", "#14080A"],
+         dict(warmth=-0.04, exposure=0.02, vignette=0.24),
+         tone([1.66, 1.62, 1.48], mid=[0.96, 0.78, 0.80], white=[0.98, 0.95, 0.92], black=0.002, purity=0.10, halation=1.0, size=2.0),
+         dict(bloom=0.9, bloomSize=1.1, bloomThreshold=0.18, bloomTint=[1.0, 0.16, 0.06])),
+    ],
+    # A video signal, not a warm filter.
+    "retro": [
+        ("Rewind", "free", ["home video", "colour fringe", "outlined"], ["#C9B6D6", "#2E2A5A"],
+         dict(exposure=0.22, warmth=-0.08, tint=0.06, grain=0.30, grainSize=1.8, fade=0.10),
+         tone([1.50, 1.46, 1.42], mid=[1.0, 0.98, 1.06], white=0.99, black=[0.010, 0.008, 0.016], purity=0.16, chroma=0.8, softness=0.8),
+         dict(smear=0.8, ringing=0.85, frame=1, bloom=0.4, bloomSize=0.8, bloomThreshold=0.5)),
+        ("Tracking", "free", ["glitch", "noise", "torn", "damaged"], ["#A8B6C4", "#1E2430"],
+         dict(exposure=0.02, warmth=-0.20, grain=0.50, grainSize=1.9, fade=0.24),
+         tone([1.30, 1.36, 1.30], mid=[0.80, 0.96, 1.08], white=[0.92, 0.96, 0.98], black=[0.006, 0.012, 0.020], purity=-0.16, chroma=0.9, softness=0.9),
+         dict(smear=1.0, ringing=0.6, tear=1.0, tapeNoise=1.0, echo=0.35)),
+        ("Third Copy", "member", ["faded", "ghost", "long play", "memory"], ["#E0B8A0", "#5A4A58"],
+         dict(exposure=0.10, warmth=0.12, tint=0.16, grain=0.44, grainSize=2.0, fade=0.34),
+         tone([1.20, 1.26, 1.22], mid=[1.22, 0.96, 0.98], white=[0.94, 0.84, 0.80], black=[0.030, 0.016, 0.026], purity=-0.12, chroma=0.7, softness=1.0),
+         dict(smear=1.0, echo=1.0, mist=0.25, mistSize=0.4, tapeNoise=0.2)),
+        ("Arcade", "member", ["television", "phosphor", "scan lines", "screen", "crt"], ["#6AE0D0", "#1A1030"],
+         dict(exposure=0.22, warmth=-0.10),
+         tone([1.95, 1.88, 1.84], mid=[1.06, 1.14, 1.26], white=1.0, black=[0.004, 0.004, 0.010], purity=0.24),
+         dict(lines=0.7, phosphor=0.7, frame=2, bloom=0.55, bloomSize=0.7, bloomThreshold=0.25, smear=0.25)),
+        ("Two Megapixels", "member", ["y2k", "2000s", "digital camera", "flash", "cool white"], ["#EAF2FA", "#2A3440"],
+         dict(exposure=0.32, warmth=-0.20, grain=0.42, grainSize=2.0, vignette=0.55),
+         tone([1.90, 1.86, 1.74], mid=[1.0, 1.06, 1.12], white=[0.99, 1.0, 1.0], black=[0.002, 0.003, 0.006], purity=0.12, chroma=1.0),
+         dict(ringing=1.0)),
+    ],
+    # Hard southern light on named materials.
+    "riviera": [
+        ("Riviera", "free", ["noon", "vivid", "white stone", "turquoise", "sea"], ["#F6EFDC", "#1E8A9A"],
+         dict(exposure=0.24, warmth=0.05),
+         tone([1.54, 1.48, 1.44], mid=[1.06, 1.06, 1.0], white=[0.99, 0.98, 0.94], black=[0.002, 0.003, 0.005],
+              purity=0.26, g_from_b=0.28, density=0.35), None),
+        ("Lido", "free", ["pool", "cyan", "aqua", "cool"], ["#7FDCE0", "#0E5A6E"],
+         dict(exposure=0.16, warmth=-0.24, tint=-0.12),
+         tone([1.28, 1.20, 1.16], mid=[0.80, 1.14, 1.20], white=[0.94, 0.99, 0.98], black=[0.002, 0.018, 0.026],
+              purity=0.20, g_from_b=0.26, b_from_g=0.10, density=0.2), None),
+        ("Limoncello", "member", ["yellow", "lemon", "bright", "citrus"], ["#F6E05A", "#8AA6B8"],
+         dict(exposure=0.24, warmth=0.24, tint=-0.10),
+         tone([1.30, 1.28, 1.70], mid=[1.12, 1.14, 0.60], white=[0.99, 0.97, 0.66], black=[0.006, 0.010, 0.030],
+              purity=0.16, g_from_r=0.05), None),
+        ("Terracotta", "member", ["red", "orange", "clay", "olive", "earth"], ["#C8542E", "#4E5A2A"],
+         dict(exposure=0.12, warmth=0.24, tint=0.04, vignette=0.12),
+         tone([1.36, 1.42, 1.44], mid=[1.10, 0.74, 0.58], white=[0.95, 0.86, 0.74], black=[0.010, 0.004, 0.003],
+              purity=0.16, r_from_g=0.14, density=0.7), None),
+        ("Late Sun", "member", ["sunset", "gold", "plum", "golden hour"], ["#F6B45A", "#4A2448"],
+         dict(exposure=0.06, warmth=0.26, tint=0.12),
+         tone([1.36, 1.44, 1.12], mid=[1.16, 0.84, 0.84], white=[1.0, 0.90, 0.64], black=[0.014, 0.003, 0.024],
+              purity=0.18, density=0.3),
+         dict(veil=0.09, veilTint=[1.0, 0.50, 0.16], veilShape=2)),
+    ],
+    # Which lamp is on.
+    "nocturne": [
+        ("Nocturne", "free", ["moon", "silver", "blue", "cool"], ["#9AB0C8", "#0E1622"],
+         dict(exposure=-0.12, warmth=-0.22, vignette=0.38),
+         tone([1.62, 1.54, 1.42], mid=[0.64, 0.72, 0.84], white=[0.90, 0.95, 1.0], black=[0.0005, 0.001, 0.003],
+              purity=-0.38, chroma=0.1), None),
+        ("Velvet Hour", "free", ["red", "warm black", "wine", "opera"], ["#B03A3E", "#160608"],
+         dict(exposure=-0.10, warmth=0.12, tint=0.14, vignette=0.50),
+         tone([1.44, 1.74, 1.66], mid=[0.90, 0.46, 0.46], white=[0.95, 0.80, 0.74], black=[0.008, 0.001, 0.002],
+              purity=0.06, density=0.6), None),
+        ("Lamplight", "member", ["tungsten", "amber", "blue window", "interior"], ["#F0B060", "#122448"],
+         dict(exposure=-0.04, warmth=0.08, vignette=0.24),
+         tone([1.96, 1.50, 0.98], mid=[0.92, 0.74, 0.66], white=[1.0, 0.88, 0.54], black=[0.001, 0.003, 0.016],
+              purity=0.10, halation=0.25, density=0.2), None),
+        ("Neon Rain", "member", ["neon", "magenta", "cyan", "city", "wet"], ["#F04AA8", "#0A3A5A"],
+         dict(exposure=0.04, tint=0.22, warmth=-0.16, vignette=0.24),
+         tone([1.76, 1.62, 1.30], mid=[0.92, 0.60, 1.06], white=[1.0, 0.84, 0.99], black=[0.002, 0.006, 0.024],
+              purity=0.20, b_from_g=0.12, g_from_b=0.06, density=0.4),
+         dict(bloom=0.6, bloomSize=1.0, bloomThreshold=0.25, bloomTint=[1.0, 0.40, 0.86])),
+        ("Last Train", "member", ["fluorescent", "green", "flat", "subway", "street"], ["#C8DCA8", "#1E3A30"],
+         dict(exposure=0.02, tint=-0.30, warmth=-0.06, vignette=0.12, grain=0.14),
+         tone([1.22, 1.16, 1.18], mid=[0.70, 0.96, 0.66], white=[0.88, 0.96, 0.78], black=[0.003, 0.014, 0.009],
+              purity=-0.22, b_from_g=0.05), None),
+    ],
+    # Glass in front of the lens.
+    "prism": [
+        ("Prism", "free", ["refraction", "colour split", "chromatic", "edges"], ["#D9B8F0", "#2A3E8A"],
+         dict(exposure=0.08, vignette=0.06),
+         tone([1.40, 1.38, 1.32], mid=[1.0, 0.94, 1.14], white=[0.98, 0.95, 1.0], black=[0.004, 0.003, 0.010], purity=0.24),
+         dict(split=0.9, edgeBlur=0.25, mistSize=0.5, bloom=0.2)),
+        ("Spectre", "free", ["rainbow", "spectrum", "flare", "band"], ["#F0C0D0", "#5A8AD0"],
+         dict(exposure=0.10, warmth=0.03),
+         tone(1.26, mid=[1.06, 1.0, 1.04], white=[0.99, 0.96, 0.96], black=[0.005, 0.004, 0.008], purity=0.08),
+         dict(spectrum=0.62, mist=0.12, mistSize=0.8, bloom=0.3, bloomTint=[1.0, 0.86, 0.92])),
+        ("Double Take", "member", ["double exposure", "ghost", "multiple", "motion"], ["#E8D8C8", "#3E3A56"],
+         dict(exposure=0.10, warmth=0.04, vignette=0.10),
+         tone([1.34, 1.36, 1.22], mid=[1.04, 0.92, 0.86], white=[0.99, 0.94, 0.86], black=[0.003, 0.003, 0.010], purity=0.10),
+         dict(ghost=1.0, split=0.3)),
+        ("Electric Rose", "member", ["gel", "magenta", "cyan", "neon", "studio", "party"], ["#FF3AA0", "#14C8E0"],
+         dict(exposure=0.12, vignette=0.14),
+         tone([1.52, 1.46, 1.44], mid=[0.98, 0.92, 1.0], white=0.99, black=[0.002, 0.002, 0.006], purity=0.12),
+         dict(gel=0.88, gelLeft=[1.75, 0.34, 1.10], gelRight=[0.26, 1.18, 1.55], bloom=0.2)),
+        ("Glasshouse", "member", ["kaleidoscope", "facets", "mirror", "crystal"], ["#C8E0E8", "#5A3A7A"],
+         dict(exposure=0.06),
+         tone([1.38, 1.34, 1.30], mid=[0.94, 1.0, 1.10], white=[0.97, 0.98, 1.0], black=[0.003, 0.005, 0.010], purity=0.14),
+         dict(facets=1.0, split=0.55, bloom=0.3)),
+    ],
+    # Weather and materials.
+    "seasons": [
+        ("First Snow", "free", ["winter", "snow", "white", "bright", "cool"], ["#EEF3F8", "#8A9AAC"],
+         dict(exposure=0.40, warmth=-0.10, fade=0.06),
+         tone([1.30, 1.28, 1.22], mid=[1.18, 1.24, 1.34], white=[0.97, 0.99, 1.0], black=[0.005, 0.007, 0.012], purity=-0.20), None),
+        ("Frost", "free", ["winter", "ice", "blue", "hard light", "cold"], ["#A8CCF0", "#16365E"],
+         dict(exposure=0.10, warmth=-0.36, vignette=0.10),
+         tone([1.78, 1.62, 1.36], mid=[0.72, 0.96, 1.28], white=[0.94, 0.98, 1.0], black=[0.001, 0.006, 0.020],
+              purity=-0.06, g_from_b=0.08), None),
+        ("Valentine", "member", ["pink", "rose", "love", "blush", "soft"], ["#F6A8B8", "#8A3A50"],
+         dict(exposure=0.18, tint=0.30, warmth=0.08, fade=0.12),
+         tone([1.18, 1.30, 1.20], mid=[1.34, 0.86, 1.02], white=[1.0, 0.88, 0.91], black=[0.014, 0.004, 0.010], purity=0.08),
+         dict(bloom=0.45, bloomSize=1.3, bloomThreshold=0.2, bloomTint=[1.0, 0.62, 0.72])),
+        ("Harvest", "member", ["autumn", "fall", "brown", "gold", "leaves"], ["#D08A30", "#4A3014"],
+         dict(warmth=0.22, exposure=0.06, vignette=0.16, grain=0.10),
+         tone([1.34, 1.34, 1.46], mid=[1.12, 0.78, 0.40], white=[0.98, 0.86, 0.58], black=[0.014, 0.006, 0.003],
+              purity=-0.10, r_from_g=0.16, g_from_b=0.10, density=0.3), None),
+        ("Evergreen", "member", ["winter", "green", "forest", "pine", "holiday"], ["#4E7A5A", "#0C2418"],
+         dict(warmth=0.04, tint=-0.14, exposure=0.12, vignette=0.20),
+         tone([1.62, 1.40, 1.46], mid=[0.80, 0.86, 0.66], white=[0.98, 0.94, 0.82], black=[0.001, 0.012, 0.007],
+              purity=0.10, b_from_g=0.10, density=0.4), None),
+        ("Mulled", "member", ["winter", "wine", "spice", "red", "holiday"], ["#A8342E", "#2C0A14"],
+         dict(warmth=0.20, tint=0.14, exposure=0.10, vignette=0.18),
+         tone([1.30, 1.58, 1.24], mid=[1.22, 0.68, 0.66], white=[1.0, 0.84, 0.58], black=[0.016, 0.002, 0.018],
+              purity=0.10, g_from_r=0.04, density=0.4), None),
+        ("New Year", "member", ["star", "midnight", "gold", "fireworks", "sparkle", "party"], ["#F2D27A", "#0A0E20"],
+         dict(exposure=-0.04, vignette=0.40),
+         tone([2.00, 1.76, 1.34], mid=[0.76, 0.66, 0.62], white=[1.0, 0.92, 0.70], black=[0.0005, 0.002, 0.010],
+              purity=0.0),
+         dict(star=0.9, bloom=0.4, bloomSize=1.0, bloomThreshold=0.3, bloomTint=[1.0, 0.80, 0.44])),
+    ],
 }
-
-# Seasonal looks get their own tints so a Valentine look reads as one.
-SEASON_TINTS = {
-    "Winter Atelier": dict(warmth=-0.2, shadowsTint=[0.92, 0.97, 1.08]),
-    "First Snow": dict(warmth=-0.14, exposure=0.1, fade=0.12),
-    "Frost": dict(warmth=-0.26, saturation=-0.14),
-    "Mulled": dict(warmth=0.24, tint=0.06, saturation=0.08),
-    "Evergreen": dict(tint=-0.12, saturation=0.06, shadowsTint=[0.94, 1.04, 0.98]),
-    "Valentine": dict(tint=0.18, warmth=0.08, bloom=0.2, highlightsTint=[1.08, 0.96, 1.0]),
-    "Harvest": dict(warmth=0.2, saturation=0.1),
-    "Ember": dict(warmth=0.3, contrast=0.1, vignette=0.2),
-    "Masquerade": dict(contrast=0.2, saturation=-0.1, tint=0.1, vignette=0.3),
-    "New Year": dict(bloom=0.3, saturation=0.12, contrast=0.1),
-}
-
 
 def slug(name: str) -> str:
     out = "".join(c.lower() if c.isalnum() else "-" for c in name)
@@ -268,20 +432,13 @@ def slug(name: str) -> str:
     return out.strip("-")
 
 
-def combine(base: dict, *offsets: dict) -> dict:
-    params = dict(base)
-    for off in offsets:
-        for key, value in off.items():
-            if isinstance(value, list) or isinstance(value, bool):
-                params[key] = value
-            else:
-                params[key] = params.get(key, 0) + value
-    for key, value in list(params.items()):
-        if isinstance(value, (list, bool)):
-            continue
-        lo, hi = RANGES.get(key, (-1, 1))
-        params[key] = round(min(max(value, lo), hi), 3)
-    return params
+# Names used again for a different picture. Their old ids stay retired, so an
+# edit made with the old look does not suddenly turn into a kaleidoscope.
+REUSED_NAMES = {
+    "cinematic.last-reel", "cinematic.night-shoot", "noir.onyx", "noir.chalk", "haze.morning-room", "glow.champagne",
+    "retro.tracking", "retro.arcade", "nocturne.velvet-hour", "prism.spectre", "prism.electric-rose",
+    "prism.glasshouse", "seasons.new-year",
+}
 
 
 def check_name(name: str) -> None:
@@ -289,50 +446,43 @@ def check_name(name: str) -> None:
         assert bad not in name.lower(), f"denied term {bad!r} in {name!r}"
 
 
-def build_film(cid: str, tags: list) -> list:
-    looks = []
-    for name, tier, own_tags, swatch, params, stock in FILM:
-        check_name(name)
-        looks.append({
-            "id": f"{cid}.{slug(name)}",
-            "name": name,
-            "collection": cid,
-            "tier": tier,
-            "tags": tags + [t for t in own_tags if t not in tags],
-            "lut": None,
-            "params": {**params, "film": stock},
-            "swatch": swatch,
-        })
-    return looks
+def entry(cid: str, tags: list, name: str, tier: str, own_tags: list, swatch: list, params: dict) -> dict:
+    check_name(name)
+    look_id = f"{cid}.{slug(name)}"
+    return {
+        "id": look_id + "-2" if look_id in REUSED_NAMES else look_id,
+        "name": name,
+        "collection": cid,
+        "tier": tier,
+        "tags": tags + [t for t in own_tags if t not in tags],
+        "lut": None,
+        "params": params,
+        "swatch": swatch,
+    }
 
 
 def build() -> dict:
     collections, looks = [], []
-    for cid, cname, tagline, base, swatch, tags, names in COLLECTIONS:
+    for cid, cname, tagline, tags in COLLECTIONS:
         collections.append({"id": cid, "name": cname, "tagline": tagline})
         if cid == "film-analog":
-            looks.extend(build_film(cid, tags))
-            continue
-        assert len(names) == 10, cid
-        for i, name in enumerate(names):
-            check_name(name)
-            params = combine(base, VARIATIONS[i], SEASON_TINTS.get(name, {}))
-            looks.append({
-                "id": f"{cid}.{slug(name)}",
-                "name": name,
-                "collection": cid,
-                "tier": "free" if i < FREE_PER_COLLECTION else "member",
-                "tags": tags,
-                "lut": None,
-                "params": params,
-                "swatch": swatch,
-            })
+            for name, tier, own_tags, swatch, params, stock in FILM:
+                looks.append(entry(cid, tags, name, tier, own_tags, swatch, {**params, "film": stock}))
+        else:
+            for name, tier, own_tags, swatch, params, stock, optics in LOOKS[cid]:
+                extra = {"optics": optics} if optics else {}
+                looks.append(entry(cid, tags, name, tier, own_tags, swatch, {**params, "film": stock, **extra}))
     # Measured by NearestFreeLookTest over the sample photos; see its comment to refresh.
     nearest = json.loads(NEAREST.read_text(encoding="utf-8")) if NEAREST.exists() else {}
     for look in looks:
         if look["tier"] == "member" and look["id"] in nearest:
             look["nearestFree"] = nearest[look["id"]]
-    return {"version": 2, "collections": collections, "looks": looks}
+    ids = {look["id"]: look for look in looks}
+    retired = json.loads(RETIRED.read_text(encoding="utf-8")) if RETIRED.exists() else {}
+    for old, new in retired.items():
+        assert old not in ids, f"{old} is retired but still in the catalogue"
+        assert new in ids, f"{old} points to {new}, which does not exist"
+    return {"version": 3, "collections": collections, "looks": looks, "retired": retired}
 
 
 def main() -> int:

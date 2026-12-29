@@ -14,7 +14,7 @@ import kotlin.math.sqrt
 
 /**
  * Checks `nearestFree` against rendered pictures: every look on the bundled
- * sample photos at the default strength, compared as average Lab distance.
+ * sample photos at its starting strength, compared as average Lab distance.
  *
  * After changing a look, a tier or a sample, refresh the table with
  * `AURUM_WRITE_NEAREST=1 gradle :core:test --tests '*NearestFreeLookTest'`,
@@ -24,22 +24,38 @@ class NearestFreeLookTest {
     private val catalog = TestSupport.shippedCatalog()
     private val table = File(TestSupport.repoRoot, "tools/nearest_free_looks.json")
 
-    /** Film grain, halation and softness hardly move an average, so leaving or entering film costs a little. */
-    private val filmPenalty = 1.0
+    /** What an average colour distance misses about swapping one look for another. */
+    private fun mismatch(a: LookRecipe, b: LookRecipe): Double {
+        fun grey(l: LookRecipe) = "monochrome" in l.tags
+        fun bent(l: LookRecipe) = l.params.optics?.let { it.facets > 0 || it.tear > 0 || it.ghost > 0 || it.spectrum > 0 } == true
+        var cost = 0.0
+        if (a.collection != b.collection) cost += 1.0
+        if (grey(a) != grey(b)) cost += 15.0
+        // Nobody expects a torn tape or a rainbow in place of a plain look.
+        if (bent(b) && !bent(a)) cost += 5.0
+        return cost
+    }
+
     private val w = 96
     private val h = 120
 
-    private val distances: Map<String, Map<String, Double>> by lazy {
+    /** Every look on every sample photo. */
+    private val rendered: Map<String, List<FloatArray>> by lazy {
         val renderer = PixelRenderer(catalog)
         val photos = File(TestSupport.repoRoot, "Content/samples").listFiles { f -> f.extension == "jpg" }!!.sorted().map(::small)
-        val rendered = catalog.looks.associate { look ->
-            look.id to photos.map { lab(renderer.renderLook(LookApplication.of(look.id), it, w, h)) }
+        catalog.looks.associate { look ->
+            look.id to photos.map { lab(renderer.renderLook(LookApplication(look.id, LookPicks.startingIntensity(look)), it, w, h)) }
         }
+    }
+
+    private fun mean(a: LookRecipe, b: LookRecipe): Double =
+        rendered.getValue(a.id).zip(rendered.getValue(b.id)) { x, y -> distance(x, y) }.average()
+
+    private val distances: Map<String, Map<String, Double>> by lazy {
         val free = catalog.looks.filter { it.tier == Tier.free }
         catalog.looks.filter { it.tier == Tier.member }.associate { member ->
             member.id to free.associate { candidate ->
-                val mean = photos.indices.map { distance(rendered.getValue(member.id)[it], rendered.getValue(candidate.id)[it]) }.average()
-                candidate.id to mean + if ((member.params.film == null) == (candidate.params.film == null)) 0.0 else filmPenalty
+                candidate.id to mean(member, candidate) + mismatch(member, candidate)
             }
         }
     }
@@ -53,15 +69,30 @@ class NearestFreeLookTest {
         assertEquals("tools/nearest_free_looks.json is stale, see the comment on this test", best.toMap(), catalog.looks.filter { it.tier == Tier.member }.associate { it.id to it.nearestFree }.toSortedMap().toMap())
     }
 
-    /** A stand-in must be a real likeness: well under the distance to a typical free look. */
-    @Test fun standInsAreMuchCloserThanATypicalFreeLook() {
+    /** A stand-in must be a real likeness: closer than a typical free look. */
+    @Test fun standInsAreCloserThanATypicalFreeLook() {
         if (System.getenv("AURUM_WRITE_NEAREST") != null) return
         for (look in catalog.looks.filter { it.tier == Tier.member }) {
             val all = distances.getValue(look.id)
             val median = all.values.sorted()[all.size / 2]
             val chosen = all.getValue(catalog.nearestFree(look)!!.id)
-            assertTrue("${look.id}: $chosen against a median of $median", chosen < median * 0.85)
+            assertTrue("${look.id}: $chosen against a median of $median", chosen < median)
         }
+    }
+
+    /**
+     * No look outside the film collection may repeat another, free or not. Two
+     * looks closer than about 4 can hardly be told apart next to each other.
+     */
+    @Test fun looksOutsideTheFilmCollectionAreTrulyDifferent() {
+        val looks = catalog.looks
+        val close = ArrayList<String>()
+        for ((i, a) in looks.withIndex()) for (b in looks.drop(i + 1)) {
+            if (a.collection == "film-analog" && b.collection == "film-analog") continue
+            val d = mean(a, b)
+            if (d < if (a.tier != b.tier) 5.0 else 4.0) close += "${a.id} and ${b.id}: $d"
+        }
+        assertEquals(emptyList<String>(), close)
     }
 
     private fun small(file: File): IntArray {

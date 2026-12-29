@@ -143,7 +143,7 @@ public final class StudioViewModel: ObservableObject, Identifiable {
         self.currentEntitlement = entitlement
         self.scheduler = PreviewScheduler(engine: deps.engine)
         self.touching = deps.touching(document)
-        self.favouriteLookIDs = deps.preferences.favouriteLookIDs
+        self.favouriteLookIDs = Set(deps.preferences.favouriteLookIDs.map(catalog.currentID(of:)))
         let vibes = deps.preferences.vibes
         self.selectedCollectionID = vibes.first(where: { id in deps.catalog.collections.contains { $0.id == id } })
             ?? deps.catalog.collections.first?.id ?? ""
@@ -435,7 +435,7 @@ public final class StudioViewModel: ObservableObject, Identifiable {
 
     public var activeLook: LookApplication? {
         document.activeLookIndex.flatMap { i -> LookApplication? in
-            if case .look(let l) = document.operations[i].kind { return l }
+            if case .look(let l) = document.operations[i].kind { return catalog.current(l) }
             return nil
         }
     }
@@ -498,8 +498,8 @@ public final class StudioViewModel: ObservableObject, Identifiable {
     }
 
     public func toggleFavourite(_ lookID: String) {
-        deps.preferences.toggleFavourite(lookID)
-        favouriteLookIDs = deps.preferences.favouriteLookIDs
+        if favouriteLookIDs.remove(lookID) == nil { favouriteLookIDs.insert(lookID) }
+        deps.preferences.favouriteLookIDs = favouriteLookIDs
     }
 
     /// Requests a thumbnail of the user's photo with a look applied. Cached by the engine.

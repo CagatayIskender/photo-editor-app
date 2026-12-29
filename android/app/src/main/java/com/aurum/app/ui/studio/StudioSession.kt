@@ -582,7 +582,7 @@ class StudioSession(
 
     // ---------------------------------------------------------------- favourites and presets
 
-    var favouriteLookIDs by mutableStateOf(container.prefs.favouriteLookIDs)
+    var favouriteLookIDs by mutableStateOf(container.prefs.favouriteLookIDs.mapTo(mutableSetOf(), container.catalog::currentID).toSet())
         private set
 
     fun toggleFavourite(lookID: String) {

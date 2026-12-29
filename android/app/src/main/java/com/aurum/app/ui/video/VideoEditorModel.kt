@@ -500,7 +500,7 @@ class VideoEditorModel(context: Context, val container: AppContainer, draft: Vid
     // ---------------------------------------------------------------- look
 
     val activeLook: LookApplication?
-        get() = project.operations.lastOrNull { it.kind is OperationKind.Look }?.let { (it.kind as OperationKind.Look).look }
+        get() = project.operations.lastOrNull { it.kind is OperationKind.Look }?.let { catalog.current((it.kind as OperationKind.Look).look) }
 
     /** Grades the whole video with a look. Tapping the active look removes it. */
     fun selectLook(lookID: String) {

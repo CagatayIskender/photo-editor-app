@@ -101,7 +101,7 @@ class LookPicksTest {
 
     private companion object {
         val EXPECTED = listOf(
-            "riviera.riviera", "film-analog.corner-store", "noir.charcoal",
+            "riviera.riviera", "film-analog.corner-store", "film-analog.darkroom",
             "film-analog.linen", "film-analog.slide-night", "retro.rewind",
         )
     }

@@ -3,6 +3,7 @@ package com.aurum.core.render
 import com.aurum.core.EditOperation
 import com.aurum.core.FilmStock
 import com.aurum.core.LookCatalog
+import com.aurum.core.LookOptics
 import com.aurum.core.OperationKind
 import kotlin.math.max
 
@@ -31,6 +32,8 @@ class VideoGrade(
      * adds leak, halation and grain before the table, as [FilmRenderer] does.
      */
     val film: FilmStock? = null,
+    /** The same look's optics, scaled by its intensity. */
+    val optics: LookOptics? = null,
 ) {
     val isIdentity: Boolean get() = lut == null && bloom <= 0 && lightLeak <= 0 && vignette == 0.0 && grain <= 0
 
@@ -46,6 +49,7 @@ class VideoGrade(
             var grain = 0.0
             var grainSize = 1.0
             var film: FilmStock? = null
+            var optics: LookOptics? = null
             for (op in operations) {
                 if (!op.isEnabled) continue
                 when (val k = op.kind) {
@@ -57,6 +61,7 @@ class VideoGrade(
                         val amount = application.intensity.coerceIn(0.0, 1.0)
                         steps.add(amount to renderer.lookColour(p))
                         p.film?.let { film = it.copy(halation = it.halation * amount, dust = it.dust * amount) }
+                        p.optics?.let { optics = it.faded(amount) }
                         bloom += p.bloom * amount
                         leak += p.lightLeak * amount
                         vignette += p.vignette * amount
@@ -79,7 +84,7 @@ class VideoGrade(
                 }
             }
             val lut = if (steps.isEmpty()) null else bake(size, steps)
-            return VideoGrade(if (lut == null) 0 else size, lut, bloom, leak, vignette.coerceIn(-1.0, 1.0), grain, max(0.5, grainSize), film)
+            return VideoGrade(if (lut == null) 0 else size, lut, bloom, leak, vignette.coerceIn(-1.0, 1.0), grain, max(0.5, grainSize), film, optics)
         }
 
         private fun bake(n: Int, steps: List<Pair<Double, (Double, Double, Double) -> DoubleArray>>): FloatArray {

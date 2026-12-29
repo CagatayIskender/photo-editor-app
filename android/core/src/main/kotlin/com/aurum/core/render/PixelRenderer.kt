@@ -80,11 +80,15 @@ class PixelRenderer(private val catalog: LookCatalog) {
         if (application.intensity <= 0) return
         val recipe = catalog.look(application.lookID) ?: return
         val p = recipe.params.applying(application.refine)
+        if (p.film != null && p.optics?.bendsPicture == true) {
+            OpticsRenderer.bend(img, p.optics.bent(application.intensity.coerceAtMost(1.0)))
+        }
         val input = if (application.intensity < 1) img.px.copyOf(img.size) else null
 
         if (p.film != null) {
             FilmRenderer.apply(p, p.film, img, seed)
             if (input != null) img.mixFrom(input, application.intensity.toFloat())
+            if (p.optics != null && p.optics.frame > 0) OpticsRenderer.frame(img, p.optics.frame)
             return
         }
 

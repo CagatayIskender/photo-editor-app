@@ -39,12 +39,14 @@ public struct LookParameters: Codable, Equatable, Sendable {
     /// uses only exposure, warmth, tint, fade, grain, grainSize, vignette and
     /// lightLeak from the values above.
     public var film: FilmStock?
+    /// Glass, air, tape or a screen in front of the film. Only used together with `film`.
+    public var optics: LookOptics?
 
     public init() {}
 
     enum CodingKeys: String, CodingKey {
         case exposure, contrast, highlights, shadows, saturation, vibrance, warmth, tint
-        case fade, grain, grainSize, vignette, lightLeak, bloom, shadowsTint, highlightsTint, monochrome, film
+        case fade, grain, grainSize, vignette, lightLeak, bloom, shadowsTint, highlightsTint, monochrome, film, optics
     }
 
     public init(from decoder: Decoder) throws {
@@ -70,6 +72,7 @@ public struct LookParameters: Codable, Equatable, Sendable {
         highlightsTint = try c.decodeIfPresent([Double].self, forKey: .highlightsTint) ?? [1, 1, 1]
         monochrome = try c.decodeIfPresent(Bool.self, forKey: .monochrome) ?? false
         film = try c.decodeIfPresent(FilmStock.self, forKey: .film)
+        optics = try c.decodeIfPresent(LookOptics.self, forKey: .optics)
     }
 
     /// Applies the user's Refine overrides on top of the recipe.
