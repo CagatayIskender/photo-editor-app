@@ -40,12 +40,16 @@ public struct FilmStock: Codable, Equatable, Hashable, Sendable {
     public var dust: Double = 0
     /// Which light-leak shape to use, an index into `FilmLight.leaks`.
     public var leakStyle: Int = 0
+    /// 0...1, how much the colours of skin are held back from the look: in the
+    /// shade they get more light, and they keep their own hue. A look that goes
+    /// dark or cold needs it, or it swallows darker skin. See `SkinTone`.
+    public var skin: Double = 0
 
     public init() {}
 
     enum CodingKeys: String, CodingKey {
         case contrast, mid, white, black, couplers, density, mono
-        case halation, halationSize, softness, grainChroma, dust, leakStyle
+        case halation, halationSize, softness, grainChroma, dust, leakStyle, skin
     }
 
     /// Missing keys take their default. A list of the wrong length is an
@@ -75,7 +79,29 @@ public struct FilmStock: Codable, Equatable, Hashable, Sendable {
         grainChroma = try number(.grainChroma, 0.35)
         dust = try number(.dust, 0)
         leakStyle = try c.decodeIfPresent(Int.self, forKey: .leakStyle) ?? 0
+        skin = try number(.skin, 0)
     }
+}
+
+/// Which colours are skin, from the palest to the deepest, and what `FilmStock.skin` does for them.
+public enum SkinTone {
+    /// Extra light at full strength, in stops, for skin in the shade.
+    static let stops = 1.5
+    /// Share of the look's colour mixing that skin escapes at full strength.
+    static let own = 0.2
+
+    /// How much a linear colour looks like skin, 0...1. Skin of every depth
+    /// lies between red and yellow; how pure it is varies across one face, so
+    /// the limits are wide and soft, or a cheek would break into patches.
+    public static func likeness(_ r: Double, _ g: Double, _ b: Double) -> Double {
+        guard r > b else { return 0 }
+        let hue = (g - b) / (r - b)
+        let pure = Optics.smooth((r - b) / r / 0.75)
+        return pure * Optics.smooth((hue + 0.35) / 0.4) * (1 - Optics.smooth((hue - 0.40) / 0.55))
+    }
+
+    /// Share of `stops` a colour of linear luminance `y` gets: all of it in the shade, none when well lit.
+    public static func shade(_ y: Double) -> Double { 1 - Optics.smooth(log(max(y, 1e-4) / 0.02) / log(2) / 5) }
 }
 
 /// The colour half of the film pipeline: one pure function of a colour.
@@ -112,6 +138,7 @@ public struct FilmResponse: Sendable {
     let m: [Double]
     let density: Double
     let mono: [Double]?
+    let skin: Double
     let fade: Double, fadeTop: Double
     let gain: (Double, Double, Double)
 
@@ -125,6 +152,7 @@ public struct FilmResponse: Sendable {
         m = film.couplers
         density = film.density
         mono = film.mono
+        skin = film.skin
         fade = p.fade * 0.18
         fadeTop = 1 - p.fade * 0.04
         // The colour of the light: exposure, warmth and tint act before the film.
@@ -144,6 +172,7 @@ public struct FilmResponse: Sendable {
     /// The same, from linear light.
     func develop(_ r: Double, _ g: Double, _ b: Double) -> (Double, Double, Double) {
         var er = r * gain.0, eg = g * gain.1, eb = b * gain.2
+        let held = skin > 0 ? skin * SkinTone.likeness(r, g, b) : 0
         if let mono {
             let v = er * mono[0] + eg * mono[1] + eb * mono[2]
             er = v; eg = v; eb = v
@@ -155,18 +184,23 @@ public struct FilmResponse: Sendable {
                 er *= k; eg *= k; eb *= k
             }
         }
+        if held > 0 {
+            let k = pow(2, held * SkinTone.stops * SkinTone.shade(0.2126 * r + 0.7152 * g + 0.0722 * b))
+            er *= k; eg *= k; eb *= k
+        }
         // A little lens flare keeps the logarithm finite in pure colours.
         let l0 = log(er + Self.flare) / Self.ln2
         let l1 = log(eg + Self.flare) / Self.ln2
         let l2 = log(eb + Self.flare) / Self.ln2
-        func finish(_ curve: Curve, _ x: Double) -> Double {
+        func finish(_ curve: Curve, _ mixed: Double, _ own: Double) -> Double {
+            let x = mixed + (own - mixed) * held * SkinTone.own
             let y = Self.toSRGB(min(max(curve.value(x), 0), 1))
             return fade + y * (fadeTop - fade)
         }
         return (
-            finish(red, m[0] * l0 + m[1] * l1 + m[2] * l2),
-            finish(green, m[3] * l0 + m[4] * l1 + m[5] * l2),
-            finish(blue, m[6] * l0 + m[7] * l1 + m[8] * l2)
+            finish(red, m[0] * l0 + m[1] * l1 + m[2] * l2, l0),
+            finish(green, m[3] * l0 + m[4] * l1 + m[5] * l2, l1),
+            finish(blue, m[6] * l0 + m[7] * l1 + m[8] * l2, l2)
         )
     }
 

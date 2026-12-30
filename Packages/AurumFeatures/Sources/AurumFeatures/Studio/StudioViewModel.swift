@@ -41,7 +41,11 @@ public final class StudioViewModel: ObservableObject, Identifiable {
     @Published public var activeTool: StudioTool? = .looks {
         // The crop tool works on the photo before the crop.
         didSet {
-            if (activeTool == .crop) != (oldValue == .crop) { render() }
+            if (activeTool == .crop) != (oldValue == .crop) {
+                // The frame is drawn over the whole photo, so there is nothing to lay beside it.
+                if activeTool == .crop { isDivided = false }
+                render()
+            }
             if activeTool != .text { dropPendingText() }
         }
     }
@@ -71,6 +75,12 @@ public final class StudioViewModel: ObservableObject, Identifiable {
     @Published public var isComparing = false {
         didSet { if isComparing != oldValue { render() } }
     }
+
+    /// The original lies beside the edit, with a line between them.
+    @Published public private(set) var isDivided = false
+    /// The photo without looks or adjustments, in the crop it was last asked for.
+    @Published public private(set) var original: CGImage?
+    private var originalCrop: CropSpec?
 
     /// What was found in the photo; nil until it has been looked at.
     @Published public private(set) var analysis: SceneAnalysis?
@@ -304,6 +314,26 @@ public final class StudioViewModel: ObservableObject, Identifiable {
     func render() {
         scheduler.request(document, compareOriginal: isComparing, isFraming: activeTool == .crop, isLive: isInteracting)
         refreshDetail()
+        refreshOriginal()
+    }
+
+    public func toggleDivider() {
+        isDivided.toggle()
+        refreshOriginal()
+    }
+
+    /// Renders the original for the divider, once per crop.
+    private func refreshOriginal() {
+        let doc = document
+        guard isDivided, !isInteracting, originalCrop != doc.crop, let proxy else { return }
+        originalCrop = doc.crop
+        original = nil
+        Task {
+            let plain = await deps.engine.renderPreview(doc, proxy: proxy, compareOriginal: true)
+            guard originalCrop == doc.crop else { return }
+            original = plain
+            if plain == nil { originalCrop = nil }
+        }
     }
 
     // MARK: Looking closely

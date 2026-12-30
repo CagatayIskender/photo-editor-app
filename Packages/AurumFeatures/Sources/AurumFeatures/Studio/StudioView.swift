@@ -7,7 +7,8 @@ import AurumRender
 ///
 /// Gestures on the photo:
 /// - pinch zooms, and a double tap goes to the actual size and back;
-/// - press and hold shows the original;
+/// - press and hold shows the original, and the button in the corner lays it
+///   beside the edit;
 /// - swipe left or right on the whole photo moves to the next or previous
 ///   look while Looks is open; zoomed in, a finger moves the photo;
 /// - tap an overlay to select it, then drag, pinch and rotate it.
@@ -127,8 +128,6 @@ struct StudioView: View {
             }
             .accessibilityIdentifier("studio.close")
             Spacer(minLength: 0)
-            CompareButton(isComparing: $model.isComparing)
-                .disabled(model.isLoading || model.loadFailed)
             IconButton(.undo, label: String(localized: "Undo"), isEnabled: model.canUndo) { model.undo() }
                 .keyboardShortcut("z", modifiers: .command)
             IconButton(.redo, label: String(localized: "Redo"), isEnabled: model.canRedo) { model.redo() }
@@ -244,33 +243,6 @@ struct StudioView: View {
     }
 }
 
-/// Press and hold to see the photo as it was taken. The photo itself answers
-/// to the same press; this is the one that can be seen.
-private struct CompareButton: View {
-    @Binding var isComparing: Bool
-    @GestureState private var isPressed = false
-    @Environment(\.isEnabled) private var isEnabled
-
-    var body: some View {
-        IconView(.compare, size: 22)
-            .foregroundColor(!isEnabled ? AurumColor.textTertiary.opacity(0.6) : isComparing ? AurumColor.accent : AurumColor.textPrimary)
-            .reachable()
-            .gesture(DragGesture(minimumDistance: 0).updating($isPressed) { _, pressed, _ in pressed = true })
-            .onChange(of: isPressed) { pressed in
-                isComparing = pressed
-                if pressed { Haptics.detent() }
-            }
-            .hoverEffect(.highlight)
-            .accessibilityElement()
-            .accessibilityLabel("Original")
-            .accessibilityHint("Touch and hold to see the original")
-            .accessibilityAddTraits(isComparing ? [.isButton, .isSelected] : .isButton)
-            // A press can't be held with VoiceOver, so there it stays until the next one.
-            .accessibilityAction { isComparing.toggle() }
-            .accessibilityIdentifier("studio.compare")
-    }
-}
-
 // MARK: - Canvas
 
 /// The photo: framed by `CropStage` while the crop tool is out, otherwise
@@ -285,6 +257,8 @@ struct StudioCanvas: View {
     /// Not watched here: a moving finger redraws only its own stroke.
     @State private var eraser = EraserHand()
     @State private var isHintShown = false
+    /// How far across the part of the photo in view the original reaches, 0...1.
+    @State private var split: CGFloat = 0.5
 
     var body: some View {
         GeometryReader { geo in
@@ -325,6 +299,11 @@ struct StudioCanvas: View {
                     model.erase(stroke.points, radius: stroke.radius)
                     return model.document.photoTouches.removals
                 }
+            }
+            .onChange(of: model.isDivided) { isDivided in
+                guard isDivided else { return }
+                split = reduceMotion ? 0.5 : 0
+                withAnimation(Motion.respectingReduceMotion(Motion.settle)) { split = 0.5 }
             }
             .onChange(of: model.activeTool) { if $0 == .crop { zoom.fit() } }
             .task { await showHintOnce() }
@@ -383,7 +362,26 @@ struct StudioCanvas: View {
             OverlayLayer(model: model, frame: frame)
                 .opacity(model.isComparing ? 0 : 1)
                 .allowsHitTesting(!model.isErasing)
+            if model.isDivided, !model.isComparing, let original = model.original, !inView.isNull {
+                Image(decorative: original, scale: 1)
+                    .resizable()
+                    .frame(width: frame.width, height: frame.height)
+                    .position(x: frame.midX, y: frame.midY)
+                    .mask {
+                        Rectangle()
+                            .frame(width: inView.width * split, height: inView.height)
+                            .position(x: inView.minX + inView.width * split / 2, y: inView.midY)
+                    }
+                    .allowsHitTesting(false)
+                CompareDivider(split: $split, view: inView)
+            }
             closeUpControls(image)
+            if !inView.isNull {
+                CompareButton(model: model)
+                    .padding(4)
+                    .frame(width: inView.width, height: inView.height, alignment: .bottomTrailing)
+                    .position(x: inView.midX, y: inView.midY)
+            }
             if model.isErasing { EraserSize(size: model.eraserSize) }
         }
     }
@@ -415,7 +413,9 @@ struct StudioCanvas: View {
                     .aurumText(.caption, color: AurumColor.textPrimary)
                     .padding(.horizontal, Spacing.s).padding(.vertical, Spacing.xs)
                     .background(Capsule().fill(AurumColor.background.opacity(0.72)))
-                    .padding(Spacing.s)
+                    // Between the photo's edge and the button in its corner.
+                    .padding(.horizontal, 60)
+                    .padding(.bottom, Spacing.s)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
                     .allowsHitTesting(false)
                     .transition(.opacity)

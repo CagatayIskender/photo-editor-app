@@ -39,6 +39,37 @@ class FilmStockTest {
         }
     }
 
+    /** Deep skin in the shade, lit skin and a blue wall, as the three darkest looks develop them. */
+    private val skinReference = listOf(
+        Triple("nocturne.nocturne", doubleArrayOf(0.30, 0.18, 0.13), doubleArrayOf(0.278653, 0.208304, 0.203214)),
+        Triple("nocturne.nocturne", doubleArrayOf(0.78, 0.58, 0.48), doubleArrayOf(0.662282, 0.570385, 0.539500)),
+        Triple("nocturne.velvet-hour-2", doubleArrayOf(0.30, 0.18, 0.13), doubleArrayOf(0.396178, 0.109345, 0.072148)),
+        Triple("cinematic.last-reel-2", doubleArrayOf(0.30, 0.18, 0.13), doubleArrayOf(0.365468, 0.234242, 0.192986)),
+        Triple("cinematic.last-reel-2", doubleArrayOf(0.13, 0.18, 0.30), doubleArrayOf(0.066310, 0.104169, 0.181790)),
+    )
+
+    @Test fun skinMatchesIos() {
+        val out = skinReference.map { (id, c, _) -> catalog.look(id)!!.params.let { FilmResponse(it, it.film!!) }.transform(c[0], c[1], c[2]) }
+        for ((row, got) in skinReference.zip(out)) assertArrayEquals(row.first, row.third, got, 1e-5)
+    }
+
+    @Test fun onlySkinIsHeldBack() {
+        val p = catalog.look("nocturne.nocturne")!!.params
+        val held = FilmResponse(p, p.film!!)
+        val plain = FilmResponse(p, p.film!!.copy(skin = 0.0))
+        for ((r, g, b) in listOf(Triple(0.2, 0.2, 0.2), Triple(0.1, 0.2, 0.4), Triple(0.15, 0.3, 0.1))) {
+            assertArrayEquals(plain.transform(r, g, b), held.transform(r, g, b), 1e-9)
+        }
+        // Skin in the shade is lifted; it stays darker than the same skin in the light.
+        assertTrue(held.transform(0.30, 0.18, 0.13)[0] > plain.transform(0.30, 0.18, 0.13)[0] * 1.3)
+        var last = 0.0
+        for (i in 1..20) {
+            val y = held.transform(0.05 * i, 0.032 * i, 0.024 * i).average()
+            assertTrue(y > last)
+            last = y
+        }
+    }
+
     @Test fun grainDustAndLeaksMatchIos() {
         val tile = FilmGrain.tile
         for ((i, v) in listOf(0 to -1.4880f, 1 to 1.0932f, 2 to -0.3984f, 70_001 to -1.8016f, 786_431 to 0.6090f)) {

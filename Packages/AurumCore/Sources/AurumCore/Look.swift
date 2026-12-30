@@ -127,8 +127,10 @@ public struct LookRecipe: Codable, Equatable, Identifiable, Sendable {
     public var swatch: [String]
     /// For a member look, the id of the free look that comes closest to it.
     public var nearestFree: String?
+    /// What the look does to a picture, in a few words: what is seen, not how it feels. A localisation key.
+    public var line: String?
 
-    public init(id: String, name: String, collection: String, tier: Tier, tags: [String] = [], lut: String? = nil, params: LookParameters, swatch: [String] = ["#888888", "#222222"], nearestFree: String? = nil) {
+    public init(id: String, name: String, collection: String, tier: Tier, tags: [String] = [], lut: String? = nil, params: LookParameters, swatch: [String] = ["#888888", "#222222"], nearestFree: String? = nil, line: String? = nil) {
         self.id = id
         self.name = name
         self.collection = collection
@@ -138,6 +140,7 @@ public struct LookRecipe: Codable, Equatable, Identifiable, Sendable {
         self.params = params
         self.swatch = swatch
         self.nearestFree = nearestFree
+        self.line = line
     }
 }
 

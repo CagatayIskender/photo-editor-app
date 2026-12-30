@@ -110,6 +110,7 @@ enum OpticsRenderer {
             colour = rowBlur(colour, sigma: Optics.smearRadius * o.smear * scale, extent: extent)
             colour = moved(colour, CGFloat(Optics.smearShift * o.smear * scale), 0, extent: extent)
         }
+        luma = rowBlur(luma, sigma: Optics.lumaRadius * o.smear * scale, extent: extent)
         if o.echo > 0 {
             luma = mix(luma, moved(luma, CGFloat(Optics.echoShift * scale), 0, extent: extent), o.echo * Optics.echoGain)
         }

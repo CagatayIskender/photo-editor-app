@@ -89,6 +89,8 @@ data class LookRecipe(
     val swatch: List<String> = listOf("#888888", "#222222"),
     /** For a member look, the id of the free look that comes closest to it. */
     val nearestFree: String? = null,
+    /** What the look does to a picture, in a few words: what is seen, not how it feels. A localisation key. */
+    val line: String = "",
 )
 
 /** A curated group of looks. */

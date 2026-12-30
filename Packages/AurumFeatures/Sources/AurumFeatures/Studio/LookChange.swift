@@ -45,7 +45,8 @@ final class LookChange: ObservableObject {
     private func scheduleCleanUp() {
         cleanUp?.cancel()
         cleanUp = Task { [weak self] in
-            try? await Task.sleep(nanoseconds: 1_600_000_000)
+            // Long enough to read the name and its line.
+            try? await Task.sleep(nanoseconds: 2_000_000_000)
             guard !Task.isCancelled, let self else { return }
             self.isWaiting = false
             self.outgoing = nil
@@ -118,6 +119,13 @@ struct LookTitleCard: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
                 .aurumRisingText(1)
+            if let line = look.line {
+                Text(Localized.dynamic(line))
+                    .aurumText(.body, color: AurumColor.textPrimary)
+                    // Clear of the compare button in the corner.
+                    .padding(.trailing, Size.touch)
+                    .aurumRisingText(2)
+            }
         }
         .padding(Spacing.m)
         .frame(maxWidth: .infinity, alignment: .leading)

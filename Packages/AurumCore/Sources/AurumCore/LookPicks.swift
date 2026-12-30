@@ -69,7 +69,8 @@ public enum LookPicks {
     ///     `startingIntensity`, and returns `signature(ofRGBA:)` of its pixels.
     ///     Only asked for the candidates that are weighed.
     public static func pick(for stats: ImageStats, taste: [String], catalog: LookCatalog, original: [Float], seed: Int = 0, shown: Set<String> = [], signature: (String) -> [Float]) -> [Pick] {
-        var unseen = catalog.looks.filter { !shown.contains($0.id) }
+        // The first sheet shows the photo in six lights; a rainbow or a torn tape over it waits for "six more".
+        var unseen = catalog.looks.filter { !shown.contains($0.id) && !(shown.isEmpty && $0.params.optics?.crossesPicture == true) }
         if unseen.count < count { unseen = catalog.looks }
         let available = Dictionary(uniqueKeysWithValues: unseen.map { ($0.id, $0) })
         var known: [String: [Float]] = [:]

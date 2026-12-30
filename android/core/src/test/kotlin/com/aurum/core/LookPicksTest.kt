@@ -51,6 +51,14 @@ class LookPicksTest {
         assertTrue(picks.containsAll(odd.keys))
     }
 
+    @Test fun nothingLiesAcrossTheFirstSixFrames() {
+        val across = catalog.looks.filter { it.params.optics?.crossesPicture == true }.map { it.id }
+        assertTrue("prism.spectre-2" in across)
+        for (seed in 0..15) for (taste in listOf("prism", "retro", "glow")) {
+            assertEquals(emptyList<String>(), pick(taste = listOf(taste), seed = seed).map { it.lookID }.filter { it in across })
+        }
+    }
+
     @Test fun sixMoreBringsNewLooksUntilAllAreShown() {
         val seen = HashSet<String>()
         repeat(catalog.looks.size / 6) {

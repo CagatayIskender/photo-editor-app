@@ -201,9 +201,15 @@ fun LookThumbnail(
     premium: Boolean,
     modifier: Modifier = Modifier,
     size: Dp = 76.dp,
+    /** The picture's height; as tall as it is wide unless set. */
+    height: Dp = size,
     favourite: Boolean = false,
     /** The gap between the picture and its name. */
     nameSpacing: Dp = 6.dp,
+    /** Set where the row has a colour of its own; the chosen name is then the bright one. */
+    nameColor: Color? = null,
+    /** What is seen in the look, under its name. */
+    line: String? = null,
 ) {
     val p = LocalPalette.current
     val border by animateDpAsState(if (selected) 2.dp else 1.dp, motion(), label = "lookBorder")
@@ -212,7 +218,7 @@ fun LookThumbnail(
     Column(modifier.width(size), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
             Modifier
-                .size(size)
+                .size(size, height)
                 .graphicsLayer { scaleX = lift; scaleY = lift }
                 .clip(RoundedCornerShape(10.dp))
                 .border(border, borderColor, RoundedCornerShape(10.dp)),
@@ -228,7 +234,9 @@ fun LookThumbnail(
                 }
             }
             if (favourite) {
-                Icon(AurumIcons.bookmarkFilled, null, tint = p.accent, modifier = Modifier.align(Alignment.TopStart).padding(4.dp).size(12.dp))
+                Box(Modifier.align(Alignment.TopStart).padding(4.dp).clip(CircleShape).background(p.background.copy(alpha = 0.7f)).padding(3.dp)) {
+                    Icon(AurumIcons.heartFilled, null, tint = p.accent, modifier = Modifier.size(11.dp))
+                }
             }
         }
         Spacer(Modifier.height(nameSpacing))
@@ -237,12 +245,13 @@ fun LookThumbnail(
         Text(
             name,
             style = AurumType.caption,
-            color = if (selected) p.accent else p.textSecondary,
+            color = if (selected) (if (nameColor == null) p.accent else p.textPrimary) else nameColor ?: p.textSecondary,
             textAlign = TextAlign.Center,
             minLines = lines,
             maxLines = lines,
             overflow = TextOverflow.Ellipsis,
         )
+        if (line != null) Text(line, style = AurumType.caption, color = p.textTertiary, textAlign = TextAlign.Center, minLines = 2, maxLines = 3, overflow = TextOverflow.Ellipsis)
     }
 }
 

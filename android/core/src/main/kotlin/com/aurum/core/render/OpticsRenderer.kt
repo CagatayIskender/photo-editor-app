@@ -20,73 +20,148 @@ internal object OpticsRenderer {
         if (o.smear > 0 || o.ringing > 0 || o.echo > 0 || o.tear > 0) tape(img, o)
     }
 
+    /**
+     * Glass only ever stretches and slides the picture, so where a column or a
+     * row is read from is worked out once per line, not once per pixel.
+     */
     private fun glass(img: ArgbImage, o: LookOptics) {
         val w = img.width
         val h = img.height
         val src = img.px.copyOf(img.size)
-        val cx = w / 2.0
-        val cy = h / 2.0
         // Each colour is magnified a little more than the last, so no edge runs dry.
-        val red = 1 / (1 + 2 * o.split * Optics.SPLIT)
-        val green = 1 / (1 + o.split * Optics.SPLIT)
+        val zoom = doubleArrayOf(1 / (1 + 2 * o.split * Optics.SPLIT), 1 / (1 + o.split * Optics.SPLIT), 1.0)
+        // The picture itself, then the picture as each facet shows it.
+        val views = if (o.facets > 0) 1 + Optics.FACETS else 1
+        // Every view is also seen through the two pale copies.
+        val ghosts = if (o.ghost > 0) 3 else 1
         val gx = Optics.GHOST_X * max(w, h)
         val gy = Optics.GHOST_Y * max(w, h)
-        val normals = Array(Optics.FACETS) { Optics.facetNormal(it) }
+        fun lines(count: Int, facetShift: (Int) -> Double, ghost: Double) = Array(views * ghosts * 3) { i ->
+            val slide = -(if (i / (ghosts * 3) > 0) facetShift(i / (ghosts * 3) - 1) else 0.0) + when (i / 3 % ghosts) { 1 -> -ghost; 2 -> ghost; else -> 0.0 }
+            Line(count, zoom[i % 3], slide)
+        }
+        val columns = lines(w, { Optics.facetNormal(it).first * Optics.FACET_SHIFT * w / 2 }, gx)
+        val rows = lines(h, { Optics.facetNormal(it).second * Optics.FACET_SHIFT * h / 2 }, gy)
+        val facets = o.facets.toFloat()
+        // Without facets or drift the picture itself stays put, and its copies are read a pixel at a time.
+        val whole = o.split <= 0 && views == 1 && ghosts > 1
+
         inBands(h) { from, to ->
-            fun colour(x: Double, y: Double, ch: Int): Float {
-                val k = when (ch) { 0 -> red; 1 -> green; else -> 1.0 }
-                return sample(src, w, h, cx + x * k, cy + y * k, 16 - 8 * ch)
+            fun at(line: Int, x: Int, y: Int, shift: Int): Float {
+                val column = columns[line]
+                val row = rows[line]
+                val i = row.first[y] * w + column.first[x]
+                val right = column.step[x]
+                val down = row.step[y] * w
+                val dx = column.part[x]
+                val a = (src[i] shr shift) and 0xff
+                val b = (src[i + right] shr shift) and 0xff
+                val c = (src[i + down] shr shift) and 0xff
+                val d = (src[i + down + right] shr shift) and 0xff
+                val t = a + (b - a) * dx
+                val e = c + (d - c) * dx
+                return (t + (e - t) * row.part[y]) * (1f / 255f)
             }
-            fun seen(x: Double, y: Double, ch: Int): Float {
-                val c = colour(x, y, ch)
-                if (o.ghost <= 0) return c
-                val a = colour(x - gx, y - gy, ch)
-                val b = colour(x + gx, y + gy, ch)
-                // Half a double exposure (the lighter wins), half two pale prints over each other.
-                val both = 0.5f * max(c, max(a, b)) + 0.25f * (a + b)
-                return c + (both - c) * Optics.ghost(o.ghost, x / cx, y / cy).toFloat()
+            if (whole) {
+                val mix = IntArray(3)
+                for (y in from until to) {
+                    val v = (2 * y + 1.0) / h - 1
+                    for (x in 0 until w) {
+                        val i = y * w + x
+                        val pale = Optics.ghost(o.ghost, (2 * x + 1.0) / w - 1, v).toFloat()
+                        read(src, w, columns[3], rows[3], x, y, mix)
+                        val ar = mix[0]
+                        val ag = mix[1]
+                        val ab = mix[2]
+                        read(src, w, columns[6], rows[6], x, y, mix)
+                        val c = src[i]
+                        img.px[i] = (c and -0x1000000) or
+                            (double((c shr 16) and 0xff, ar, mix[0], pale) shl 16) or
+                            (double((c shr 8) and 0xff, ag, mix[1], pale) shl 8) or
+                            double(c and 0xff, ab, mix[2], pale)
+                    }
+                }
+                return@inBands
             }
-            for (y in from until to) for (x in 0 until w) {
-                val dx = x + 0.5 - cx
-                val dy = y + 0.5 - cy
-                var part = 0.0
-                var shiftX = 0.0
-                var shiftY = 0.0
-                if (o.facets > 0) {
-                    val (k, share) = Optics.facet(dx / cx, dy / cy)
-                    part = share * o.facets
-                    shiftX = normals[k].first * Optics.FACET_SHIFT * cx
-                    shiftY = normals[k].second * Optics.FACET_SHIFT * cy
+            for (y in from until to) {
+                val v = (2 * y + 1f) / h - 1
+                for (x in 0 until w) {
+                    val u = (2 * x + 1f) / w - 1
+                    var view = 0
+                    var part = 0f
+                    if (facets > 0) {
+                        val edge = Optics.facetEdge(u, v)
+                        if (edge > Optics.FACET_INNER - Optics.FACET_FEATHER) {
+                            view = Optics.facetIndex(u, v) + 1
+                            part = Optics.smooth((edge - Optics.FACET_INNER) / Optics.FACET_FEATHER + 0.5).toFloat() * facets
+                        }
+                    }
+                    // Half a double exposure (the lighter wins), half two pale prints over each other.
+                    val pale = if (ghosts > 1) Optics.ghost(o.ghost, u.toDouble(), v.toDouble()).toFloat() else 0f
+                    var out = 0
+                    for (ch in 0..2) {
+                        val shift = 16 - 8 * ch
+                        fun seen(view: Int): Float {
+                            val first = view * ghosts * 3 + ch
+                            val c = at(first, x, y, shift)
+                            if (ghosts == 1) return c
+                            val a = at(first + 3, x, y, shift)
+                            val b = at(first + 6, x, y, shift)
+                            return c + (0.5f * max(c, max(a, b)) + 0.25f * (a + b) - c) * pale
+                        }
+                        var c = if (part < 1) seen(0) else 0f
+                        if (part > 0) c += (seen(view) - c) * part
+                        out = out or (ArgbImage.q(c) shl shift)
+                    }
+                    val i = y * w + x
+                    img.px[i] = (src[i] and -0x1000000) or out
                 }
-                var out = 0
-                for (ch in 0..2) {
-                    var c = if (part < 1) seen(dx, dy, ch) else 0f
-                    if (part > 0) c += (seen(dx - shiftX, dy - shiftY, ch) - c) * part.toFloat()
-                    out = out or (ArgbImage.q(c) shl (16 - 8 * ch))
-                }
-                val i = y * w + x
-                img.px[i] = (src[i] and -0x1000000) or out
             }
         }
     }
 
-    /** One channel, bilinear; [x] and [y] are pixel positions with centres at .5. */
-    private fun sample(px: IntArray, w: Int, h: Int, x: Double, y: Double, shift: Int): Float {
-        val fx = (x - 0.5).coerceIn(0.0, w - 1.0)
-        val fy = (y - 0.5).coerceIn(0.0, h - 1.0)
-        val x0 = fx.toInt()
-        val y0 = fy.toInt()
-        val x1 = min(x0 + 1, w - 1)
-        val y1 = min(y0 + 1, h - 1)
-        val dx = (fx - x0).toFloat()
-        val dy = (fy - y0).toFloat()
-        val a = (px[y0 * w + x0] shr shift) and 0xff
-        val b = (px[y0 * w + x1] shr shift) and 0xff
-        val c = (px[y1 * w + x0] shr shift) and 0xff
-        val d = (px[y1 * w + x1] shr shift) and 0xff
-        val t = a + (b - a) * dx
-        val e = c + (d - c) * dx
-        return (t + (e - t) * dy) / 255f
+    /** One pixel of [src] through [column] and [row]: red, green and blue in 1/256 of a level. */
+    private fun read(src: IntArray, w: Int, column: Line, row: Line, x: Int, y: Int, out: IntArray) {
+        val i = row.first[y] * w + column.first[x]
+        val right = column.step[x]
+        val down = row.step[y] * w
+        val dx = (column.part[x] * 256).toInt()
+        val dy = (row.part[y] * 256).toInt()
+        val a = src[i]
+        val b = src[i + right]
+        val c = src[i + down]
+        val d = src[i + down + right]
+        for (k in 0..2) {
+            val shift = 16 - 8 * k
+            val t = ((a shr shift) and 0xff) * (256 - dx) + ((b shr shift) and 0xff) * dx
+            val e = ((c shr shift) and 0xff) * (256 - dx) + ((d shr shift) and 0xff) * dx
+            out[k] = (t * (256 - dy) + e * dy) shr 8
+        }
+    }
+
+    /** Half a double exposure (the lighter wins), half two pale prints over each other. [c] in levels, [a] and [b] in 1/256. */
+    private fun double(c: Int, a: Int, b: Int, pale: Float): Int {
+        val own = c * 256
+        val both = 0.5f * max(own, max(a, b)) + 0.25f * (a + b)
+        return ((own + (both - own) * pale) * (1f / 256f) + 0.5f).toInt().coerceIn(0, 255)
+    }
+
+    /** Where each of [count] pixels along one side is read from: magnified by 1/[zoom] around the middle and moved by [slide]. */
+    private class Line(count: Int, zoom: Double, slide: Double) {
+        val first = IntArray(count)
+        /** 1, or 0 on the last pixel, which has no neighbour. */
+        val step = IntArray(count)
+        val part = FloatArray(count)
+
+        init {
+            val middle = count / 2.0
+            for (i in 0 until count) {
+                val f = (middle + (i + 0.5 - middle + slide) * zoom - 0.5).coerceIn(0.0, count - 1.0)
+                first[i] = f.toInt()
+                step[i] = if (first[i] < count - 1) 1 else 0
+                part[i] = (f - first[i]).toFloat()
+            }
+        }
     }
 
     /** The picture as a tape signal: every row on its own, brightness and colour apart. */
@@ -97,6 +172,7 @@ internal object OpticsRenderer {
         val slips = Optics.slips(o.tear)
         val smear = Optics.SMEAR_RADIUS * o.smear * s
         val run = Optics.SMEAR_SHIFT * o.smear * s
+        val dull = Optics.LUMA_RADIUS * o.smear * s
         val ring = Optics.RING_RADIUS * s
         val echo = Optics.ECHO_SHIFT * s
         inBands(h) { from, to ->
@@ -122,10 +198,12 @@ internal object OpticsRenderer {
                     line(red, tmp, smear)
                     line(blue, tmp, smear)
                 }
+                if (dull >= 0.5) line(luma, tmp, dull)
                 System.arraycopy(luma, 0, out, 0, w)
                 if (o.echo > 0) {
                     val k = (o.echo * 0.45).toFloat()
-                    for (x in 0 until w) out[x] = luma[x] * (1 - k) + at(luma, x - echo) * k
+                    shifted(luma, echo, soft)
+                    for (x in 0 until w) out[x] = luma[x] * (1 - k) + soft[x] * k
                 }
                 if (o.ringing > 0) {
                     System.arraycopy(out, 0, soft, 0, w)
@@ -133,9 +211,11 @@ internal object OpticsRenderer {
                     val k = (o.ringing * Optics.RING_GAIN).toFloat()
                     for (x in 0 until w) out[x] += (out[x] - soft[x]) * k
                 }
+                shifted(red, run, tmp)
+                shifted(blue, run, soft)
                 for (x in 0 until w) {
-                    val cr = at(red, x - run)
-                    val cb = at(blue, x - run)
+                    val cr = tmp[x]
+                    val cb = soft[x]
                     val l = out[x]
                     img.set(y * w + x, l + cr, l - (0.299f * cr + 0.114f * cb) / 0.587f, l + cb)
                 }
@@ -143,11 +223,16 @@ internal object OpticsRenderer {
         }
     }
 
-    private fun at(row: FloatArray, x: Double): Float {
-        val f = x.coerceIn(0.0, row.size - 1.0)
-        val i = f.toInt()
-        val j = min(i + 1, row.size - 1)
-        return row[i] + (row[j] - row[i]) * (f - i).toFloat()
+    /** [row] moved to the right by [by] pixels, its first value repeated. */
+    private fun shifted(row: FloatArray, by: Double, out: FloatArray) {
+        val whole = kotlin.math.ceil(by).toInt()
+        val part = (whole - by).toFloat()
+        val n = row.size
+        for (x in 0 until min(whole, n)) out[x] = row[0]
+        for (x in whole until n) {
+            val a = row[x - whole]
+            out[x] = a + (row[min(x - whole + 1, n - 1)] - a) * part
+        }
     }
 
     /** Two box passes along a row; [sigma] in pixels. */

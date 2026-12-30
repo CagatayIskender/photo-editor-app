@@ -40,7 +40,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -85,8 +87,11 @@ import kotlin.math.sin
 
 /** The photo in the Studio: framed by [CropStage] while the crop tool is out, otherwise [PhotoViewer]. */
 @Composable
-fun PhotoCanvas(session: StudioSession, comparing: Boolean, modifier: Modifier) {
+fun PhotoCanvas(session: StudioSession, modifier: Modifier) {
     val p = LocalPalette.current
+    val comparison = rememberComparison(session)
+    // The frame is drawn over the whole photo, so there is nothing to lay beside it.
+    LaunchedEffect(session.tool) { if (session.tool == StudioTool.crop) comparison.close() }
     Box(modifier, contentAlignment = Alignment.Center) {
         when {
             session.loadFailed -> Text(tr("This photo couldn't be opened."), style = AurumType.body, color = p.textTertiary)
@@ -95,10 +100,10 @@ fun PhotoCanvas(session: StudioSession, comparing: Boolean, modifier: Modifier) 
                 Text(tr("Opening your photo…"), style = AurumType.caption, color = p.textTertiary)
             }
             else -> Crossfade(session.tool == StudioTool.crop && session.graded != null, animationSpec = motion(260), label = "cropStage") { cropping ->
-                if (cropping) CropStage(session, comparing, Modifier.fillMaxSize()) else PhotoViewer(session, comparing)
+                if (cropping) CropStage(session, Modifier.fillMaxSize()) else PhotoViewer(session, comparison)
             }
         }
-        if (comparing && session.preview != null) {
+        if (comparison.isHeld && session.preview != null) {
             Text(
                 tr("ORIGINAL"), style = AurumType.label, color = p.textPrimary,
                 modifier = Modifier.align(Alignment.TopCenter).padding(top = Spacing.s)
@@ -115,7 +120,8 @@ fun PhotoCanvas(session: StudioSession, comparing: Boolean, modifier: Modifier) 
  * overlay move the overlay instead.
  */
 @Composable
-private fun PhotoViewer(session: StudioSession, comparing: Boolean) {
+private fun PhotoViewer(session: StudioSession, comparison: Comparison) {
+    val comparing = comparison.isHeld
     val p = LocalPalette.current
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
@@ -179,9 +185,37 @@ private fun PhotoViewer(session: StudioSession, comparing: Boolean) {
                     LookChangeLayer(session, look, Modifier.fillMaxSize())
                     OverlayLayer(session, zoom, wordsHint, Modifier.fillMaxSize())
                     EraserStrokes(session, eraser, Modifier.fillMaxSize())
+                    val original = session.original
+                    if (comparison.isDivided && original != null) {
+                        Image(
+                            original, contentDescription = null, contentScale = ContentScale.FillBounds,
+                            modifier = Modifier.fillMaxSize().drawWithContent {
+                                val view = zoom.visible
+                                clipRect(right = size.width * (view.left + view.width * comparison.split)) { this@drawWithContent.drawContent() }
+                            },
+                        )
+                    }
                 }
             }
         }
+
+        if (comparison.isDivided && !comparing) {
+            CompareDivider(comparison) {
+                val v = zoom.visible
+                val w = photo.width * zoom.scale
+                val h = photo.height * zoom.scale
+                val left = (viewport.width - w) / 2 + zoom.offset.x
+                val top = (viewport.height - h) / 2 + zoom.offset.y
+                Rect(left + w * v.left, top + h * v.top, left + w * v.right, top + h * v.bottom)
+            }
+        }
+        // On the photo's own corner, unless that is out of view.
+        val inset = with(density) { ((viewport.width - photo.width) / 2).toDp() }
+        val below = with(density) { ((viewport.height - photo.height) / 2).toDp() }
+        CompareButton(
+            comparison,
+            Modifier.align(Alignment.BottomEnd).padding(end = if (zoom.isZoomed) 4.dp else inset + 4.dp, bottom = if (zoom.isZoomed) 4.dp else below + 4.dp),
+        )
 
         AnimatedVisibility(zoom.isZoomed, Modifier.align(Alignment.TopEnd), enter = fadeIn(motion(200)), exit = fadeOut(motion(300))) {
             ZoomMap(session.preview ?: image, ratio, zoom, Modifier.padding(Spacing.s))
@@ -220,7 +254,8 @@ private fun ZoomHint(session: StudioSession, zoom: PhotoZoom, modifier: Modifier
     AnimatedVisibility(shown && !zoom.isZoomed, modifier, enter = fadeIn(motion(500)), exit = fadeOut(motion(500))) {
         Text(
             tr("Double-tap for actual size, pinch to zoom"), style = AurumType.caption, color = p.textPrimary,
-            modifier = Modifier.padding(bottom = Spacing.s).clip(CircleShape)
+            // Between the photo's edge and the button in its corner.
+            modifier = Modifier.padding(start = 60.dp, end = 60.dp, bottom = Spacing.s).clip(CircleShape)
                 .background(p.background.copy(alpha = 0.72f)).padding(horizontal = Spacing.s, vertical = Spacing.xs),
         )
     }

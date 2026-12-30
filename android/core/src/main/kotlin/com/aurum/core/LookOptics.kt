@@ -74,6 +74,8 @@ data class LookOptics(
     /** 0 none, 1 thin black bars at the sides, 2 rounded corners. */
     val frame: Int = 0,
 ) {
+    /** Something of its own lies across the picture, whatever the picture shows. */
+    val crossesPicture: Boolean get() = spectrum > 0 || tear > 0
     val bendsPicture: Boolean get() = split > 0 || ghost > 0 || facets > 0 || smear > 0 || ringing > 0 || echo > 0 || tear > 0
     val hasScreen: Boolean get() = lines > 0 || phosphor > 0
 
@@ -123,6 +125,8 @@ object Optics {
     /** Tape sizes in pixels of a 1080 px image. */
     const val SMEAR_RADIUS = 17.0
     const val SMEAR_SHIFT = 10.0
+    /** Tape keeps brightness sharper than colour, but not sharp. */
+    const val LUMA_RADIUS = 1.5
     const val RING_RADIUS = 3.0
     const val RING_GAIN = 1.9
     const val ECHO_SHIFT = 17.0
@@ -146,6 +150,15 @@ object Optics {
             if (v > d) { d = v; best = k }
         }
         return best to smooth((d - FACET_INNER) / FACET_FEATHER + 0.5)
+    }
+
+    /** [facet] without its trigonometry, for every pixel of a photo: how far out a point lies on the six-sided ring, */
+    fun facetEdge(x: Float, y: Float): Float = max(abs(x) * 0.8660254f + abs(y) * 0.5f, abs(y))
+    /** and which facet that is. */
+    fun facetIndex(x: Float, y: Float): Int = when {
+        abs(y) > abs(x) * 0.8660254f + abs(y) * 0.5f -> if (y > 0) 1 else 4
+        x > 0 -> if (y > 0) 0 else 5
+        else -> if (y > 0) 2 else 3
     }
 
     /** How strongly the pale copies show at [x], [y] (-1...1): least in the middle, where the subject is. */

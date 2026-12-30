@@ -46,6 +46,20 @@ class LookOpticsTest {
         assertEquals(0.623842, Optics.frame(2, 0.0065, 0.5, 1080, 1350), 1e-5)
     }
 
+    @Test fun theFastFacetIsTheSameFacet() {
+        for (i in -20..20) for (j in -20..20) {
+            val x = i / 20.0
+            val y = j / 20.0
+            val (k, share) = Optics.facet(x, y)
+            val edge = Optics.facetEdge(x.toFloat(), y.toFloat())
+            assertEquals(share, Optics.smooth((edge - Optics.FACET_INNER) / Optics.FACET_FEATHER + 0.5), 1e-4)
+            // On the line between two facets either is right.
+            val normal = Optics.facetNormal(Optics.facetIndex(x.toFloat(), y.toFloat()))
+            val best = Optics.facetNormal(k)
+            assertEquals(x * best.first + y * best.second, x * normal.first + y * normal.second, 1e-6)
+        }
+    }
+
     @Test fun tapeMatchesIos() {
         val slips = Optics.slips(0.6)
         assertEquals(14, slips.size)
