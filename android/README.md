@@ -114,7 +114,7 @@ There is also `render/PixelRenderer`: a CPU renderer for looks and adjustments, 
   - The trial is laid out day by day from the store's trial length (`TrialTimeline`). `TrialReminder` sends one local notification two days before it ends; it is promised only when notifications allow it, and the store is asked again before it shows.
   - Purchases go through the `MembershipStore` interface:
     - `FakeMembershipStore` in debug builds: no Google Play calls, and membership is simulated. Clear app data to become a free user again.
-    - `PlayBillingMembershipStore` in release builds: Play Billing 7, using the product ids from `brand.json`, with free trials read from the offer phases and purchases acknowledged.
+    - `PlayBillingMembershipStore` in release builds: Play Billing 8, using the product ids from `brand.json`, with free trials read from the offer phases and purchases acknowledged.
 - **Localisation**: English and Turkish (`values`, `values-tr`, plus `locales_config` for per-app language).
 - **Accessibility**:
   - When the system "Remove animations" setting is on, every transition becomes a cut. This is `LocalReduceMotion`, which watches `ANIMATOR_DURATION_SCALE`.
