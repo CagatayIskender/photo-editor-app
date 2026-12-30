@@ -51,8 +51,9 @@ final class ColorCubeTests: XCTestCase {
     }
 
     func testBandWeightsWrapAroundRed() {
-        XCTAssertEqual(ColorCube.weight(hue: 350, centre: 0), 1 - 10.0 / 45, accuracy: 1e-9)
-        XCTAssertEqual(ColorCube.weight(hue: 180, centre: 0), 0)
+        XCTAssertEqual(ColorCube.weight(hue: 345, of: .red), 20.0 / 27, accuracy: 1e-9)
+        XCTAssertEqual(ColorCube.weight(hue: 15, of: .red), 0.5, accuracy: 1e-9)
+        XCTAssertEqual(ColorCube.weight(hue: 180, of: .red), 0)
     }
 
     func testSplitToningWarmsHighlightsAndCoolsShadows() throws {

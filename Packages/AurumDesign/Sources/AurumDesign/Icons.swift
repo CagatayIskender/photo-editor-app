@@ -11,6 +11,7 @@ public enum AurumIcon: String, CaseIterable, Sendable {
     case video, clapper, collage, panels
     case minus, sound, soundOff, bookmark
     case flash, flashOff
+    case curve, curveDeep, curveFaded, curveLifted, mix, splitTone
 
     /// Accessibility name used when the icon stands alone.
     public var accessibilityName: String {
@@ -155,6 +156,23 @@ public enum AurumIcon: String, CaseIterable, Sendable {
         case .download:
             path.move(to: p(12, 3)); path.addLine(to: p(12, 15)); path.move(to: p(8, 11)); path.addLine(to: p(12, 15)); path.addLine(to: p(16, 11))
             path.move(to: p(5, 19)); path.addLine(to: p(19, 19))
+        case .curve, .curveDeep, .curveFaded, .curveLifted:
+            path.move(to: p(4, 4)); path.addLine(to: p(4, 20)); path.addLine(to: p(20, 20))
+            switch self {
+            case .curveDeep: path.move(to: p(7, 20)); path.addCurve(to: p(20, 4), control1: p(14, 18), control2: p(18, 12))
+            case .curveFaded: path.move(to: p(4, 15)); path.addCurve(to: p(20, 8), control1: p(9, 14), control2: p(15, 9))
+            case .curveLifted: path.move(to: p(4, 20)); path.addCurve(to: p(20, 4), control1: p(6, 12), control2: p(12, 6))
+            default: path.move(to: p(4, 20)); path.addCurve(to: p(20, 4), control1: p(13, 19), control2: p(11, 5))
+            }
+        case .mix:
+            // Three colours that overlap.
+            path.addPath(circle(12, 8.5, 4.5)); path.addPath(circle(8, 15.5, 4.5)); path.addPath(circle(16, 15.5, 4.5))
+        case .splitTone:
+            // One circle, dark below and light above.
+            path.addPath(circle(12, 12, 8))
+            path.move(to: p(6.3, 17.7)); path.addLine(to: p(17.7, 6.3))
+            path.move(to: p(9.3, 19.3)); path.addLine(to: p(19.3, 9.3))
+            path.move(to: p(13.5, 19.6)); path.addLine(to: p(19.6, 13.5))
         }
         return path
     }

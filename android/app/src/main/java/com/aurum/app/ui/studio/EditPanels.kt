@@ -52,8 +52,6 @@ import com.aurum.app.ui.common.TextAction
 import com.aurum.app.ui.theme.AurumType
 import com.aurum.app.ui.theme.LocalPalette
 import com.aurum.app.ui.theme.Spacing
-import com.aurum.core.AdjustmentControl
-import com.aurum.core.AdjustmentSet
 import com.aurum.core.AspectPreset
 import com.aurum.core.CropSpec
 import com.aurum.core.Overlay
@@ -66,36 +64,6 @@ import com.aurum.core.mirrored
 import com.aurum.core.turned
 import com.aurum.core.withAspect
 import kotlin.math.roundToInt
-
-// ---------------------------------------------------------------- Adjust
-
-@Composable
-fun AdjustPanel(session: StudioSession) {
-    val p = LocalPalette.current
-    var selected by rememberSaveable { mutableStateOf(AdjustmentControl.exposure) }
-    val controls = AdjustmentControl.entries
-    val adjustments = session.document.adjustments
-    val neutral = AdjustmentSet()
-    Column(Modifier.fillMaxWidth().padding(vertical = Spacing.s), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-        ControlNames(
-            controls.map { trDynamic(it.displayName) }, controls.indexOf(selected),
-            isChanged = { adjustments[controls[it]] != neutral[controls[it]] },
-        ) { selected = controls[it] }
-        FilmDial(
-            trDynamic(selected.displayName), adjustments[selected], selected.range,
-            onChange = { session.update(session.document.withAdjustments(session.document.adjustments.with(selected, it))) },
-            onFinished = session::end,
-            format = { signed(it, selected.isBipolar) },
-        )
-        TextAction(
-            tr("Reset all"),
-            { session.commit(session.document.withAdjustments(AdjustmentSet())) },
-            Modifier.align(Alignment.CenterHorizontally),
-            enabled = !adjustments.isNeutral,
-            color = p.textSecondary,
-        )
-    }
-}
 
 /** Reads 0…100, or −100…+100 for a control that goes both ways. */
 internal fun signed(value: Double, goesBothWays: Boolean): String {

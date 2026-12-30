@@ -313,6 +313,7 @@ struct StudioCanvas: View {
             .animation(Motion.respectingReduceMotion(Motion.velvet), value: scheduler.image != nil)
             .animation(Motion.respectingReduceMotion(Motion.velvet), value: model.activeTool == .crop && scheduler.stage != nil)
             .animation(Motion.respectingReduceMotion(Motion.atelier), value: model.isComparing)
+            .animation(Motion.respectingReduceMotion(Motion.velvet), value: model.openColourTool)
             .onChange(of: model.activeLook?.lookID) { _ in
                 change.lookChanged(to: model.activeLookRecipe, catalog: model.catalog, showing: scheduler.image, animated: !reduceMotion && Motion.loopsEnabled)
             }
@@ -363,7 +364,11 @@ struct StudioCanvas: View {
             PhotoSurface(
                 zoom: zoom,
                 eraser: model.isErasing ? eraser : nil,
-                onTap: { model.selectedOverlayID = nil },
+                onTap: { at in
+                    model.selectedOverlayID = nil
+                    guard model.openColourTool == .mix, frame.contains(at), frame.width > 0, frame.height > 0 else { return }
+                    model.pickColour(at: NormalizedPoint(x: (at.x - frame.minX) / frame.width, y: (at.y - frame.minY) / frame.height))
+                },
                 onSwipe: { offset in
                     guard model.isChangingLooks, model.selectedOverlayID == nil else { return }
                     model.cycleLook(by: offset)
@@ -383,7 +388,16 @@ struct StudioCanvas: View {
             OverlayLayer(model: model, frame: frame)
                 .opacity(model.isComparing ? 0 : 1)
                 .allowsHitTesting(!model.isErasing)
+            if let pick = model.fine.pick, model.openColourTool == .mix {
+                PickedColour(pick: pick)
+                    .id(pick.id)
+                    .position(x: frame.minX + frame.width * pick.point.x, y: frame.minY + frame.height * pick.point.y)
+            }
+            if model.openColourTool == .curve, !model.isComparing {
+                CurveStage(model: model).transition(.opacity)
+            }
             closeUpControls(image)
+            if model.openColourTool == .mix { PickHint(pick: model.fine.pick) }
             if model.isErasing { EraserSize(size: model.eraserSize) }
         }
     }
@@ -410,7 +424,7 @@ struct StudioCanvas: View {
                 }
                 .padding(Spacing.s)
                 .transition(.opacity)
-            } else if isHintShown {
+            } else if isHintShown, model.openColourTool == nil {
                 Text("Double-tap for actual size, pinch to zoom")
                     .aurumText(.caption, color: AurumColor.textPrimary)
                     .padding(.horizontal, Spacing.s).padding(.vertical, Spacing.xs)
