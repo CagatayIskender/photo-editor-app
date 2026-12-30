@@ -411,18 +411,19 @@ LOOKS = {
          # Rose light from one side, peach from the other, through a soft lens.
          dict(gel=0.55, gelLeft=[1.50, 0.62, 1.00], gelRight=[1.24, 0.98, 0.72], mist=0.24, mistSize=1.2,
               bloom=0.55, bloomSize=1.5, bloomThreshold=0.18, bloomTint=[1.0, 0.60, 0.70])),
-        ("Harvest", "member", ["autumn", "fall", "brown", "gold", "leaves", "low sun"], ["#D08A30", "#4A3014"],
-         dict(warmth=0.20, exposure=0.02, vignette=0.20, grain=0.16),
-         tone([1.40, 1.38, 1.48], mid=[1.08, 0.78, 0.42], white=[0.98, 0.86, 0.58], black=[0.012, 0.005, 0.003],
+        ("Harvest", "member", ["autumn", "fall", "brown", "gold", "leaves", "low sun", "dusk"], ["#D9A23E", "#5A3E5C"],
+         dict(warmth=0.20, exposure=0.14, vignette=0.20, grain=0.16),
+         tone([1.40, 1.38, 1.48], mid=[1.02, 0.80, 0.52], white=[0.98, 0.86, 0.58], black=[0.012, 0.005, 0.003],
               purity=-0.10, r_from_g=0.16, g_from_b=0.10, density=0.3, dust=0.42, skin=0.3),
-         # A low sun from the left, and the chaff that floats in it.
-         dict(veil=0.10, veilTint=[1.0, 0.56, 0.14], veilShape=2, bloom=0.45, bloomSize=1.6, bloomThreshold=0.25, bloomTint=[1.0, 0.66, 0.26])),
-        ("Evergreen", "member", ["winter", "green", "forest", "pine", "holiday", "mist"], ["#4E7A5A", "#0C2418"],
-         dict(warmth=0.02, tint=-0.14, exposure=0.04, vignette=0.24),
-         tone([1.66, 1.42, 1.48], mid=[0.80, 0.88, 0.70], white=[0.96, 0.95, 0.84], black=[0.001, 0.012, 0.007],
-              purity=0.10, b_from_g=0.10, density=0.4, skin=0.5),
-         # Mist hanging in the treetops.
-         dict(veil=0.07, veilTint=[0.34, 0.50, 0.42], veilShape=1, mist=0.12, mistSize=1.6)),
+         # The last hour in the fields: a gold sun low on the left, violet dusk already on the right, and chaff in the air.
+         dict(gel=1.0, gelLeft=[1.85, 1.10, 0.34], gelRight=[0.52, 0.40, 0.86], veil=0.17, veilTint=[1.0, 0.60, 0.18], veilShape=2,
+              bloom=0.45, bloomSize=1.6, bloomThreshold=0.25, bloomTint=[1.0, 0.66, 0.26])),
+        ("Evergreen", "member", ["winter", "green", "forest", "pine", "holiday", "mist", "fog"], ["#8FA99A", "#0F3A2C"],
+         dict(warmth=0.02, tint=-0.14, exposure=0.04, vignette=0.12),
+         tone([1.90, 1.70, 1.76], mid=[0.68, 0.80, 0.60], white=[0.96, 0.95, 0.84], black=[0.001, 0.012, 0.007],
+              purity=0.14, b_from_g=0.06, g_from_b=0.26, density=0.4, skin=0.7),
+         # Silver mist sinks into a pine wood: pale above, deep and clear below, and blues turn to teal.
+         dict(veil=0.32, veilTint=[0.56, 0.63, 0.60], veilShape=1, mist=0.18, mistSize=1.6)),
         ("Mulled", "member", ["winter", "wine", "spice", "red", "holiday", "fireside"], ["#A8342E", "#2C0A14"],
          dict(warmth=0.20, tint=0.12, exposure=0.02, vignette=0.55),
          tone([1.36, 1.60, 1.28], mid=[1.16, 0.66, 0.62], white=[1.0, 0.84, 0.58], black=[0.014, 0.002, 0.014],
@@ -507,8 +508,8 @@ SEEN = {
     "First Snow": "Bright, cool, almost white",
     "Frost": "Icy blue, frosted at the edges",
     "Valentine": "Rose light, soft pink glow",
-    "Harvest": "Low amber sun, floating dust",
-    "Evergreen": "Pine greens under mist",
+    "Harvest": "Low gold sun, violet dusk",
+    "Evergreen": "Silver mist over deep pines",
     "Mulled": "Wine reds and firelight",
     "New Year": "Gold stars on midnight dark",
 }

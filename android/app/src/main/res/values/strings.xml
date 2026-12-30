@@ -78,6 +78,7 @@
     <string name="s_automatic">Automatic</string>
     <string name="s_back">Back</string>
     <string name="s_back_to_adjust">Back to Adjust</string>
+    <string name="s_back_to_the_looks">Back to the looks</string>
     <string name="s_back_to_the_six_frames">Back to the six frames</string>
     <string name="s_background">Background</string>
     <string name="s_background_colour">Background colour</string>
@@ -364,9 +365,9 @@
     <string name="s_look_around_first">Look around first</string>
     <string name="s_looking_at_your_photo">Looking at your photo…</string>
     <string name="s_looks">Looks</string>
-    <string name="s_low_amber_sun_floating_dust">Low amber sun, floating dust</string>
     <string name="s_low_contrast_lifted_blacks_a_slow_afternoon">Low contrast, lifted blacks, a slow afternoon.</string>
     <string name="s_low_gold_sun_plum_shadows">Low gold sun, plum shadows</string>
+    <string name="s_low_gold_sun_violet_dusk">Low gold sun, violet dusk</string>
     <string name="s_magenta">Magenta</string>
     <string name="s_magenta_glow_violet_night">Magenta glow, violet night</string>
     <string name="s_make_the_frame_larger">Make the frame larger</string>
@@ -477,7 +478,6 @@
     <string name="s_pick_a_photo_to_edit">Pick a photo to edit</string>
     <string name="s_pick_a_photo_to_edit_with_this_look">Pick a photo to edit with this look</string>
     <string name="s_pick_at_least_one_photo_or_clip">Pick at least one photo or clip.</string>
-    <string name="s_pine_greens_under_mist">Pine greens under mist</string>
     <string name="s_pink_light_left_cyan_right">Pink light left, cyan right</string>
     <string name="s_pink_violet_haze_heavy_grain">Pink-violet haze, heavy grain</string>
     <string name="s_plain">Plain</string>
@@ -590,6 +590,7 @@
     <string name="s_sign_in_to_the_app_store_with_the_apple_id_you_b">Sign in to the App Store with the Apple ID you bought it with, then tap “Restore purchases”.</string>
     <string name="s_silver">Silver</string>
     <string name="s_silver_screen">Silver Screen</string>
+    <string name="s_silver_mist_over_deep_pines">Silver mist over deep pines</string>
     <string name="s_silvery_colour_hard_contrast">Silvery colour, hard contrast</string>
     <string name="s_six_frames">Six frames</string>
     <string name="s_six_frames_of_this_photo">Six frames of this photo</string>

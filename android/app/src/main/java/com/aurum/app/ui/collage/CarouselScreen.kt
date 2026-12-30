@@ -129,9 +129,8 @@ fun CarouselScreen(model: AppViewModel, session: CarouselSession) {
                 busy = session.phase is CarouselSession.Phase.Exporting,
             )
         },
-    ) {
-        Column(
-            Modifier.weight(1f).fillMaxWidth().padding(vertical = Spacing.s),
+        picture = { place -> Column(
+            place.padding(vertical = Spacing.s),
             verticalArrangement = Arrangement.spacedBy(Spacing.m),
         ) {
             val photo = session.preview
@@ -142,7 +141,8 @@ fun CarouselScreen(model: AppViewModel, session: CarouselSession) {
                 PanelStrip(photo, session.panelRects, Modifier.weight(1f))
             }
             if (!largeType) Status(session, entitlement, Modifier.padding(horizontal = Spacing.m))
-        }
+        } },
+    ) {
         AtelierControls {
             Row(Modifier.padding(horizontal = Spacing.m), verticalAlignment = Alignment.CenterVertically) {
                 Text(tr("Panels"), style = AurumType.label, color = LocalPalette.current.textTertiary, modifier = Modifier.weight(1f))

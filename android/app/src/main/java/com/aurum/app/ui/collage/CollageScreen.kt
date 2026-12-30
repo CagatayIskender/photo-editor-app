@@ -194,16 +194,16 @@ fun CollageScreen(model: AppViewModel, session: CollageSession) {
                 busy = session.phase == CollageSession.Phase.Exporting,
             )
         },
-    ) {
-        CollageCanvas(
+        picture = { place -> CollageCanvas(
             session,
             onEmptyCell = { pickFill() },
             onTapCell = { index ->
                 if (session.tap(index)) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                 else haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
             },
-            modifier = Modifier.weight(1f).fillMaxWidth().padding(Spacing.m),
-        )
+            modifier = place.padding(Spacing.m),
+        ) },
+    ) {
         StatusLine(
             status,
             onReplace = { pickReplace(it) },

@@ -28,6 +28,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.toRect
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -252,11 +253,13 @@ fun Modifier.filmBase(hole: Color, margin: Dp, height: Dp = Dp.Unspecified, scro
     val w = pitch * 0.52f
     val tall = pitch * 0.4f
     val corner = CornerRadius(1.6.dp.toPx())
-    var x = -(scroll() % pitch) - pitch
-    while (x < size.width) {
-        val left = x + (pitch - w) / 2
-        drawRoundRect(hole, Offset(left, (margin.toPx() - tall) / 2), Size(w, tall), corner)
-        drawRoundRect(hole, Offset(left, h - (margin.toPx() + tall) / 2), Size(w, tall), corner)
-        x += pitch
+    clipRect {
+        var x = -(scroll() % pitch) - pitch
+        while (x < size.width) {
+            val left = x + (pitch - w) / 2
+            drawRoundRect(hole, Offset(left, (margin.toPx() - tall) / 2), Size(w, tall), corner)
+            drawRoundRect(hole, Offset(left, h - (margin.toPx() + tall) / 2), Size(w, tall), corner)
+            x += pitch
+        }
     }
 }

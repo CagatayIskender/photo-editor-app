@@ -6,12 +6,16 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -35,13 +39,16 @@ import com.aurum.app.ui.common.DialSound
 import com.aurum.app.ui.common.FlowHeader
 import com.aurum.app.ui.common.LARGE_TYPE
 import com.aurum.app.ui.common.LocalDialSound
+import com.aurum.app.ui.common.isSideBySide
+import com.aurum.app.ui.common.sidePanelWidth
 import com.aurum.app.ui.theme.LocalPalette
 import com.aurum.app.ui.theme.Spacing
 
 /**
  * The shared frame of the collage, carousel and 3D Motion screens: onyx with
- * an ambient glow, header on top, controls below. Keeps the work whenever the
- * app leaves the screen, as the system may end it any time after that.
+ * an ambient glow, header on top, controls below; on a screen held sideways the
+ * [picture] has the full height and the rest stands beside it. Keeps the work whenever
+ * the app leaves the screen, as the system may end it any time after that.
  */
 @Composable
 internal fun AtelierScaffold(
@@ -50,7 +57,8 @@ internal fun AtelierScaffold(
     prefs: Prefs,
     onClose: () -> Unit,
     action: @Composable () -> Unit,
-    content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
+    picture: @Composable (Modifier) -> Unit,
+    controls: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
 ) {
     val p = LocalPalette.current
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { session.keep(withPicture = true) }
@@ -59,11 +67,23 @@ internal fun AtelierScaffold(
     CompositionLocalProvider(LocalDialSound provides sound) {
         Box(Modifier.fillMaxSize().background(p.background)) {
             AmbientGlow(Modifier.fillMaxSize(), intensity = 0.4f)
-            BoxWithConstraints(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
-                CompositionLocalProvider(LocalControlsLimit provides maxHeight / 2) {
-                    Column(Modifier.fillMaxSize()) {
-                        FlowHeader(title, onClose) { action() }
-                        content()
+            BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+                if (isSideBySide()) {
+                    Row(Modifier.fillMaxSize()) {
+                        picture(Modifier.weight(1f).fillMaxHeight())
+                        Column(Modifier.width(sidePanelWidth()).fillMaxHeight().background(p.surface)) {
+                            FlowHeader(title, onClose) { action() }
+                            Spacer(Modifier.weight(1f))
+                            controls()
+                        }
+                    }
+                } else {
+                    CompositionLocalProvider(LocalControlsLimit provides maxHeight / 2) {
+                        Column(Modifier.fillMaxSize()) {
+                            FlowHeader(title, onClose) { action() }
+                            picture(Modifier.weight(1f).fillMaxWidth())
+                            controls()
+                        }
                     }
                 }
             }

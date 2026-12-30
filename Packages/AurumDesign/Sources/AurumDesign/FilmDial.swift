@@ -17,6 +17,10 @@ public struct FilmDial<Trailing: View>: View {
     let step: Double
     let fineStep: Double
     let format: (Double) -> String
+    /// Written over the wheel in place of `label`. It keeps to one line, and is left out where there is no room for it.
+    let title: String?
+    /// Takes the place of the sound button.
+    let leading: AnyView?
     let onEditingChanged: (Bool) -> Void
     let trailing: Trailing
 
@@ -29,6 +33,7 @@ public struct FilmDial<Trailing: View>: View {
     public init(
         _ label: String, value: Binding<Double>, in range: ClosedRange<Double>, step: Double = 0.01, fineStep: Double? = nil,
         format: @escaping (Double) -> String = { "\(Int(($0 * 100).rounded()))" },
+        title: String? = nil, leading: AnyView? = nil,
         onEditingChanged: @escaping (Bool) -> Void, @ViewBuilder trailing: () -> Trailing
     ) {
         self.label = label
@@ -37,6 +42,8 @@ public struct FilmDial<Trailing: View>: View {
         self.step = step
         self.fineStep = fineStep ?? step
         self.format = format
+        self.title = title
+        self.leading = leading
         self.onEditingChanged = onEditingChanged
         self.trailing = trailing()
     }
@@ -79,6 +86,8 @@ public struct FilmDial<Trailing: View>: View {
                     inline(format(end)).padding(.horizontal, Size.touch * 2).frame(height: 0).hidden()
                 }
             }
+            // A piece of a long name says less than the number alone.
+            if title != nil { buttons { number(format(value)).frame(minWidth: 48) } }
             VStack(spacing: 0) {
                 Text(label).aurumText(.headline, color: AurumColor.textSecondary)
                     .multilineTextAlignment(.center)
@@ -91,7 +100,7 @@ public struct FilmDial<Trailing: View>: View {
 
     private func inline(_ spoken: String) -> some View {
         HStack(spacing: 6) {
-            Text(label).aurumText(.headline, color: AurumColor.textSecondary)
+            Text(title ?? label).aurumText(.headline, color: AurumColor.textSecondary)
             number(spoken)
         }
         .lineLimit(1)
@@ -104,17 +113,9 @@ public struct FilmDial<Trailing: View>: View {
 
     private func buttons<Middle: View>(@ViewBuilder middle: () -> Middle) -> some View {
         HStack(spacing: 0) {
-            Button {
-                hasSound.toggle()
-                if hasSound { DialSound.shared.tick(isFirm: true) }
-            } label: {
-                IconView(hasSound ? .sound : .soundOff, size: 18)
-                    .foregroundColor(hasSound ? AurumColor.accent : AurumColor.textTertiary)
-                    .frame(width: Size.touch, height: Size.touch)
-                    .contentShape(Rectangle())
+            Group {
+                if let leading { leading } else { soundButton }
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel(hasSound ? String(localized: "Turn dial sound off") : String(localized: "Turn dial sound on"))
             .frame(maxWidth: .infinity, alignment: .leading)
 
             StepButton(icon: .minus, label: String(localized: "Decrease \(label)"), isEnabled: value > range.lowerBound, onEnd: { onEditingChanged(false) }) { nudge(-fineStep) }
@@ -123,6 +124,20 @@ public struct FilmDial<Trailing: View>: View {
 
             trailing.frame(maxWidth: .infinity, alignment: .trailing)
         }
+    }
+
+    private var soundButton: some View {
+        Button {
+            hasSound.toggle()
+            if hasSound { DialSound.shared.tick(isFirm: true) }
+        } label: {
+            IconView(hasSound ? .sound : .soundOff, size: 18)
+                .foregroundColor(hasSound ? AurumColor.accent : AurumColor.textTertiary)
+                .frame(width: Size.touch, height: Size.touch)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(hasSound ? String(localized: "Turn dial sound off") : String(localized: "Turn dial sound on"))
     }
 
     private func nudge(_ by: Double) {
@@ -138,7 +153,8 @@ public struct FilmDial<Trailing: View>: View {
 
     private var drum: some View {
         Canvas { context, size in draw(in: &context, size: size) }
-            .frame(height: 68)
+            // Lower on a small phone, where the photo needs the room.
+            .frame(height: UIScreen.main.bounds.height < 700 ? 56 : 68)
             .contentShape(Rectangle())
             .gesture(
                 DragGesture(minimumDistance: 0)

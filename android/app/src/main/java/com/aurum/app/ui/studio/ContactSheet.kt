@@ -12,19 +12,23 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -69,7 +73,9 @@ import com.aurum.app.ui.common.SkeletonBlock
 import com.aurum.app.ui.common.TextAction
 import com.aurum.app.ui.common.aurumEntrance
 import com.aurum.app.ui.common.filmBase
+import com.aurum.app.ui.common.isSideBySide
 import com.aurum.app.ui.common.rememberTouch
+import com.aurum.app.ui.common.sidePanelWidth
 import com.aurum.app.ui.theme.AurumType
 import com.aurum.app.ui.theme.LocalPalette
 import com.aurum.app.ui.theme.LocalReduceMotion
@@ -77,8 +83,8 @@ import com.aurum.app.ui.theme.Spacing
 import com.aurum.core.LookPicks
 import com.aurum.core.LookRecipe
 import com.aurum.core.Tier
-import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
 
 private val FRAME_CORNER = 3.dp
 private val CROWN = 12.dp
@@ -118,19 +124,23 @@ fun ContactSheet(
     }
 
     Box(modifier.fillMaxSize().background(p.background).onGloballyPositioned { root = it.positionInRoot() }) {
-        Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().graphicsLayer { alpha = 1f - rise.value }) {
+        val header: @Composable () -> Unit = {
             Row(Modifier.fillMaxWidth().padding(horizontal = Spacing.xs), verticalAlignment = Alignment.CenterVertically) {
                 IconAction(AurumIcons.close, tr("Close"), onClose)
                 Text(tr("Six frames of this photo"), style = AurumType.body, color = p.textSecondary, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                 TextAction(tr("All %lld", lookCount), onShowAll)
             }
+        }
+        val question: @Composable () -> Unit = {
             Column(Modifier.padding(horizontal = Spacing.m).padding(top = Spacing.xs, bottom = Spacing.m)) {
                 Text(tr("Which one is yours?"), style = AurumType.title, color = p.textPrimary, modifier = Modifier.semantics { heading() }.aurumEntrance(0))
                 Spacer(Modifier.height(4.dp))
                 Text(tr("Tap to enlarge. Keep the one you like."), style = AurumType.body, color = p.textSecondary, modifier = Modifier.aurumEntrance(1))
             }
+        }
+        val frames: @Composable (Modifier) -> Unit = { place ->
             Frames(
-                state, aspect, openIndex, Modifier.weight(1f).fillMaxWidth(),
+                state, aspect, openIndex, place,
                 onPlaced = { i, r -> cells[i] = r.translate(-root) },
                 onOpen = { i ->
                     if (openIndex == null) {
@@ -140,9 +150,29 @@ fun ContactSheet(
                     }
                 },
             )
+        }
+        val footer: @Composable () -> Unit = {
             Row(Modifier.fillMaxWidth().padding(start = Spacing.m, end = Spacing.xs, top = Spacing.xs, bottom = Spacing.xs), verticalAlignment = Alignment.CenterVertically) {
                 Text(tr("Hold a frame to see the original"), style = AurumType.body, color = p.textSecondary, modifier = Modifier.weight(1f))
                 TextAction(tr("Six more"), { touch.tick(); state?.deal() }, enabled = state != null && state.looks.isNotEmpty())
+            }
+        }
+        val inside = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).graphicsLayer { alpha = 1f - rise.value }
+        if (isSideBySide()) {
+            Row(inside) {
+                frames(Modifier.weight(1f).fillMaxHeight())
+                Column(Modifier.width(sidePanelWidth()).fillMaxHeight()) {
+                    header()
+                    Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.Center) { question() }
+                    footer()
+                }
+            }
+        } else {
+            Column(inside) {
+                header()
+                question()
+                frames(Modifier.weight(1f).fillMaxWidth())
+                footer()
             }
         }
         val index = openIndex
@@ -254,14 +284,16 @@ private fun Enlarged(
         onIndex(pager.settledPage)
         state.enlarge(looks[pager.settledPage].id)
     }
-    Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+    val header: @Composable () -> Unit = {
         Row(Modifier.fillMaxWidth().padding(horizontal = Spacing.xs).graphicsLayer { alpha = rise() }, verticalAlignment = Alignment.CenterVertically) {
             IconAction(AurumIcons.back, tr("Back to the six frames"), onBack)
             Text("${pager.currentPage + 1} / ${looks.size}", style = AurumType.body, color = p.textSecondary, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
             Spacer(Modifier.size(48.dp))
         }
-        var area by remember { mutableStateOf(Rect.Zero) }
-        Box(Modifier.weight(1f).fillMaxWidth().onGloballyPositioned { area = it.boundsInRoot() }) {
+    }
+    var area by remember { mutableStateOf(Rect.Zero) }
+    val page: @Composable (Modifier) -> Unit = { place ->
+        Box(place.onGloballyPositioned { area = it.boundsInRoot() }) {
             // The frame grows out of its place on the sheet; once up, it is a page like the others.
             HorizontalPager(pager, Modifier.fillMaxSize().graphicsLayer { alpha = if (rise() >= 1f) 1f else 0f }, beyondViewportPageCount = 1) { page ->
                 val picture = state.print(looks[page].id)
@@ -278,8 +310,10 @@ private fun Enlarged(
             val picture = state.print(current.id)
             if (cell != null && picture != null && area.width > 0) Growing(picture, cell, area, state.aspect, rise)
         }
+    }
+    val choice: @Composable () -> Unit = {
         Column(
-            Modifier.fillMaxWidth().padding(horizontal = Spacing.l, vertical = Spacing.m).graphicsLayer { alpha = rise() },
+            Modifier.fillMaxWidth().padding(horizontal = if (isSideBySide()) Spacing.m else Spacing.l, vertical = Spacing.m).graphicsLayer { alpha = rise() },
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(looks[pager.currentPage].name, style = AurumType.title, color = p.textPrimary, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() })
@@ -293,6 +327,23 @@ private fun Enlarged(
             }
             Spacer(Modifier.height(Spacing.s))
             GoldButton(tr("Keep this frame"), { onKeep(looks[pager.currentPage]) })
+        }
+    }
+    val inside = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)
+    if (isSideBySide()) {
+        Row(inside) {
+            page(Modifier.weight(1f).fillMaxHeight())
+            Column(Modifier.width(sidePanelWidth()).fillMaxHeight()) {
+                header()
+                Spacer(Modifier.weight(1f))
+                choice()
+            }
+        }
+    } else {
+        Column(inside) {
+            header()
+            page(Modifier.weight(1f).fillMaxWidth())
+            choice()
         }
     }
 }
