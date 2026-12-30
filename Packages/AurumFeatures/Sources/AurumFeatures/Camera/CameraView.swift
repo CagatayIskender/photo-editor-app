@@ -270,7 +270,7 @@ struct CameraView: View {
     // MARK: Looks
 
     private var lookStrip: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
+        TickingRow {
             LazyHStack(spacing: Spacing.s) {
                 OriginalTile(pictures: pictures, isSelected: selectedLookID == nil) { selectLook(nil) }
                 ForEach(app.catalog.looks) { look in

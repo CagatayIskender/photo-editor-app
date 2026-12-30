@@ -9,8 +9,11 @@ let package = Package(
     products: [
         .library(name: "AurumDesign", targets: ["AurumDesign"])
     ],
+    dependencies: [
+        .package(path: "../AurumCore")
+    ],
     targets: [
-        .target(name: "AurumDesign"),
+        .target(name: "AurumDesign", dependencies: ["AurumCore"]),
         .testTarget(name: "AurumDesignTests", dependencies: ["AurumDesign"])
     ]
 )

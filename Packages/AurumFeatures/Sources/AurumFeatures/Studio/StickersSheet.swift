@@ -11,7 +11,7 @@ struct StickersSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s) {
-            ScrollView(.horizontal, showsIndicators: false) {
+            TickingRow {
                 HStack(spacing: Spacing.xs) {
                     ForEach(StickerDefinition.categories, id: \.self) { c in
                         Chip(Localized.dynamic(c), isSelected: c == category) {
@@ -26,7 +26,7 @@ struct StickersSheet: View {
                 }
                 .padding(.horizontal, Spacing.m)
             }
-            ScrollView(.horizontal, showsIndicators: false) {
+            TickingRow(every: 72 + Spacing.s) {
                 HStack(spacing: Spacing.s) {
                     ForEach(Array(StickerDefinition.starterSet.filter { $0.category == category }.enumerated()), id: \.element.id) { index, sticker in
                         Button {

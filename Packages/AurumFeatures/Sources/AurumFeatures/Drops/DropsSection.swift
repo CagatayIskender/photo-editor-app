@@ -68,7 +68,7 @@ struct DropsSection: View {
             Text(String(localized: "Until \(until)") + " · " + DropsSummary.contents(of: drop))
                 .aurumText(.caption, color: AurumColor.textSecondary)
             if !looks.isEmpty {
-                ScrollView(.horizontal, showsIndicators: false) {
+                TickingRow(every: 220 + Spacing.s) {
                     HStack(spacing: Spacing.s) {
                         ForEach(looks) { look in
                             Button { app.startCreating(withLook: look.id) } label: {

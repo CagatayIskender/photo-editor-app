@@ -1,9 +1,9 @@
 package com.aurum.core
 
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
 
 class LookCoversTest {
     private val catalog = TestSupport.shippedCatalog()
@@ -11,8 +11,8 @@ class LookCoversTest {
     @Test fun everyCollectionHasACoverOfItsOwn() {
         val covers = catalog.collections.map { LookCovers.looks(it.id, catalog) }
         for ((collection, looks) in catalog.collections.zip(covers)) {
-            assertTrue(looks.isNotEmpty(), collection.id)
-            assertTrue(looks.all { it.collection == collection.id }, collection.id)
+            assertTrue(collection.id, looks.isNotEmpty())
+            assertTrue(collection.id, looks.all { it.collection == collection.id })
         }
         assertEquals(4, LookCovers.looks("seasons", catalog).size)
         assertEquals(6, LookCovers.sixLooks(catalog).toSet().size)
@@ -36,11 +36,11 @@ class LookCoversTest {
 
     @Test fun theWindowFollowsTheSubject() {
         val right = LookCovers.window(photo(60, 40, 48, 16), 60, 40, LookCovers.ASPECT)
-        assertTrue(right.x + 27.0 / 60 >= 56.0 / 60 - 0.02 && right.y == 0.0, "$right")
+        assertTrue("$right", right.x + 27.0 / 60 >= 56.0 / 60 - 0.02 && right.y == 0.0)
         val left = LookCovers.window(photo(60, 40, 4, 16), 60, 40, LookCovers.ASPECT)
-        assertTrue(left.x <= 4.0 / 60 && left.y == 0.0, "$left")
+        assertTrue("$left", left.x <= 4.0 / 60 && left.y == 0.0)
         val low = LookCovers.window(photo(30, 60, 10, 50), 30, 60, LookCovers.ASPECT)
-        assertTrue(low.y >= 12.0 / 60 && low.x == 0.0, "$low")
+        assertTrue("$low", low.y >= 12.0 / 60 && low.x == 0.0)
     }
 
     @Test fun aPlainPhotoIsShownFromItsMiddle() {
@@ -63,7 +63,7 @@ class ScrollTickerTest {
         ticker.start(0)
         // Two hundred steps in a second.
         val felt = (1..200).count { ticker.moved(it, it * 5L) }
-        assertTrue(felt in 10..19, "$felt")
+        assertTrue("$felt", felt in 10..19)
     }
 
     @Test fun nothingIsFeltUntilTheScrollMoves() {

@@ -195,7 +195,7 @@ struct StudioView: View {
                     railItem(tool, fitting: 52).frame(maxWidth: .infinity)
                 }
             }
-            ScrollView(.horizontal, showsIndicators: false) {
+            TickingRow {
                 HStack(spacing: 0) {
                     ForEach(StudioTool.allCases) { tool in
                         railItem(tool)

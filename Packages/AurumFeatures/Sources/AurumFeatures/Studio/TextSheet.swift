@@ -51,7 +51,7 @@ struct TextSheet: View {
         }
         .padding(.horizontal, Spacing.m)
 
-        ScrollView(.horizontal, showsIndicators: false) {
+        TickingRow {
             HStack(spacing: Spacing.xs) {
                 ForEach(OverlayFont.all) { font in
                     Button { model.updateSelectedText { $0.fontID = font.id } } label: {
@@ -70,7 +70,7 @@ struct TextSheet: View {
             .padding(.horizontal, Spacing.m)
         }
 
-        ScrollView(.horizontal, showsIndicators: false) {
+        TickingRow {
             HStack(spacing: Spacing.xs) {
                 ForEach(TextStyle.allCases, id: \.self) { style in
                     Chip(Self.name(of: style), isSelected: text.style == style) {

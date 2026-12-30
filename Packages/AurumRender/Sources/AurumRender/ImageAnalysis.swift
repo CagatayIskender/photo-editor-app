@@ -55,6 +55,22 @@ extension RenderEngine {
         context.createCGImage(graph.applyLook(sheetApplication(of: lookID), to: proxy, seed: 7), from: proxy.extent)
     }
 
+    /// The part of the photo that shows its subject best in a frame of `aspect`
+    /// (width over height), moved to the origin.
+    public func subject(of photo: CIImage, aspect: Double) -> CIImage {
+        let tiny = Self.proxy(of: photo, maxPixelSize: 64)
+        let at = LookCovers.window(
+            lab: signature(of: tiny, extent: tiny.extent), width: max(1, Int(tiny.extent.width)), height: max(1, Int(tiny.extent.height)), aspect: aspect
+        )
+        let all = photo.extent
+        let width = min(all.width, all.height * aspect), height = min(all.height, all.width / aspect)
+        let left = min(at.x * all.width, all.width - width)
+        // Counted from the top, while Core Image counts from the bottom.
+        let top = min(at.y * all.height, all.height - height)
+        let frame = CGRect(x: all.minX + left, y: all.maxY - top - height, width: width, height: height)
+        return photo.cropped(to: frame).transformed(by: CGAffineTransform(translationX: -frame.minX, y: -frame.minY))
+    }
+
     public func picture(of proxy: CIImage) -> CGImage? {
         context.createCGImage(proxy, from: proxy.extent)
     }

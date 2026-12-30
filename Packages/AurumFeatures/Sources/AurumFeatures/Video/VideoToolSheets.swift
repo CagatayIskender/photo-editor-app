@@ -179,7 +179,7 @@ struct SpeedSheet: View {
         VStack(alignment: .leading, spacing: Spacing.s) {
             if let clip = model.selectedClip {
                 Text("Speed").aurumText(.headline).padding(.horizontal, Spacing.m)
-                ScrollView(.horizontal, showsIndicators: false) {
+                TickingRow {
                     HStack(spacing: Spacing.xs) {
                         ForEach(Self.speeds, id: \.self) { speed in
                             Chip("\(speed.formatted(.number.precision(.fractionLength(0...2))))×", isSelected: abs(clip.speed - speed) < 0.001) {
@@ -258,7 +258,7 @@ struct TransitionSheet: View {
                         .padding(.horizontal, Spacing.m)
                 } else {
                     Text("Into clip \(index + 1)").aurumText(.headline).padding(.horizontal, Spacing.m)
-                    ScrollView(.horizontal, showsIndicators: false) {
+                    TickingRow {
                         HStack(spacing: Spacing.xs) {
                             ForEach(TransitionChoice.allCases) { choice in
                                 Chip(choice.title, isSelected: TransitionChoice(clip.transitionIn) == choice) {
@@ -306,7 +306,7 @@ struct MusicSheet: View {
                 }
             }
 
-            ScrollView(.horizontal, showsIndicators: false) {
+            TickingRow {
                 HStack(spacing: Spacing.xs) {
                     ForEach(model.content.music) { track in
                         Chip(track.title, isSelected: isSelected(.library(trackID: track.id))) {
@@ -504,7 +504,7 @@ private struct AnimationChoices: View {
     let choose: (LayerAnimation) -> Void
 
     var body: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
+        TickingRow {
             HStack(spacing: Spacing.xs) {
                 ForEach(LayerAnimation.allCases, id: \.self) { animation in
                     Chip(Localized.dynamic(animation.displayName), isSelected: animation == selected) {
@@ -527,7 +527,7 @@ struct EffectsSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s) {
-            ScrollView(.horizontal, showsIndicators: false) {
+            TickingRow {
                 HStack(spacing: Spacing.xs) {
                     ForEach(AnimatedEffect.Kind.allCases, id: \.self) { kind in
                         let effect = model.effect(of: kind)
@@ -574,7 +574,7 @@ struct VideoLookSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s) {
-            ScrollView(.horizontal, showsIndicators: false) {
+            TickingRow {
                 HStack(spacing: Spacing.xs) {
                     ForEach(model.catalog.collections) { collection in
                         Chip(Localized.dynamic(collection.name), isSelected: currentCollection == collection.id) {
@@ -584,7 +584,7 @@ struct VideoLookSheet: View {
                 }
                 .padding(.horizontal, Spacing.m)
             }
-            ScrollView(.horizontal, showsIndicators: false) {
+            TickingRow {
                 LazyHStack(spacing: Spacing.s) {
                     OriginalTile(pictures: model.lookPictures, isSelected: model.activeLook == nil) {
                         if let look = model.activeLook { model.selectLook(look.lookID); Haptics.apply() }
@@ -631,7 +631,7 @@ struct BookendsSheet: View {
     @ViewBuilder
     private func row(_ title: String, presets: [BookendPreset], current: BookendEffect?, isIntro: Bool) -> some View {
         Text(title).aurumText(.label, color: AurumColor.textTertiary).padding(.horizontal, Spacing.m)
-        ScrollView(.horizontal, showsIndicators: false) {
+        TickingRow {
             HStack(spacing: Spacing.xs) {
                 Chip(String(localized: "None"), isSelected: current == nil) {
                     if isIntro { model.setIntro(nil) } else { model.setOutro(nil) }
@@ -669,7 +669,7 @@ struct VideoAspectSheet: View {
     @ObservedObject var model: VideoEditorViewModel
 
     var body: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
+        TickingRow {
             HStack(spacing: Spacing.xs) {
                 ForEach(VideoEditorViewModel.aspects, id: \.self) { aspect in
                     Chip(Localized.dynamic(aspect.label), isSelected: model.project.aspect == aspect) {

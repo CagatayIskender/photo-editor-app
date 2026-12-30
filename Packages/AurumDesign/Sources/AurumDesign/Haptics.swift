@@ -14,6 +14,18 @@ public enum Haptics {
         selection.selectionChanged()
     }
 
+    /// An item passed by in a scroll: the lightest tick there is. iOS keeps
+    /// it silent when system haptics are off.
+    public static func roll() {
+        selection.selectionChanged()
+        selection.prepare()
+    }
+
+    /// Wakes the motor as a scroll begins, so the first tick isn't late.
+    public static func prepareToRoll() {
+        selection.prepare()
+    }
+
     /// A firmer notch: a dial's neutral point, or its end.
     public static func stop() {
         rigid.impactOccurred(intensity: 0.6)

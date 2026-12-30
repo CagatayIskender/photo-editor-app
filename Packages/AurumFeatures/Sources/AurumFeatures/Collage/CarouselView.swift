@@ -147,7 +147,7 @@ private struct PanelStrip: View {
                 let shape = CGFloat(first.width * Double(photo.width) / (first.height * Double(photo.height)))
                 let width = min(geo.size.height * shape, geo.size.width * 0.82)
                 let size = CGSize(width: width, height: width / shape)
-                ScrollView(.horizontal, showsIndicators: false) {
+                TickingRow {
                     HStack(spacing: 2) {
                         ForEach(Array(rects.enumerated()), id: \.offset) { index, rect in
                             panel(rect, index: index, size: size)

@@ -28,7 +28,7 @@ struct FilmStripSection: View {
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isHeader)
 
-            ScrollView(.horizontal, showsIndicators: false) {
+            TickingRow(every: Self.picture.width) {
                 LazyHStack(spacing: 0) {
                     ForEach(Array(looks.enumerated()), id: \.element.id) { index, look in
                         Button {

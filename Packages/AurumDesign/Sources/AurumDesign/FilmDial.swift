@@ -1,4 +1,5 @@
 import AVFoundation
+import AurumCore
 import QuartzCore
 import SwiftUI
 
@@ -67,8 +68,8 @@ public struct FilmDial<Trailing: View>: View {
         wheel.last = range.upperBound / step
         wheel.neutral = neutral / step
         wheel.onStart = { onEditingChanged(true) }
-        wheel.onNotch = { notch, isFirm in
-            if isFirm { Haptics.stop() } else { Haptics.detent() }
+        wheel.onNotch = { notch, isFirm, isFelt in
+            if isFirm { Haptics.stop() } else if isFelt { Haptics.roll() }
             if hasSound { DialSound.shared.tick(isFirm: isFirm) }
             value = min(max(Double(notch) * step, range.lowerBound), range.upperBound)
         }
@@ -153,8 +154,7 @@ public struct FilmDial<Trailing: View>: View {
 
     private var drum: some View {
         Canvas { context, size in draw(in: &context, size: size) }
-            // Lower on a small phone, where the photo needs the room.
-            .frame(height: UIScreen.main.bounds.height < 700 ? 56 : 68)
+            .frame(height: DialMetrics.ring)
             .contentShape(Rectangle())
             .gesture(
                 DragGesture(minimumDistance: 0)
@@ -194,47 +194,82 @@ public struct FilmDial<Trailing: View>: View {
             }
     }
 
+    /// The ring of a lens: dark metal lit from the front, with a fine line
+    /// engraved for every step and a number at the tens. The same drawing as on Android.
     private func draw(in context: inout GraphicsContext, size: CGSize) {
-        let inset: CGFloat = 6
-        let height = size.height - inset * 2
         let middle = size.width / 2
         let perNotch = Double(Self.notch / max(middle, 1))
         let at = wheel.position
         let half = Double.pi / 2
-        let reach = half / perNotch + 1
+        let top: CGFloat = 2
+        let bottom = size.height - 6
+        let ring = CGRect(x: 0, y: top, width: size.width, height: bottom - top)
+        let from = CGPoint(x: 0, y: 0), to = CGPoint(x: size.width, y: 0)
+        let metal = Gradient(stops: [
+            .init(color: AurumColor.background, location: 0), .init(color: AurumColor.surface, location: 0.24),
+            .init(color: AurumColor.surfaceRaised, location: 0.5),
+            .init(color: AurumColor.surface, location: 0.76), .init(color: AurumColor.background, location: 1)
+        ])
+        context.fill(Path(ring), with: .linearGradient(metal, startPoint: from, endPoint: to))
+        let rim = Gradient(colors: [.clear, AurumColor.textPrimary.opacity(0.22), .clear])
+        for y in [top, bottom - 0.5] {
+            context.fill(Path(CGRect(x: 0, y: y, width: size.width, height: 0.5)), with: .linearGradient(rim, startPoint: from, endPoint: to))
+        }
+
+        func angle(_ i: Double) -> Double { min(max((i - at) * perNotch, -half), half) }
+        func place(_ i: Double) -> CGFloat { middle + middle * CGFloat(sin(angle(i))) }
+        let foot = bottom - 7
         let low = min(at, wheel.neutral), high = max(at, wheel.neutral)
-        // The drum: ribs on a cylinder, crowding together and falling into shadow at the sides.
-        for i in Int((at - reach).rounded(.down))...Int((at + reach).rounded(.up)) {
-            let angle = (Double(i) - at) * perNotch
-            let x0 = middle + middle * CGFloat(sin(min(max(angle - perNotch * 0.37, -half), half)))
-            let x1 = middle + middle * CGFloat(sin(min(max(angle + perNotch * 0.37, -half), half)))
-            guard x1 - x0 > 0.4 else { continue }
-            let light = cos(min(max(angle, -half), half))
-            let rib = CGRect(x: x0, y: inset, width: x1 - x0, height: height)
-            // Past either end the drum is blank metal, almost in the dark.
-            guard Double(i) >= wheel.first - 0.01, Double(i) <= wheel.last + 0.01 else {
-                context.fill(Path(rib), with: .color(AurumColor.textPrimary.opacity(0.33 * 0.16 * light * light)))
-                continue
-            }
+        let reach = half / perNotch + 1
+        let first = max(Int((at - reach).rounded(.down)), Int(wheel.first.rounded(.up)))
+        let last = min(Int((at + reach).rounded(.up)), Int(wheel.last.rounded(.down)))
+        let engraving = Font.custom(Brand.current.fonts.textMedium, fixedSize: 10).monospacedDigit()
+        for i in stride(from: first, through: last, by: 1) {
+            let step = Double(i)
+            let light = cos(angle(step))
+            guard light >= 0.12 else { continue }
+            let x = place(step)
             let isTen = i % 10 == 0
-            let strength = light * light * (isTen ? 1 : 0.8)
-            context.fill(Path(rib), with: .color(AurumColor.textPrimary.opacity(0.33 * strength)))
-            if at != wheel.neutral, Double(i) >= low - 0.5, Double(i) <= high + 0.5 {
-                context.fill(Path(rib), with: .color(AurumColor.accent.opacity(0.32 * strength)))
+            let isTurned = at != wheel.neutral && step >= low - 0.5 && step <= high + 0.5
+            let tall: CGFloat = isTen ? 20 : i % 5 == 0 ? 15 : 10
+            let ink = isTurned ? AurumColor.accent : AurumColor.textPrimary
+            let strength = light * light * (isTen ? 1 : isTurned ? 0.85 : 0.55)
+            let wide = (isTen ? 1.5 : 1) * CGFloat(0.5 + light / 2)
+            context.fill(Path(CGRect(x: x - wide / 2, y: foot - tall, width: wide, height: tall)), with: .color(ink.opacity(strength)))
+            if isTen {
+                // The number under the pointer is the one written large above.
+                let near = min(max((abs(step - at) - 1.2) / 2.4, 0), 1)
+                let alpha = light * light * near * 0.8
+                if alpha > 0.04 {
+                    let number = Text(verbatim: format(step * self.step)).font(engraving).foregroundColor(ink.opacity(alpha))
+                    context.draw(number, at: CGPoint(x: x, y: top + 5), anchor: .top)
+                }
             }
-            if Double(i) == wheel.neutral {
-                let dot = CGRect(x: rib.midX - 2, y: inset + 5, width: 4, height: 4)
-                context.fill(Path(ellipseIn: dot), with: .color(AurumColor.accent.opacity(light)))
-            } else if isTen {
-                context.fill(Path(CGRect(x: x0, y: inset, width: x1 - x0, height: 7)), with: .color(AurumColor.textPrimary.opacity(0.55 * light)))
+            if step == wheel.neutral {
+                context.fill(Path(ellipseIn: CGRect(x: x - 2, y: foot + 1.5, width: 4, height: 4)), with: .color(AurumColor.accent.opacity(light)))
             }
         }
-        for y in [inset, inset + height] {
-            context.fill(Path(CGRect(x: 0, y: y, width: size.width, height: 0.5)), with: .color(AurumColor.textPrimary.opacity(0.14)))
+        // How far it has been turned.
+        if at != wheel.neutral {
+            context.fill(Path(CGRect(x: place(low), y: bottom - 2, width: place(high) - place(low), height: 2)), with: .color(AurumColor.accent.opacity(0.9)))
         }
-        let marker = CGRect(x: middle - 1.25, y: 1, width: 2.5, height: size.height - 2)
-        context.fill(Path(roundedRect: marker, cornerRadius: 1.25), with: .color(AurumColor.accent))
+        // The fixed pointer on the barrel.
+        var head = Path()
+        head.move(to: CGPoint(x: middle - 5, y: top - 1))
+        head.addLine(to: CGPoint(x: middle + 5, y: top - 1))
+        head.addLine(to: CGPoint(x: middle, y: top + 6.5))
+        head.closeSubpath()
+        context.fill(head, with: .color(AurumColor.accent))
+        context.fill(Path(CGRect(x: middle - 0.875, y: top + 5, width: 1.75, height: bottom - top - 5)), with: .color(AurumColor.accent))
     }
+}
+
+/// The dial's own measures, for whoever has to keep its room free.
+public enum DialMetrics {
+    /// Lower on a small phone, where the photo needs the room.
+    @MainActor static var ring: CGFloat { UIScreen.main.bounds.height < 700 ? 56 : 68 }
+    /// A dial with a one-line title.
+    @MainActor public static var height: CGFloat { Size.touch + ring }
 }
 
 extension FilmDial where Trailing == EmptyView {
@@ -256,7 +291,14 @@ private final class DialWheel: NSObject, ObservableObject {
     var last: Double = 0
     var neutral: Double = 0
     var onStart: () -> Void = {}
-    var onNotch: (Int, Bool) -> Void = { _, _ in }
+    /// The notch, whether it is a firm one, and whether it should be felt: a
+    /// fast turn passes more notches than a hand can tell apart.
+    var onNotch: (Int, Bool, Bool) -> Void = { _, _, _ in }
+    private var ticker: ScrollTicker = {
+        var ticker = ScrollTicker()
+        ticker.start(at: .min)
+        return ticker
+    }()
     var onRest: () -> Void = {}
 
     /// Notches of extra pull it takes to leave the neutral point.
@@ -367,7 +409,7 @@ private final class DialWheel: NSObject, ObservableObject {
             onStart()
         }
         let place = Double(now)
-        onNotch(now, place == neutral || place <= first || place >= last)
+        onNotch(now, place == neutral || place <= first || place >= last, ticker.moved(to: now, time: CACurrentMediaTime()))
     }
 
     // MARK: Motion

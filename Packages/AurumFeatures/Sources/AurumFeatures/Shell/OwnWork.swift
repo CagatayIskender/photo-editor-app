@@ -195,7 +195,7 @@ struct OwnShelf<Content: View>: View {
                 .buttonStyle(.pressable)
             }
             .padding(.horizontal, Spacing.m)
-            ScrollView(.horizontal, showsIndicators: false) {
+            TickingRow(every: 100) {
                 LazyHStack(alignment: .top, spacing: 9, content: content)
                     .padding(.horizontal, Spacing.m)
             }
