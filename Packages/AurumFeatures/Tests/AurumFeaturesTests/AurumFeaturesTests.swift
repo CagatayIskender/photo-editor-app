@@ -340,8 +340,9 @@ final class PaywallViewModelTests: XCTestCase {
         let model = PaywallViewModel(purchases: MockPurchaseService(), analytics: RecordingAnalytics(), config: .defaults, trigger: "test")
         await model.load()
         XCTAssertEqual(model.selectedPlan?.period, .yearly)
-        XCTAssertEqual(model.termsLine, "Free for 7 days, then $39.99 per year. Cancel anytime in Settings.")
-        XCTAssertEqual(model.buttonTitle, "Start 7-day free trial")
+        XCTAssertEqual(model.billedPrice, "$39.99 / year")
+        XCTAssertTrue(model.firstPaymentLine.hasPrefix("First 7 days free. First payment on "))
+        XCTAssertEqual(model.renewalLine, "Renews every year. Cancel anytime in Settings.")
     }
 
     func testStoreOutOfReachCanBeAskedAgain() async {
