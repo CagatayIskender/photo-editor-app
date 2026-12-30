@@ -24,7 +24,6 @@ import androidx.compose.foundation.lazy.grid.LazyGridItemScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -54,6 +53,7 @@ import com.aurum.app.ui.common.TextAction
 import com.aurum.app.ui.common.aurumEntrance
 import com.aurum.app.ui.common.motion
 import com.aurum.app.ui.common.pressClickable
+import com.aurum.app.ui.common.rememberTickingScrollState
 import com.aurum.app.ui.theme.AurumType
 import com.aurum.app.ui.theme.LocalPalette
 import com.aurum.app.ui.theme.LocalReduceMotion
@@ -81,7 +81,7 @@ fun VaultScreen(model: AppViewModel) {
                 TextAction(tr("Membership and help"), { model.isHelpOpen = true }, color = p.textSecondary)
             }
             // Scrolls when large text makes the three names wider than the screen.
-            Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = Spacing.m), horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+            Row(Modifier.horizontalScroll(rememberTickingScrollState()).padding(horizontal = Spacing.m), horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                 Chip(tr("Prints"), section == VaultSection.prints, { model.vaultSection = VaultSection.prints })
                 Chip(tr("Drafts"), section == VaultSection.drafts, { model.vaultSection = VaultSection.drafts })
                 Chip(tr("Presets"), section == VaultSection.presets, { model.vaultSection = VaultSection.presets })

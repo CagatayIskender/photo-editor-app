@@ -2,8 +2,10 @@ package com.aurum.app.ui.studio
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -17,12 +19,13 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
@@ -31,7 +34,9 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -40,33 +45,41 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import com.aurum.app.imaging.filmCollectionID
 import com.aurum.app.l10n.tr
 import com.aurum.app.l10n.trDynamic
 import com.aurum.app.ui.common.AurumIcons
-import com.aurum.app.ui.common.Chip
+import com.aurum.app.ui.common.Curves
 import com.aurum.app.ui.common.FilmDial
 import com.aurum.app.ui.common.FilmStock
 import com.aurum.app.ui.common.IconAction
 import com.aurum.app.ui.common.LookThumbnail
 import com.aurum.app.ui.common.TextAction
+import com.aurum.app.ui.common.aurumEntrance
 import com.aurum.app.ui.common.aurumRiseIn
+import com.aurum.app.ui.common.dialHeight
 import com.aurum.app.ui.common.filmBase
 import com.aurum.app.ui.common.isShortScreen
 import com.aurum.app.ui.common.motion
+import com.aurum.app.ui.common.rememberTickingListState
 import com.aurum.app.ui.common.rememberTouch
 import com.aurum.app.ui.theme.AurumType
 import com.aurum.app.ui.theme.LocalPalette
@@ -74,13 +87,15 @@ import com.aurum.app.ui.theme.LocalReduceMotion
 import com.aurum.app.ui.theme.Spacing
 import com.aurum.core.EditDocument
 import com.aurum.core.LookApplication
+import com.aurum.core.LookCovers
 import com.aurum.core.LookRecipe
 import com.aurum.core.RefineOverrides
 import com.aurum.core.Tier
 import kotlinx.coroutines.launch
 
 private const val SAVED = StudioSession.SAVED_LOOKS
-private const val SIX = "__six"
+
+private enum class Level { covers, looks, search, refine }
 
 /** A look's picture, a little upright; low on a short screen. Big enough to tell looks apart, and no bigger: the room is the photo's. */
 private val FRAME = DpSize(84.dp, 92.dp)
@@ -100,11 +115,46 @@ fun LooksPanel(session: StudioSession) {
     var searching by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
     var savingPreset by remember { mutableStateOf(false) }
-    // The collections give their row to what the look is made of, so the photo keeps its size.
+    // The collection's name gives its row to what the look is made of, so the photo keeps its size.
     var wantsRefine by rememberSaveable { mutableStateOf(false) }
     var chosen by rememberSaveable { mutableIntStateOf(0) }
-    val isRefining = wantsRefine && activeRecipe != null
-    BackHandler(enabled = isRefining && session.export == null) { session.end(); wantsRefine = false }
+    val level = when {
+        searching -> Level.search
+        !session.isCollectionOpen -> Level.covers
+        wantsRefine && activeRecipe != null -> Level.refine
+        else -> Level.looks
+    }
+    val isRefining = level == Level.refine
+    val reduce = LocalReduceMotion.current
+    val isShort = isShortScreen()
+    val frame = if (isShort) SHORT_FRAME else FRAME
+    val edge = if (isShort) 9.dp else 15.dp
+    // The covers stand where the looks and the dial will be, so the photo above never moves.
+    val fontScale = LocalDensity.current.fontScale
+    val stripHeight = edge * 2 + frame.height + 4.dp + (16.dp * fontScale) * (if (fontScale > 1.15f) 2 else 1)
+    val dialHeight = dialHeight()
+    val order = remember(catalog) { coverIDs(session) }
+    val shelf = rememberTickingListState(order.indexOf(collectionID).coerceAtLeast(1))
+    // The looks are dealt from where their cover stood.
+    var dealtFrom by remember { mutableFloatStateOf(0f) }
+    val deal = remember { Animatable(1f) }
+    val scope = rememberCoroutineScope()
+    fun open(id: String, from: Float) {
+        dealtFrom = from
+        session.openCollection(id)
+        if (!reduce) scope.launch {
+            deal.snapTo(0f)
+            deal.animateTo(1f, tween(Curves.settleMillis, easing = Curves.settle))
+        }
+    }
+    fun goBack() {
+        when (level) {
+            Level.search -> { searching = false; query = "" }
+            Level.refine -> { session.end(); wantsRefine = false }
+            else -> { session.end(); session.closeCollection() }
+        }
+    }
+    BackHandler(enabled = level != Level.covers && session.export == null) { goBack() }
     val controls = if (active != null && activeRecipe != null) lookControls(session, active, activeRecipe) else emptyList()
     val control = if (isRefining) controls.getOrElse(chosen) { controls.first() } else controls.firstOrNull()
 
@@ -115,26 +165,30 @@ fun LooksPanel(session: StudioSession) {
         else -> session.collectionLooks
     }
 
+    // A look that comes from another collection brings its collection along: swiping, undo and the
+    // six frames can do that. Opening a collection only to look around must not.
+    val lastLook = remember { arrayOf(active?.lookID) }
+    LaunchedEffect(active?.lookID) {
+        if (lastLook[0] == active?.lookID) return@LaunchedEffect
+        lastLook[0] = active?.lookID
+        if (activeRecipe != null && session.collectionLooks.none { it.id == activeRecipe.id }) collectionID = activeRecipe.collection
+    }
+
     // The rows keep their own distance: each is as tall as a finger needs, which is more than it looks.
     Column(Modifier.fillMaxWidth().padding(top = 4.dp)) {
         val rise = aurumRiseIn()
         val leave = fadeOut(motion(120))
-        AnimatedContent(isRefining, transitionSpec = { rise togetherWith leave using null }, label = "looksRow") { refining -> if (refining) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconAction(AurumIcons.back, tr("Back to the looks"), { session.end(); wantsRefine = false })
+        AnimatedContent(level, transitionSpec = { rise togetherWith leave using null }, label = "looksRow") { shown -> when (shown) {
+            Level.refine -> Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconAction(AurumIcons.back, tr("Back to the looks"), ::goBack)
                 ControlNames(
                     controls.map { it.name }, controls.indexOf(control).coerceAtLeast(0), { controls.getOrNull(it)?.isChanged == true },
                     modifier = Modifier.weight(1f),
                 ) { chosen = it }
                 IconAction(AurumIcons.bookmark, tr("Save as preset"), { savingPreset = true }, tint = p.textSecondary)
             }
-        } else Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 4.dp)) {
-            IconAction(
-                if (searching) AurumIcons.close else AurumIcons.search,
-                if (searching) tr("Close search") else tr("Search looks"),
-                { searching = !searching; query = "" },
-            )
-            if (searching) {
+            Level.search -> Row(Modifier.padding(start = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconAction(AurumIcons.close, tr("Close search"), ::goBack)
                 OutlinedTextField(
                     value = query,
                     onValueChange = { query = it },
@@ -148,30 +202,53 @@ fun LooksPanel(session: StudioSession) {
                     ),
                     modifier = Modifier.weight(1f).padding(end = Spacing.m),
                 )
-            } else {
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(Spacing.xs), contentPadding = PaddingValues(end = Spacing.m)) {
-                    item(key = SIX) { Chip(tr("Six frames"), false, session::showLookSheet, icon = AurumIcons.layers) }
-                    item(key = SAVED) { Chip(tr("Saved"), collectionID == SAVED, { collectionID = SAVED }) }
-                    items(catalog.collections, key = { it.id }) { c ->
-                        Chip(trDynamic(c.name), collectionID == c.id, { collectionID = c.id }, icon = if (c.id == filmID) AurumIcons.film else null)
-                    }
+            }
+            Level.covers -> Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconAction(AurumIcons.search, tr("Search looks"), { searching = true; query = "" })
+                // What the cover at the front is about.
+                val front by remember { derivedStateOf { order.getOrNull(shelf.frontIndex()) } }
+                Crossfade(front, Modifier.weight(1f), motion(260), label = "tagline") { id ->
+                    val line = catalog.collections.firstOrNull { it.id == id }?.let { trDynamic(it.tagline) } ?: tr("Six looks picked to suit this photo.")
+                    Text(line, style = AurumType.caption, color = p.textSecondary, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth())
                 }
+                IconAction(AurumIcons.heart, tr("Saved"), { open(SAVED, 0f) })
+            }
+            Level.looks -> Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                val name = if (collectionID == SAVED) tr("Saved") else catalog.collections.firstOrNull { it.id == collectionID }?.let { trDynamic(it.name) }.orEmpty()
+                val backLabel = tr("All collections")
+                // The whole name leads back to the covers, not only the arrow.
+                Row(
+                    Modifier
+                        .weight(1f)
+                        .heightIn(min = 48.dp)
+                        .clip(RoundedCornerShape(24.dp))
+                        .clickable(role = Role.Button, onClickLabel = backLabel, onClick = ::goBack)
+                        .semantics(mergeDescendants = true) { contentDescription = backLabel },
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) { Icon(AurumIcons.back, null, tint = p.textPrimary, modifier = Modifier.size(22.dp)) }
+                    Text(name, style = AurumType.editorial, color = p.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() })
+                }
+                IconAction(AurumIcons.search, tr("Search looks"), { searching = true; query = "" })
             }
         } }
 
+        if (level == Level.covers) {
+            CoverShelf(session, shelf, stripHeight + dialHeight - 16.dp, activeRecipe, Modifier.padding(top = 4.dp, bottom = 12.dp).aurumEntrance(0)) { id, from ->
+                if (id == SIX) session.showLookSheet() else open(id, from)
+            }
+            // The collection last open, or the one a new look belongs to, comes to the front.
+            LaunchedEffect(collectionID) {
+                val place = order.indexOf(collectionID)
+                if (place >= 0 && place != shelf.frontIndex()) if (reduce) shelf.scrollToItem(place) else shelf.animateScrollToItem(place)
+            }
+            return@Column
+        }
+
         // The film collection is laid out on a strip of film.
         val showsFilm = !searching && collectionID == filmID
-        val strip = rememberLazyListState()
-        val reduce = LocalReduceMotion.current
-        val isShort = isShortScreen()
-        val frame = if (isShort) SHORT_FRAME else FRAME
-        val edge = if (isShort) 9.dp else 15.dp
+        val strip = rememberTickingListState()
         val framePixels = with(LocalDensity.current) { (frame.width + Spacing.s).toPx() }
-        // The strip always holds the look on the photo: swiping, undo or the six frames can bring
-        // one from another collection.
-        LaunchedEffect(active?.lookID) {
-            if (!searching && activeRecipe != null && looks.none { it.id == activeRecipe.id }) collectionID = activeRecipe.collection
-        }
         // The photo as it was taken comes before the looks.
         val leading = if (searching) 0 else 1
         val laidOut = remember { arrayOfNulls<String>(1) }
@@ -191,6 +268,15 @@ fun LooksPanel(session: StudioSession) {
         val saveLabel = tr("Save look")
         val unsaveLabel = tr("Remove from Saved")
         val isSavedEmpty = !searching && collectionID == SAVED && looks.isEmpty()
+        /** Slides an item out from under its cover to its own place in the row. */
+        fun Modifier.dealt(key: Any) = graphicsLayer {
+            val t = deal.value
+            if (t >= 1f) return@graphicsLayer
+            val item = strip.layoutInfo.visibleItemsInfo.firstOrNull { it.key == key } ?: return@graphicsLayer
+            val from = (strip.layoutInfo.viewportStartOffset + strip.layoutInfo.viewportEndOffset) / 2f + dealtFrom
+            translationX = (from - item.offset - item.size / 2f) * (1f - t)
+            alpha = (t * 2.5f).coerceAtMost(1f)
+        }
         LazyRow(
             state = strip,
             contentPadding = PaddingValues(start = Spacing.m, end = Spacing.m, top = edge),
@@ -217,6 +303,7 @@ fun LooksPanel(session: StudioSession) {
                         nameSpacing = 4.dp,
                         nameColor = if (showsFilm) FilmStock.edgePrint else null,
                         modifier = Modifier
+                            .dealt(StudioSession.NO_LOOK)
                             .clickable(role = Role.Button) { if (active != null) session.removeLook() }
                             .semantics { selected = active == null },
                     )
@@ -249,6 +336,7 @@ fun LooksPanel(session: StudioSession) {
                     nameColor = if (showsFilm) FilmStock.edgePrint else null,
                     line = if (searching) trDynamic(look.line) else null,
                     modifier = Modifier
+                        .dealt(look.id)
                         .combinedClickable(
                             role = Role.Button,
                             onLongClickLabel = favouriteLabel,
@@ -260,8 +348,35 @@ fun LooksPanel(session: StudioSession) {
                         },
                 )
             }
+            // The next collection waits at the end of this one.
+            val next = catalog.collections.getOrNull(catalog.collections.indexOfFirst { it.id == collectionID } + 1)
+            if (!searching && collectionID != SAVED && next != null) {
+                item(key = "next") {
+                    LookThumbnail(
+                        name = trDynamic(next.name),
+                        image = LookCovers.looks(next.id, catalog).firstOrNull()?.let { session.covers[it.id] },
+                        swatch = emptyList(),
+                        selected = false,
+                        premium = false,
+                        size = frame.width,
+                        height = frame.height,
+                        nameSpacing = 4.dp,
+                        nameColor = if (showsFilm) FilmStock.edgePrint else null,
+                        badge = AurumIcons.forward,
+                        modifier = Modifier.padding(start = Spacing.xs).clickable(role = Role.Button) { open(next.id, strip.layoutInfo.viewportEndOffset / 2f) },
+                    )
+                }
+            }
         }
 
+        if (activeRecipe == null && !searching) {
+            // Until a look is on there is nothing to turn; the room is kept, so that choosing one doesn't move the photo.
+            Box(Modifier.fillMaxWidth().height(dialHeight).padding(horizontal = Spacing.l), contentAlignment = Alignment.Center) {
+                catalog.collections.firstOrNull { it.id == collectionID }?.let {
+                    Text(trDynamic(it.tagline), style = AurumType.body, color = p.textSecondary, textAlign = TextAlign.Center, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                }
+            }
+        }
         if (activeRecipe != null && control != null) {
             FilmDial(
                 control.name, control.value, 0.0..1.0,

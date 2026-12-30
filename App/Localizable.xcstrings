@@ -6741,6 +6741,36 @@
         }
       }
     },
+    "All collections" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tüm koleksiyonlar"
+          }
+        }
+      }
+    },
+    "For this photo" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu fotoğraf için"
+          }
+        }
+      }
+    },
+    "Six looks picked to suit this photo." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu fotoğrafa yakışan altı görünüm."
+          }
+        }
+      }
+    },
     "Back to the looks" : {
       "localizations" : {
         "tr" : {

@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
@@ -58,6 +57,8 @@ import com.aurum.app.ui.common.LookThumbnail
 import com.aurum.app.ui.common.StyleChoices
 import com.aurum.app.ui.common.TextAction
 import com.aurum.app.ui.common.pressClickable
+import com.aurum.app.ui.common.rememberTickingListState
+import com.aurum.app.ui.common.rememberTickingScrollState
 import com.aurum.app.ui.studio.ControlNames
 import com.aurum.app.ui.theme.AurumType
 import com.aurum.app.ui.theme.LocalPalette
@@ -161,7 +162,7 @@ private fun Context.secondsLabel(value: Seconds): String = this.tr("%@ s", "%.1f
 @Composable
 private fun ChipRow(content: @Composable () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = Spacing.m, vertical = 4.dp),
+        Modifier.fillMaxWidth().horizontalScroll(rememberTickingScrollState()).padding(horizontal = Spacing.m, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
         verticalAlignment = Alignment.CenterVertically,
     ) { content() }
@@ -511,7 +512,7 @@ private fun LookSheet(model: VideoEditorModel) {
         model.selectLook(it)
         haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
     }
-    LazyRow(contentPadding = PaddingValues(horizontal = Spacing.m, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+    LazyRow(state = rememberTickingListState(), contentPadding = PaddingValues(horizontal = Spacing.m, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
         item("original") {
             LookThumbnail(
                 name = tr("Original"), image = pictures.original, swatch = emptyList(), selected = active == null, premium = false,

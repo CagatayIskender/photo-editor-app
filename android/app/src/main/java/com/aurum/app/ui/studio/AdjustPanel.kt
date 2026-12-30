@@ -25,7 +25,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.systemGestureExclusion
@@ -70,6 +69,8 @@ import com.aurum.app.ui.common.TextAction
 import com.aurum.app.ui.common.aurumRiseIn
 import com.aurum.app.ui.common.isSideBySide
 import com.aurum.app.ui.common.motion
+import com.aurum.app.ui.common.rememberTickingListState
+import com.aurum.app.ui.common.rememberTickingScrollState
 import com.aurum.app.ui.common.rememberTouch
 import com.aurum.app.ui.theme.AurumType
 import com.aurum.app.ui.theme.LocalPalette
@@ -171,7 +172,7 @@ private fun PlainControls(session: StudioSession) {
     val selected = fine.controls[group] ?: group.controls.first()
     fun changed(control: AdjustmentControl) = adjustments[control] != neutral[control]
     Row(Modifier.fillMaxWidth().padding(end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()).padding(start = Spacing.xs)) {
+        Row(Modifier.weight(1f).horizontalScroll(rememberTickingScrollState()).padding(start = Spacing.xs)) {
             for (g in AdjustmentGroup.entries) {
                 GroupName(trDynamic(g.displayName), g == group, g.controls.any(::changed) || g.tools.any { it.isChanged(adjustments) }) { fine.group = g }
             }
@@ -315,7 +316,7 @@ private fun CurveControls(session: StudioSession) {
         session, ColourTool.curve, CurveChannel.entries.map { trDynamic(it.displayName) }, channel.ordinal,
         isChanged = { curves[CurveChannel.entries[it]].isNotEmpty() },
     ) { session.end(); fine.channel = CurveChannel.entries[it] }
-    LazyRow(contentPadding = PaddingValues(horizontal = Spacing.m), horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+    LazyRow(state = rememberTickingListState(), contentPadding = PaddingValues(horizontal = Spacing.m), horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
         items(CurveShape.entries, key = { it.name }) { shape ->
             Chip(trDynamic(shape.displayName), curves.master == shape.points, {
                 fine.channel = CurveChannel.all

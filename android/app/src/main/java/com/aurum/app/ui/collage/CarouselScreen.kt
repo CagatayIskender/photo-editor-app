@@ -87,6 +87,7 @@ import com.aurum.app.ui.common.aurumRiseIn
 import com.aurum.app.ui.common.aurumRiseOut
 import com.aurum.app.ui.common.pressClickable
 import com.aurum.app.ui.common.pressable
+import com.aurum.app.ui.common.rememberTickingListState
 import com.aurum.app.ui.theme.AurumType
 import com.aurum.app.ui.theme.LocalPalette
 import com.aurum.app.ui.theme.Spacing
@@ -266,6 +267,7 @@ private fun PanelStrip(photo: ImageBitmap, rects: List<Rect>, modifier: Modifier
         val isNarrow = width < 60.dp * LocalDensity.current.fontScale
         LazyRow(
             Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = Spacing.m),
+            state = rememberTickingListState(),
             horizontalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             itemsIndexed(rects) { index, rect ->

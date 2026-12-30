@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -37,8 +36,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -51,6 +50,7 @@ import com.aurum.app.ui.common.Curves
 import com.aurum.app.ui.common.FilmStock
 import com.aurum.app.ui.common.filmBase
 import com.aurum.app.ui.common.pressClickable
+import com.aurum.app.ui.common.rememberTickingListState
 import com.aurum.app.ui.theme.AurumType
 import com.aurum.app.ui.theme.LocalPalette
 import com.aurum.app.ui.theme.LocalReduceMotion
@@ -75,7 +75,7 @@ fun FilmStripSection(looks: List<LookRecipe>, gallery: SampleGallery, modifier: 
     val p = LocalPalette.current
     val reduce = LocalReduceMotion.current
     val density = LocalDensity.current
-    val state = rememberLazyListState()
+    val state = rememberTickingListState()
     var hasRun by rememberSaveable { mutableStateOf(false) }
     val run = remember { Animatable(if (hasRun || reduce) 0f else 640f) }
     LaunchedEffect(Unit) {

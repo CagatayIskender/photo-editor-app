@@ -1,15 +1,16 @@
 package com.aurum.app.ui.common
 
+import android.os.SystemClock
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.horizontalDrag
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
-import androidx.compose.foundation.indication
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -29,6 +30,7 @@ import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -43,8 +45,10 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
@@ -61,22 +65,26 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.aurum.app.l10n.tr
+import com.aurum.app.ui.theme.AurumFonts
 import com.aurum.app.ui.theme.AurumType
 import com.aurum.app.ui.theme.LocalPalette
 import com.aurum.app.ui.theme.LocalReduceMotion
 import com.aurum.app.ui.theme.Spacing
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
+import com.aurum.core.ScrollTicker
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.exp
 import kotlin.math.floor
@@ -84,6 +92,10 @@ import kotlin.math.max
 import kotlin.math.round
 import kotlin.math.sign
 import kotlin.math.sin
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /**
  * One value on a weighted, notched wheel. The wheel follows the finger, coasts
@@ -121,11 +133,14 @@ fun FilmDial(
     val finished by rememberUpdatedState(onFinished)
     // A new label is a new wheel only in its meaning: the drum spins from the old value to the new one.
     val dial = remember { DialState(scope) }
+    val ticker = remember { ScrollTicker().apply { start(Int.MIN_VALUE) } }
     dial.configure(range.start / step, range.endInclusive / step, neutral / step)
     SideEffect {
         dial.reduceMotion = reduce
         dial.onNotch = { notch, isFirm ->
-            if (isFirm) touch.stop() else touch.tick()
+            // A fast turn passes more notches than a hand can tell apart.
+            val isFelt = ticker.moved(notch, SystemClock.uptimeMillis())
+            if (isFirm) touch.stop() else if (isFelt) touch.tick()
             sound?.tick(isFirm)
             change((notch * step).coerceIn(range))
         }
@@ -135,6 +150,9 @@ fun FilmDial(
     DisposableEffect(label) { onDispose { dial.letGo() } }
 
     val spoken = format(value)
+    val measurer = rememberTextMeasurer()
+    val engraving = with(LocalDensity.current) { TextStyle(fontFamily = AurumFonts.text, fontWeight = FontWeight.Medium, fontSize = 10.dp.toSp(), fontFeatureSettings = "tnum") }
+    val numbers = remember(label, step, engraving) { mutableMapOf<Int, TextLayoutResult>() }
     Column(modifier.fillMaxWidth()) {
         fun nudge(by: Double) {
             dial.letGo()
@@ -155,7 +173,7 @@ fun FilmDial(
         Canvas(
             Modifier
                 .fillMaxWidth()
-                .height(if (isShortScreen()) 56.dp else 68.dp)
+                .height(ringHeight())
                 .systemGestureExclusion()
                 .semantics {
                     contentDescription = label
@@ -194,45 +212,53 @@ fun FilmDial(
                     }
                 },
         ) {
-            val inset = 6.dp.toPx()
-            val h = size.height - inset * 2
             val cx = size.width / 2
             val radius = cx
             val perNotch = NOTCH.toPx() / radius
             val at = dial.position
-            // The drum: ribs on a cylinder, crowding together and falling into shadow at the sides.
-            val reach = (PI / 2 / perNotch).toInt() + 1
-            val dark = p.background
-            val rib = lerp(p.surfaceRaised, p.textPrimary, 0.24f)
-            val turned = lerp(rib, p.accent, 0.34f)
+            val top = 2.dp.toPx()
+            val bottom = size.height - 6.dp.toPx()
+            // The ring of a lens: dark metal, lit from the front, turning away into shadow at the sides.
+            drawRect(
+                Brush.horizontalGradient(0f to p.background, 0.24f to p.surface, 0.5f to p.surfaceRaised, 0.76f to p.surface, 1f to p.background),
+                Offset(0f, top), Size(size.width, bottom - top),
+            )
+            val rim = Brush.horizontalGradient(0f to Color.Transparent, 0.5f to p.textPrimary.copy(alpha = 0.22f), 1f to Color.Transparent)
+            drawRect(rim, Offset(0f, top), Size(size.width, 1f))
+            drawRect(rim, Offset(0f, bottom - 1f), Size(size.width, 1f))
+            // Its engraving: a fine line for every step, taller at the fives, with a number at the tens.
+            val foot = bottom - 7.dp.toPx()
             val low = minOf(at, dial.neutral)
             val high = maxOf(at, dial.neutral)
-            for (i in floor(at - reach).toInt()..floor(at + reach).toInt() + 1) {
-                val a = (i - at) * perNotch
-                val left = (a - perNotch * 0.37f).coerceIn(-HALF_TURN, HALF_TURN)
-                val right = (a + perNotch * 0.37f).coerceIn(-HALF_TURN, HALF_TURN)
-                val x0 = cx + radius * sin(left)
-                val x1 = cx + radius * sin(right)
-                if (x1 - x0 < 0.4f) continue
-                val light = cos(a.coerceIn(-HALF_TURN, HALF_TURN))
-                // Past either end the drum is blank metal, almost in the dark.
-                if (i < dial.first - 0.01f || i > dial.last + 0.01f) {
-                    drawRect(lerp(dark, rib, light * light * 0.16f), Offset(x0, inset), Size(x1 - x0, h))
-                    continue
-                }
+            val reach = (PI / 2 / perNotch).toInt() + 1
+            fun place(i: Float) = cx + radius * sin(((i - at) * perNotch).coerceIn(-HALF_TURN, HALF_TURN))
+            for (i in maxOf(floor(at - reach).toInt(), ceil(dial.first).toInt())..minOf(floor(at + reach).toInt() + 1, floor(dial.last).toInt())) {
+                val light = cos(((i - at) * perNotch).coerceIn(-HALF_TURN, HALF_TURN))
+                if (light < 0.12f) continue
+                val x = place(i.toFloat())
                 val isTen = i % 10 == 0
-                val base = if (dial.neutral != at && i >= low - 0.5f && i <= high + 0.5f) turned else rib
-                drawRect(lerp(dark, base, light * light * (if (isTen) 1f else 0.8f)), Offset(x0, inset), Size(x1 - x0, h))
-                if (i.toFloat() == dial.neutral) {
-                    drawCircle(p.accent.copy(alpha = light), 2.dp.toPx(), Offset((x0 + x1) / 2, inset + 7.dp.toPx()))
-                } else if (isTen) {
-                    drawRect(p.textPrimary.copy(alpha = 0.55f * light), Offset(x0, inset), Size(x1 - x0, 7.dp.toPx()))
+                val isTurned = dial.neutral != at && i >= low - 0.5f && i <= high + 0.5f
+                val tall = (if (isTen) 20.dp else if (i % 5 == 0) 15.dp else 10.dp).toPx()
+                val ink = if (isTurned) p.accent else p.textPrimary
+                val strength = light * light * if (isTen) 1f else if (isTurned) 0.85f else 0.55f
+                drawLine(ink.copy(alpha = strength), Offset(x, foot - tall), Offset(x, foot), (if (isTen) 1.5.dp else 1.dp).toPx() * (0.5f + light / 2))
+                if (isTen) {
+                    // The number under the pointer is the one written large above.
+                    val near = ((abs(i - at) - 1.2f) / 2.4f).coerceIn(0f, 1f)
+                    val alpha = light * light * near * 0.8f
+                    if (alpha > 0.04f) {
+                        val number = numbers.getOrPut(i) { measurer.measure(format(i * step), engraving) }
+                        drawText(number, ink.copy(alpha = alpha), Offset(x - number.size.width / 2f, top + 5.dp.toPx()))
+                    }
                 }
+                if (i.toFloat() == dial.neutral) drawCircle(p.accent.copy(alpha = light), 2.dp.toPx(), Offset(x, foot + 3.5.dp.toPx()))
             }
-            val rim = p.textPrimary.copy(alpha = 0.14f)
-            drawLine(rim, Offset(0f, inset), Offset(size.width, inset), 1f)
-            drawLine(rim, Offset(0f, inset + h), Offset(size.width, inset + h), 1f)
-            drawLine(p.accent, Offset(cx, 1.dp.toPx()), Offset(cx, size.height - 1.dp.toPx()), 2.5.dp.toPx(), StrokeCap.Round)
+            // How far it has been turned.
+            if (dial.neutral != at) drawLine(p.accent.copy(alpha = 0.9f), Offset(place(low), bottom - 1.dp.toPx()), Offset(place(high), bottom - 1.dp.toPx()), 2.dp.toPx())
+            // The fixed pointer on the barrel.
+            val head = 5.dp.toPx()
+            drawPath(Path().apply { moveTo(cx - head, top - 1f); lineTo(cx + head, top - 1f); lineTo(cx, top + head * 1.3f); close() }, p.accent)
+            drawLine(p.accent, Offset(cx, top + head), Offset(cx, bottom), 1.75.dp.toPx())
         }
     }
 }
@@ -282,6 +308,16 @@ private fun Header(
         }
     }
 }
+
+/** The ring's own height. */
+@Composable
+@ReadOnlyComposable
+private fun ringHeight(): Dp = if (isShortScreen()) 56.dp else 68.dp
+
+/** The room a dial with a one-line title takes. */
+@Composable
+@ReadOnlyComposable
+fun dialHeight(): Dp = BUTTON + ringHeight()
 
 private val BUTTON = 48.dp
 private val NOTCH = 10.dp

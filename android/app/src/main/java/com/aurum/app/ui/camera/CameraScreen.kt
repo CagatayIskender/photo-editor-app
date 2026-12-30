@@ -43,10 +43,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -70,15 +70,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -88,11 +87,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
-import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.aurum.app.camera.LiveCamera
 import com.aurum.app.l10n.tr
 import com.aurum.app.ui.AppViewModel
@@ -106,6 +106,7 @@ import com.aurum.app.ui.common.TextAction
 import com.aurum.app.ui.common.aurumEntrance
 import com.aurum.app.ui.common.motion
 import com.aurum.app.ui.common.pressable
+import com.aurum.app.ui.common.rememberTickingListState
 import com.aurum.app.ui.theme.AurumType
 import com.aurum.app.ui.theme.LocalPalette
 import com.aurum.app.ui.theme.LocalReduceMotion
@@ -113,11 +114,11 @@ import com.aurum.app.ui.theme.Spacing
 import com.aurum.core.LookApplication
 import com.aurum.core.Tier
 import com.aurum.core.render.LiveLut
+import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.File
 
 /** Strength of the live look, and of the look the Studio opens with: the iOS default. */
 private const val LOOK_INTENSITY = 0.8
@@ -478,6 +479,7 @@ private fun CameraContent(model: AppViewModel) {
         val originalSwatch = remember(p) { listOf(p.surfaceRaised.toHexString(), p.surface.toHexString()) }
         LazyRow(
             Modifier.fillMaxWidth().height(112.dp).aurumEntrance(1),
+            state = rememberTickingListState(),
             contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = Spacing.m, vertical = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(Spacing.s),
         ) {

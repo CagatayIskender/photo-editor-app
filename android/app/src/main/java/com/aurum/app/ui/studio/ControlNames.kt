@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -36,6 +35,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import com.aurum.app.l10n.tr
 import com.aurum.app.ui.common.motion
+import com.aurum.app.ui.common.rememberTickingListState
 import com.aurum.app.ui.common.rememberTouch
 import com.aurum.app.ui.theme.AurumType
 import com.aurum.app.ui.theme.LocalPalette
@@ -59,7 +59,7 @@ fun ControlNames(
     val p = LocalPalette.current
     val touch = rememberTouch()
     val reduce = LocalReduceMotion.current
-    val row = rememberLazyListState()
+    val row = rememberTickingListState()
     val changedLabel = tr("Changed")
     var hasOpened by remember { mutableStateOf(false) }
     LaunchedEffect(selected) {

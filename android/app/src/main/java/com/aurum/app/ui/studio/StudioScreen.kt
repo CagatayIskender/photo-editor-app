@@ -69,6 +69,7 @@ import com.aurum.app.ui.common.aurumRiseIn
 import com.aurum.app.ui.common.isShortScreen
 import com.aurum.app.ui.common.isSideBySide
 import com.aurum.app.ui.common.motion
+import com.aurum.app.ui.common.rememberTickingScrollState
 import com.aurum.app.ui.common.sidePanelWidth
 import com.aurum.app.ui.theme.AurumType
 import com.aurum.app.ui.theme.LocalPalette
@@ -183,7 +184,7 @@ private fun ToolRail(session: StudioSession) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val rowWidth = maxWidth
         Row(
-            Modifier.horizontalScroll(rememberScrollState()).widthIn(min = rowWidth).padding(horizontal = 4.dp),
+            Modifier.horizontalScroll(rememberTickingScrollState()).widthIn(min = rowWidth).padding(horizontal = 4.dp),
             horizontalArrangement = Arrangement.SpaceEvenly,
         ) { for (tool in StudioTool.entries) ToolTab(session, tool, Modifier.widthIn(min = 48.dp), PaddingValues(horizontal = 4.dp, vertical = gap)) }
     }

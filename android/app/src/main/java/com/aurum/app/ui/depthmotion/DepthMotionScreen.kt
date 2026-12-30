@@ -28,7 +28,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -83,6 +82,7 @@ import com.aurum.app.ui.common.aurumSheetOut
 import com.aurum.app.ui.common.motion
 import com.aurum.app.ui.common.pressClickable
 import com.aurum.app.ui.common.pressable
+import com.aurum.app.ui.common.rememberTickingScrollState
 import com.aurum.app.ui.paywall.PaywallScreen
 import com.aurum.app.ui.theme.AurumType
 import com.aurum.app.ui.theme.LocalPalette
@@ -299,7 +299,7 @@ private fun DepthControls(
 ) {
     AtelierControls {
         Row(
-            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = Spacing.m).aurumEntrance(2),
+            Modifier.fillMaxWidth().horizontalScroll(rememberTickingScrollState()).padding(horizontal = Spacing.m).aurumEntrance(2),
             horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
         ) {
             DepthMotionPreset.entries.forEach { preset ->

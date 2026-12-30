@@ -210,6 +210,8 @@ fun LookThumbnail(
     nameColor: Color? = null,
     /** What is seen in the look, under its name. */
     line: String? = null,
+    /** Stands in the middle of the picture of something that is not a look, but leads to one. */
+    badge: ImageVector? = null,
 ) {
     val p = LocalPalette.current
     val border by animateDpAsState(if (selected) 2.dp else 1.dp, motion(), label = "lookBorder")
@@ -227,6 +229,11 @@ fun LookThumbnail(
                 DevelopingImage(image, Modifier.matchParentSize())
             } else {
                 Box(Modifier.matchParentSize().background(Brush.linearGradient(swatch.map(::hex).let { if (it.size >= 2) it else listOf(it.firstOrNull() ?: p.surface, p.surfaceRaised) })))
+            }
+            if (badge != null) {
+                Box(Modifier.matchParentSize().background(p.background.copy(alpha = 0.45f)), contentAlignment = Alignment.Center) {
+                    Icon(badge, null, tint = p.textPrimary, modifier = Modifier.size(24.dp))
+                }
             }
             if (premium) {
                 Box(Modifier.align(Alignment.TopEnd).padding(4.dp).clip(CircleShape).background(p.background.copy(alpha = 0.7f)).padding(3.dp)) {

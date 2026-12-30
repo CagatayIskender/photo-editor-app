@@ -29,7 +29,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -76,6 +75,7 @@ import com.aurum.app.ui.common.aurumEntrance
 import com.aurum.app.ui.common.filmBase
 import com.aurum.app.ui.common.motion
 import com.aurum.app.ui.common.pressClickable
+import com.aurum.app.ui.common.rememberTickingListState
 import com.aurum.app.ui.theme.AurumType
 import com.aurum.app.ui.theme.LocalPalette
 import com.aurum.app.ui.theme.LocalReduceMotion
@@ -222,7 +222,7 @@ private fun RollHeader(export: ExportSession, roll: RollSession, isFinished: Boo
 @Composable
 private fun RollStrip(roll: RollSession, showsPlus: Boolean, emptySlots: Int, onAdd: () -> Unit) {
     val p = LocalPalette.current
-    val state = rememberLazyListState()
+    val state = rememberTickingListState()
     val pitch = with(LocalDensity.current) { (frameWidth + frameGap * 2).toPx() }
     val printing = roll.frames.indexOfFirst { it.status == RollFrame.Status.printing }
     LaunchedEffect(printing) { if (printing > 0) state.animateScrollToItem(printing - 1) }
