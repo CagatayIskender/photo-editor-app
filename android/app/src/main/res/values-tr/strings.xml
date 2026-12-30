@@ -78,6 +78,7 @@
     <string name="s_automatic">Otomatik</string>
     <string name="s_back">Geri</string>
     <string name="s_back_to_adjust">Ayarlara dön</string>
+    <string name="s_back_to_the_looks">Görünümlere dön</string>
     <string name="s_back_to_the_six_frames">Altı kareye dön</string>
     <string name="s_background">Arka plan</string>
     <string name="s_background_colour">Arka plan rengi</string>
@@ -367,9 +368,9 @@
     <string name="s_look_around_first">Önce gezineyim</string>
     <string name="s_looking_at_your_photo">Fotoğrafına bakılıyor…</string>
     <string name="s_looks">Görünüm</string>
-    <string name="s_low_amber_sun_floating_dust">Alçak kehribar güneş, uçuşan toz</string>
     <string name="s_low_contrast_lifted_blacks_a_slow_afternoon">Yumuşak siyahlar, ağır akan bir öğleden sonra.</string>
     <string name="s_low_gold_sun_plum_shadows">Alçak altın güneş, erik moru gölgeler</string>
+    <string name="s_low_gold_sun_violet_dusk">Alçak altın güneş, mor alacakaranlık</string>
     <string name="s_magenta">Macenta</string>
     <string name="s_magenta_glow_violet_night">Macenta ışıltı, mor gece</string>
     <string name="s_make_the_frame_larger">Çerçeveyi büyüt</string>
@@ -481,7 +482,6 @@
     <string name="s_pick_a_photo_to_edit">Düzenlemek için bir fotoğraf seç</string>
     <string name="s_pick_a_photo_to_edit_with_this_look">Bu görünümle düzenlemek için bir fotoğraf seç</string>
     <string name="s_pick_at_least_one_photo_or_clip">En az bir fotoğraf veya klip seç.</string>
-    <string name="s_pine_greens_under_mist">Sis altında çam yeşilleri</string>
     <string name="s_pink_light_left_cyan_right">Solda pembe, sağda camgöbeği ışık</string>
     <string name="s_pink_violet_haze_heavy_grain">Pembe mor pus, yoğun gren</string>
     <string name="s_plain">Düz</string>
@@ -595,6 +595,7 @@
     <string name="s_sign_in_to_the_app_store_with_the_apple_id_you_b">App Store\'a satın aldığın Apple ID ile gir, sonra “Satın almayı geri yükle”ye dokun.</string>
     <string name="s_silver">Gümüş</string>
     <string name="s_silver_screen">Beyaz Perde</string>
+    <string name="s_silver_mist_over_deep_pines">Koyu çamların üstünde gümüş sis</string>
     <string name="s_silvery_colour_hard_contrast">Gümüşi renkler, sert kontrast</string>
     <string name="s_six_frames">6 kare</string>
     <string name="s_six_frames_of_this_photo">Bu fotoğraf için 6 kare</string>

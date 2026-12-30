@@ -140,17 +140,15 @@ fun DepthMotionScreen(model: AppViewModel, state: DepthMotionModel) {
                     busy = state.phase is DepthMotionPhase.Exporting,
                 )
             },
-        ) {
-            Box(
-                Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
+            picture = { place -> Box(
+                place
                     .padding(horizontal = Spacing.m, vertical = Spacing.s)
                     .aurumEntrance(1),
                 contentAlignment = Alignment.Center,
             ) {
                 DepthPreview(state, onPick = ::pick)
-            }
+            } },
+        ) {
             DepthControls(
                 state = state,
                 entitlement = entitlement,

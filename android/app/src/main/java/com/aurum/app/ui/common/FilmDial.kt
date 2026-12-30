@@ -106,6 +106,10 @@ fun FilmDial(
     fineStep: Double = step,
     neutral: Double = if (range.start < 0) 0.0 else range.start,
     format: (Double) -> String = { round(it * 100).toInt().toString() },
+    /** What is written over the wheel, when that is not [label]. It keeps to one line, and is left out where there is no room for it. */
+    title: String? = null,
+    /** Takes the place of the sound button. */
+    leading: (@Composable () -> Unit)? = null,
     trailing: @Composable () -> Unit = {},
 ) {
     val p = LocalPalette.current
@@ -142,8 +146,8 @@ fun FilmDial(
             sound?.tick(false)
         }
         Header(
-            label, spoken, widest = listOf(format(range.start), format(range.endInclusive)),
-            before = { if (sound != null) SoundButton(sound) },
+            title ?: label, spoken, widest = listOf(format(range.start), format(range.endInclusive)), isOneLine = title != null,
+            before = { if (leading != null) leading() else if (sound != null) SoundButton(sound) },
             minus = { StepButton(AurumIcons.minus, tr("Decrease %@", label), value > range.start, finished) { nudge(-fineStep) } },
             plus = { StepButton(AurumIcons.plus, tr("Increase %@", label), value < range.endInclusive, finished) { nudge(fineStep) } },
             after = trailing,
@@ -151,7 +155,7 @@ fun FilmDial(
         Canvas(
             Modifier
                 .fillMaxWidth()
-                .height(68.dp)
+                .height(if (isShortScreen()) 56.dp else 68.dp)
                 .systemGestureExclusion()
                 .semantics {
                     contentDescription = label
@@ -239,7 +243,7 @@ fun FilmDial(
  */
 @Composable
 private fun Header(
-    label: String, spoken: String, widest: List<String>,
+    label: String, spoken: String, widest: List<String>, isOneLine: Boolean,
     before: @Composable () -> Unit, minus: @Composable () -> Unit, plus: @Composable () -> Unit, after: @Composable () -> Unit,
 ) {
     val p = LocalPalette.current
@@ -256,13 +260,18 @@ private fun Header(
         val needed = remember(label, widest, density) {
             with(density) { widest.maxOf { measurer.measure(line(it), AurumType.headline, maxLines = 1).size.width }.toDp() }
         }
-        val isStacked = needed + 8.dp + BUTTON * 4 > maxWidth
+        val isStacked = !isOneLine && needed + 8.dp + BUTTON * 4 > maxWidth
+        val room = maxWidth - 8.dp - BUTTON * 4
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             if (isStacked) Text(label, style = AurumType.headline, color = p.textSecondary, textAlign = TextAlign.Center)
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) { before() }
                 minus()
-                Text(
+                if (isOneLine) Row(Modifier.padding(horizontal = 4.dp).widthIn(min = 48.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
+                    // A long name gives way whole: a piece of it says less than the number alone.
+                    if (needed <= room) Text(label, style = AurumType.headline, color = p.textSecondary, maxLines = 1, softWrap = false)
+                    Text(buildAnnotatedString { withStyle(number) { append(spoken) } }, style = AurumType.headline, maxLines = 1, softWrap = false)
+                } else Text(
                     if (isStacked) buildAnnotatedString { withStyle(number) { append(spoken) } } else line(spoken),
                     style = AurumType.headline, color = p.textSecondary, maxLines = 1, textAlign = TextAlign.Center,
                     modifier = Modifier.padding(horizontal = 4.dp).widthIn(min = if (isStacked) 56.dp else 0.dp),

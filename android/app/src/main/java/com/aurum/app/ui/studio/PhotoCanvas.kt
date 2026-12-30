@@ -65,6 +65,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.aurum.app.imaging.OverlayPainter
@@ -236,7 +237,7 @@ private fun PhotoViewer(session: StudioSession, comparison: Comparison) {
             )
         }
         if (session.openColourTool == ColourTool.mix) PickHint(session, Modifier.align(Alignment.BottomCenter))
-        else if (isErasing) EraserSize(session) else ZoomHint(session, zoom, Modifier.align(Alignment.BottomCenter))
+        else if (isErasing) EraserSize(session) else if (!comparing) ZoomHint(session, zoom, Modifier.align(Alignment.TopCenter))
     }
 }
 
@@ -257,9 +258,9 @@ private fun ZoomHint(session: StudioSession, zoom: PhotoZoom, modifier: Modifier
     }
     AnimatedVisibility(shown && !zoom.isZoomed, modifier, enter = fadeIn(motion(500)), exit = fadeOut(motion(500))) {
         Text(
-            tr("Double-tap for actual size, pinch to zoom"), style = AurumType.caption, color = p.textPrimary,
-            // Between the photo's edge and the button in its corner.
-            modifier = Modifier.padding(start = 60.dp, end = 60.dp, bottom = Spacing.s).clip(CircleShape)
+            tr("Double-tap for actual size, pinch to zoom"), style = AurumType.caption, color = p.textPrimary, textAlign = TextAlign.Center,
+            // At the top: a look says its name at the bottom, beside the compare button.
+            modifier = Modifier.padding(horizontal = Spacing.m).padding(top = Spacing.s).clip(CircleShape)
                 .background(p.background.copy(alpha = 0.72f)).padding(horizontal = Spacing.s, vertical = Spacing.xs),
         )
     }

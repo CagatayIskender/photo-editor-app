@@ -422,15 +422,16 @@ struct StudioCanvas: View {
                 }
                 .padding(Spacing.s)
                 .transition(.opacity)
-            } else if isHintShown, model.openColourTool == nil {
+            } else if isHintShown, model.openColourTool == nil, !model.isComparing {
                 Text("Double-tap for actual size, pinch to zoom")
                     .aurumText(.caption, color: AurumColor.textPrimary)
                     .padding(.horizontal, Spacing.s).padding(.vertical, Spacing.xs)
                     .background(Capsule().fill(AurumColor.background.opacity(0.72)))
-                    // Between the photo's edge and the button in its corner.
-                    .padding(.horizontal, 60)
-                    .padding(.bottom, Spacing.s)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                    .multilineTextAlignment(.center)
+                    // At the top: a look says its name at the bottom, beside the compare button.
+                    .padding(.horizontal, Spacing.m)
+                    .padding(.top, Spacing.s)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                     .allowsHitTesting(false)
                     .transition(.opacity)
             }

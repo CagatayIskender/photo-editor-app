@@ -35,7 +35,7 @@ class FakeMembershipStore(private val prefs: Prefs) : MembershipStore {
         delay(250)
         return Result.success(
             listOf(
-                MembershipPlan("debug.yearly", PlanPeriod.yearly, "49.99 (test)", trialDays = 3, pricePerWeek = "0.96 (test)"),
+                MembershipPlan("debug.yearly", PlanPeriod.yearly, "49.99 (test)", trialDays = 7, pricePerWeek = "0.96 (test)"),
                 MembershipPlan("debug.weekly", PlanPeriod.weekly, "5.99 (test)", trialDays = null, pricePerWeek = null),
             ),
         )
