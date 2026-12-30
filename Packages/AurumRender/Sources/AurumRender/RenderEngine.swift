@@ -140,12 +140,15 @@ public actor RenderEngine {
         public var watermark: String?
         /// 0...1, for JPEG and HEIC.
         public var quality: Double
+        /// `maxPixelSize` is for the whole print, so paper and film take their share of it.
+        public var finishing: Finishing
 
-        public init(format: ExportFormat = .jpeg, maxPixelSize: Int? = nil, watermark: String? = nil, quality: Double = 0.92) {
+        public init(format: ExportFormat = .jpeg, maxPixelSize: Int? = nil, watermark: String? = nil, quality: Double = 0.92, finishing: Finishing = Finishing()) {
             self.format = format
             self.maxPixelSize = maxPixelSize
             self.watermark = watermark
             self.quality = quality
+            self.finishing = finishing
         }
     }
 
@@ -156,15 +159,31 @@ public actor RenderEngine {
     /// Renders the full edit, overlays and watermark, and encodes it in
     /// `colorSpace`, or the source's own when it still has one.
     public func export(_ document: EditDocument, source: CIImage, options: ExportOptions, colorSpace: CGColorSpace? = nil) async throws -> Data {
+        try await exportPrint(document, source: source, options: options, colorSpace: colorSpace).data
+    }
+
+    /// The same, and where the photo is inside its paper or film; nil when it fills the print.
+    public func exportPrint(_ document: EditDocument, source: CIImage, options: ExportOptions, colorSpace: CGColorSpace? = nil) async throws -> (data: Data, window: NormalizedRect?) {
         let active = await faceAwareGraph(for: document, image: source)
         var image = active.apply(document, to: source)
-        if let max = options.maxPixelSize {
-            image = Self.proxy(of: image, maxPixelSize: CGFloat(max))
+        if let longest = options.maxPixelSize {
+            let room = FinishLayout.pictureSize(options.finishing.finish, width: Int(image.extent.width), height: Int(image.extent.height), longest: longest)
+            image = Self.proxy(of: image, maxPixelSize: CGFloat(options.finishing.finish == .plain ? longest : max(room.width, room.height)))
             image = image.transformed(by: CGAffineTransform(translationX: -image.extent.minX, y: -image.extent.minY))
         }
         let size = image.extent.size
         if let overlayImage = OverlayRasterizer.render(document.overlays, canvasSize: size, watermark: options.watermark) {
             image = overlayImage.composited(over: image)
+        }
+        var window: NormalizedRect?
+        if !options.finishing.isPlain {
+            // Paper meets the photo on whole pixels, so no half-covered row shows between them.
+            let width = Int(size.width), height = Int(size.height)
+            let photo = image.transformed(by: CGAffineTransform(translationX: -image.extent.minX, y: -image.extent.minY))
+                .cropped(to: CGRect(x: 0, y: 0, width: width, height: height))
+            let layout = FinishLayout(options.finishing.finish, width: width, height: height, stamp: options.finishing.stamp, frame: options.finishing.frame, isCornerTaken: options.watermark != nil)
+            image = FinishPainter.compose(photo, layout: layout)
+            if options.finishing.finish != .plain { window = layout.window }
         }
 
         let colorSpace = colorSpace ?? source.colorSpace ?? CGColorSpace(name: CGColorSpace.sRGB)!
@@ -176,6 +195,6 @@ public actor RenderEngine {
         case .png: data = context.pngRepresentation(of: image, format: .RGBA8, colorSpace: colorSpace, options: [:])
         }
         guard let data else { throw ExportError.encodingFailed }
-        return data
+        return (data, window)
     }
 }

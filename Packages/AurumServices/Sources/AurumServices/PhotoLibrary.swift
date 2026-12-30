@@ -46,6 +46,8 @@ public protocol PhotoLibraryService: Sendable {
     /// Loads the photo as a CIImage, downscaled so its longest side is at most
     /// `maxPixelSize` (nil loads full resolution).
     func image(for id: String, maxPixelSize: CGFloat?) async throws -> CIImage
+    /// The day the photo was taken, or nil when nothing says so. A date is never made up.
+    func dayTaken(for id: String) async -> CalendarDay?
     /// Saves encoded image data as a new photo and returns its identifier. With
     /// add-only access the identifier can't be read until the user allows more.
     @discardableResult
@@ -63,6 +65,7 @@ public protocol PhotoLibraryService: Sendable {
 
 extension PhotoLibraryService {
     public func contains(_ id: String) async -> Bool { true }
+    public func dayTaken(for id: String) async -> CalendarDay? { nil }
     public func videoAsset(for id: String) async throws -> AVAsset { throw PhotoLibraryError.notFound }
     public func saveVideo(at url: URL) async throws -> String? { throw PhotoLibraryError.notFound }
     public func file(for id: String) async throws -> URL { throw PhotoLibraryError.notFound }
@@ -117,6 +120,14 @@ public final class LivePhotoLibrary: PhotoLibraryService, @unchecked Sendable {
     public func contains(_ id: String) async -> Bool {
         if let file = MediaFiles.url(from: id) { return FileManager.default.fileExists(atPath: file.path) }
         return asset(id) != nil
+    }
+
+    public func dayTaken(for id: String) async -> CalendarDay? {
+        if let file = MediaFiles.url(from: id) { return CalendarDay(exif: MediaFiles.writtenDate(at: file)) }
+        guard let date = asset(id)?.creationDate else { return nil }
+        let parts = Calendar(identifier: .gregorian).dateComponents([.year, .month, .day], from: date)
+        guard let year = parts.year, let month = parts.month, let day = parts.day else { return nil }
+        return CalendarDay(year: year, month: month, day: day)
     }
 
     public func thumbnail(for id: String, side: CGFloat) async -> UIImage? {
@@ -222,6 +233,10 @@ public final class SamplePhotoLibrary: PhotoLibraryService, @unchecked Sendable 
     public private(set) var saved: [Data] = []
     /// Stands for a user who does not let AURUM add photos.
     public var refusesSaves = false
+
+    /// The day every sample photo was taken.
+    public var day: CalendarDay? = CalendarDay(year: 2024, month: 7, day: 19)
+    public func dayTaken(for id: String) async -> CalendarDay? { day }
 
     public init() {}
 

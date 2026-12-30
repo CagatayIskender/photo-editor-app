@@ -1,5 +1,6 @@
 import ImageIO
 import SwiftUI
+import AurumCore
 import AurumDesign
 
 /// Pictures AURUM keeps in its own storage (drafts and prints), decoded off
@@ -14,8 +15,16 @@ enum StoredPictures {
         ] as [CFString: Any] as CFDictionary)
     }
 
-    static func load(_ url: URL, maxPixelSize: Int) async -> CGImage? {
-        await Task.detached(priority: .userInitiated) { read(url, maxPixelSize: maxPixelSize) }.value
+    /// `window` leaves out the paper or film around a print's photo.
+    static func load(_ url: URL, maxPixelSize: Int, window: NormalizedRect? = nil) async -> CGImage? {
+        await Task.detached(priority: .userInitiated) { () -> CGImage? in
+            guard let whole = read(url, maxPixelSize: maxPixelSize) else { return nil }
+            guard let window else { return whole }
+            let w = CGFloat(whole.width), h = CGFloat(whole.height)
+            // A pixel inside, so nothing of the paper is left at the edge.
+            let photo = CGRect(x: window.x * w, y: window.y * h, width: window.width * w, height: window.height * h).insetBy(dx: 1, dy: 1).integral
+            return whole.cropping(to: photo) ?? whole
+        }.value
     }
 }
 
@@ -25,6 +34,8 @@ struct StoredPicture: View {
     let maxPixelSize: Int
     /// Changes when the file behind `url` is written again.
     var version = ""
+    /// Leaves out the paper or film around a print's photo.
+    var window: NormalizedRect?
     @State private var image: CGImage?
 
     var body: some View {
@@ -39,7 +50,7 @@ struct StoredPicture: View {
             .animation(Motion.respectingReduceMotion(Motion.settle), value: image == nil)
             .task(id: "\(url?.path ?? "")|\(version)") {
                 guard let url else { image = nil; return }
-                if let loaded = await StoredPictures.load(url, maxPixelSize: maxPixelSize) { image = loaded }
+                if let loaded = await StoredPictures.load(url, maxPixelSize: maxPixelSize, window: window) { image = loaded }
             }
     }
 }

@@ -130,14 +130,20 @@ public struct MediaFiles: Sendable {
 
     /// When the photo in a file was taken, from its own record.
     public static func dateTaken(at url: URL) -> Date? {
-        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
-              let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
-              let exif = properties[kCGImagePropertyExifDictionary] as? [CFString: Any],
-              let text = exif[kCGImagePropertyExifDateTimeOriginal] as? String else { return nil }
+        guard let text = writtenDate(at: url) else { return nil }
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.dateFormat = "yyyy:MM:dd HH:mm:ss"
         return formatter.date(from: text)
+    }
+
+    /// The date as the camera wrote it, such as "2024:07:19 18:03:11".
+    static func writtenDate(at url: URL) -> String? {
+        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
+              let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
+              let exif = properties[kCGImagePropertyExifDictionary] as? [CFString: Any],
+              let text = exif[kCGImagePropertyExifDateTimeOriginal] as? String else { return nil }
+        return text
     }
 
     /// A video file's size as it is seen and its length, or nil when it can't be played.

@@ -80,6 +80,7 @@ import com.aurum.app.ui.theme.AurumType
 import com.aurum.app.ui.theme.LocalPalette
 import com.aurum.app.ui.theme.LocalReduceMotion
 import com.aurum.app.ui.theme.Spacing
+import com.aurum.core.PrintFinish
 import com.aurum.core.Roll
 import java.util.UUID
 
@@ -99,7 +100,7 @@ fun SavedScreen(export: ExportSession, saved: ExportSession.State.Saved, onDismi
     val view = LocalView.current
     val container = export.studio.container
     val roll = saved.roll
-    val firstPrint = remember(saved) { RollSession.Print(UUID.randomUUID(), saved.print.thumbnail.asImageBitmap()) }
+    val firstPrint = remember(saved) { RollSession.Print(UUID.randomUUID(), saved.print.thumbnail.asImageBitmap(), saved.print.window) }
     val entitlement by container.membership.entitlement.collectAsState()
     val limited = remember(entitlement) { Roll.limit(entitlement) != null }
 
@@ -184,11 +185,11 @@ private fun PrintStage(print: RollSession.Print, modifier: Modifier) {
                 LaunchedEffect(Unit) { leave.animateTo(0f, tween(Curves.settleMillis, delayMillis = 350, easing = Curves.settle)) }
                 PrintCard(
                     before.picture, Modifier.padding(top = 6.dp).graphicsLayer { alpha = leave.value },
-                    maxWidth = maxWidth, maxHeight = maxHeight - 6.dp, border = 7.dp,
+                    maxWidth = maxWidth, maxHeight = maxHeight - 6.dp, border = 7.dp, window = before.window,
                 )
             }
         }
-        key(print.id) { FreshPrint(print.picture, Modifier.fillMaxSize()) }
+        key(print.id) { FreshPrint(print.picture, Modifier.fillMaxSize(), print.window) }
     }
 }
 
@@ -207,6 +208,7 @@ private fun RollHeader(export: ExportSession, roll: RollSession, isFinished: Boo
         roll.isPrinting -> tr("Finished prints are already in Photos.")
         failed > 0 -> tr("%lld couldn't be opened or saved. The others are safe.", failed)
         isFinished -> tr("They are all in the AURUM album.")
+        look != null && roll.finishing.finish != PrintFinish.plain -> tr("Choose the rest of the roll and it all turns %@, in the same finish.", look)
         look != null -> tr("Choose the rest of the roll and it all turns %@.", look)
         else -> tr("Choose the rest of the roll and it all gets the same settings.")
     }

@@ -103,6 +103,8 @@ public final class Preferences: @unchecked Sendable {
         static let zoomHint = "aurum.zoomHint.seen"
         static let removals = "aurum.removals"
         static let seenMonth = "aurum.monthlySheet.seen"
+        static let finish = "aurum.printFinish"
+        static let stampsDate = "aurum.stampsDate"
     }
 
     public var hasCompletedOnboarding: Bool {
@@ -120,6 +122,18 @@ public final class Preferences: @unchecked Sendable {
     public var hasSeenZoomHint: Bool {
         get { defaults.bool(forKey: Key.zoomHint) }
         set { defaults.set(newValue, forKey: Key.zoomHint) }
+    }
+
+    /// What the last photo was printed on, so the next save starts there.
+    public var printFinish: PrintFinish {
+        get { defaults.string(forKey: Key.finish).flatMap(PrintFinish.init) ?? .plain }
+        set { defaults.set(newValue.rawValue, forKey: Key.finish) }
+    }
+
+    /// Whether the last photo was saved with its date.
+    public var stampsDate: Bool {
+        get { defaults.bool(forKey: Key.stampsDate) }
+        set { defaults.set(newValue, forKey: Key.stampsDate) }
     }
 
     private static let maxVibes = 3

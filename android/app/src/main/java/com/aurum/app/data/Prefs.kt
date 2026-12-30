@@ -1,6 +1,7 @@
 package com.aurum.app.data
 
 import android.content.Context
+import com.aurum.core.PrintFinish
 import java.time.Instant
 import java.time.YearMonth
 
@@ -41,6 +42,16 @@ class Prefs(context: Context) {
         get() = sp.getBoolean(KEY_ZOOM_HINT, false)
         set(value) = sp.edit().putBoolean(KEY_ZOOM_HINT, value).apply()
 
+    /** What the last photo was printed on, so the next save starts there. */
+    var printFinish: PrintFinish
+        get() = PrintFinish.entries.firstOrNull { it.name == sp.getString(KEY_FINISH, null) } ?: PrintFinish.plain
+        set(value) = sp.edit().putString(KEY_FINISH, value.name).apply()
+
+    /** Whether the last photo was saved with its date. */
+    var stampsDate: Boolean
+        get() = sp.getBoolean(KEY_STAMP, false)
+        set(value) = sp.edit().putBoolean(KEY_STAMP, value).apply()
+
     /** Whether the Studio's dial ticks out loud. */
     var dialSound: Boolean
         get() = sp.getBoolean(KEY_DIAL_SOUND, false)
@@ -79,6 +90,8 @@ class Prefs(context: Context) {
         const val KEY_SEEN_MONTH = "aurum.monthlySheet.seen"
         const val KEY_REMOVALS = "aurum.removals"
         const val KEY_DIAL_SOUND = "aurum.dialSound"
+        const val KEY_FINISH = "aurum.printFinish"
+        const val KEY_STAMP = "aurum.stampsDate"
         const val KEY_ZOOM_HINT = "aurum.zoomHint.seen"
         const val KEY_DEBUG_MEMBER = "aurum.debug.member"
     }

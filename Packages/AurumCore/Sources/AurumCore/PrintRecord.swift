@@ -22,8 +22,10 @@ public struct PrintRecord: Codable, Equatable, Identifiable, Sendable {
     public var height: Int
     /// Shared by the frames printed together with "same look for the rest of the roll".
     public var rollID: UUID?
+    /// Where the photo is inside its paper or film; nil when the photo fills the print.
+    public var window: NormalizedRect?
 
-    public init(id: UUID = UUID(), createdAt: Date = Date(), kind: String = PrintRecord.photo, documentID: UUID? = nil, lookID: String? = nil, assetID: String? = nil, width: Int, height: Int, rollID: UUID? = nil) {
+    public init(id: UUID = UUID(), createdAt: Date = Date(), kind: String = PrintRecord.photo, documentID: UUID? = nil, lookID: String? = nil, assetID: String? = nil, width: Int, height: Int, rollID: UUID? = nil, window: NormalizedRect? = nil) {
         self.id = id
         self.createdAt = createdAt.wholeSeconds
         self.kind = kind
@@ -33,5 +35,11 @@ public struct PrintRecord: Codable, Equatable, Identifiable, Sendable {
         self.width = width
         self.height = height
         self.rollID = rollID
+        self.window = window
+    }
+
+    /// Width over height of the photo itself, without its paper or film.
+    public var photoRatio: Double {
+        (Double(width) * (window?.width ?? 1)) / max(Double(height) * (window?.height ?? 1), 1)
     }
 }

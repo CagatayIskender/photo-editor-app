@@ -136,6 +136,7 @@
     <string name="s_choose_photos">Choose photos</string>
     <string name="s_choose_photos_and_clips">Choose photos and clips</string>
     <string name="s_choose_the_rest_of_the_roll_and_it_all_gets_the">Choose the rest of the roll and it all gets the same settings.</string>
+    <string name="s_choose_the_rest_of_the_roll_and_it_all_turns_in">Choose the rest of the roll and it all turns %s, in the same finish.</string>
     <string name="s_choose_the_rest_of_the_roll_and_it_all_turns">Choose the rest of the roll and it all turns %s.</string>
     <string name="s_cinematic">Cinematic</string>
     <string name="s_city_light_refracted">City light, refracted.</string>
@@ -183,6 +184,7 @@
     <string name="s_cut">Cut</string>
     <string name="s_cut_to_the_beat">Cut to the beat</string>
     <string name="s_dark_room_warm_orange_glow">Dark room, warm orange glow</string>
+    <string name="s_date_stamp">Date stamp</string>
     <string name="s_day_lld">Day %d</string>
     <string name="s_daylight_turned_to_blue_night">Daylight turned to blue night</string>
     <string name="s_decrease">Decrease %s</string>
@@ -334,6 +336,7 @@
     <string name="s_in">In</string>
     <string name="s_increase">Increase %s</string>
     <string name="s_inky_black_and_white_heavy_grain">Inky black and white, heavy grain</string>
+    <string name="s_instant">Instant</string>
     <string name="s_intensity_0ad6e4">Intensity</string>
     <string name="s_into_clip_lld">Into clip %d</string>
     <string name="s_intro">Intro</string>
@@ -463,6 +466,7 @@
     <string name="s_pale_pastels_milky_shadows">Pale pastels, milky shadows</string>
     <string name="s_panel_lld_of_lld">Panel %1$d of %2$d</string>
     <string name="s_panels">Panels</string>
+    <string name="s_paper">Paper</string>
     <string name="s_part_of_the_photo_to_cut">Part of the photo to cut</string>
     <string name="s_pause">Pause</string>
     <string name="s_pause_the_reel">Pause the reel</string>
@@ -497,6 +501,7 @@
     <string name="s_preview_of_your_photo_with_the_move">Preview of your photo with the %s move</string>
     <string name="s_previous_look">Previous look</string>
     <string name="s_print_lld">Print %d</string>
+    <string name="s_print_finish">Print finish</string>
     <string name="s_print">Print, %s</string>
     <string name="s_printing">Printing</string>
     <string name="s_printing_lld_of_lld">Printing %1$d of %2$d</string>
@@ -691,6 +696,7 @@
     <string name="s_this_one_is_no_longer_in_your_gallery">This one is no longer in your gallery.</string>
     <string name="s_this_part_of_the_atelier_is_still_being_made_for">This part of the atelier is still being made for Android. Photo editing is ready now.</string>
     <string name="s_this_photo_couldn_t_be_opened">This photo couldn\'t be opened.</string>
+    <string name="s_this_photo_doesn_t_say_when_it_was_taken">This photo doesn\'t say when it was taken</string>
     <string name="s_this_photo_needs_little_tap_to_make_a_fix_tap_ag">This photo needs little. Tap to make a fix, tap again to undo it.</string>
     <string name="s_this_template_is_for_members_so_it_can_t_be_expo">This template is for members, so it can\'t be exported without membership.</string>
     <string name="s_this_video_couldn_t_be_played">This video couldn\'t be played.</string>
@@ -779,6 +785,7 @@
     <string name="s_your_photo_never_leaves_your_phone">Your photo never leaves your phone.</string>
     <string name="s_your_photo_with_the_look">Your photo, with the %s look</string>
     <string name="s_your_photo_drag_to_brush_over_what_should_be_rem">Your photo. Drag to brush over what should be removed.</string>
+    <string name="s_your_photo_c217a9">Your photo: %s</string>
     <string name="s_your_purchase_is_waiting_for_approval_we_ll_unlo">Your purchase is waiting for approval. We\'ll unlock membership as soon as it\'s approved.</string>
     <string name="s_your_video_is_safe_in_aurum_but_it_couldn_t_be_a">Your video is safe in AURUM, but it couldn\'t be added to Photos.</string>
     <string name="s_your_video_is_safe_in_aurum_to_add_it_to_photos">Your video is safe in AURUM. To add it to Photos too, allow access in Settings.</string>

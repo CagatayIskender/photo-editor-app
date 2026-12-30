@@ -48,9 +48,9 @@ struct PrintView: View {
                         playButton
                     }
                 }
-                .padding(9)
+                .padding(record.window == nil ? 9 : 0)
                 .background(AurumColor.textPrimary)
-                .clipShape(RoundedRectangle(cornerRadius: 3))
+                .clipShape(RoundedRectangle(cornerRadius: record.window == nil ? 3 : 0))
                 .aurumEntrance(0, distance: 40)
                 .padding(.horizontal, Spacing.l)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)

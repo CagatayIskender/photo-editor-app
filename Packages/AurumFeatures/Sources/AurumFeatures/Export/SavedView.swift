@@ -27,7 +27,7 @@ struct SavedView: View {
         } else {
             VStack(spacing: Spacing.m) {
                 SavedBar(isCloseHidden: false, onClose: onDone)
-                if let picture { FreshPrint(picture: picture).padding(.horizontal, Spacing.l) } else { DrawnCheckmark(size: 56) }
+                if let picture { FreshPrint(picture: picture, window: model.savedWindow).padding(.horizontal, Spacing.l) } else { DrawnCheckmark(size: 56) }
                 VStack(spacing: Spacing.s) {
                     Button("Done", action: onDone).buttonStyle(GoldButtonStyle())
                     ShareButton(files: [model.savedFile].compactMap { $0 })
@@ -131,9 +131,9 @@ private struct RollView: View {
     private var stage: some View {
         ZStack {
             if let print = roll.latest {
-                FreshPrint(picture: print.picture).id(print.id).transition(.asymmetric(insertion: .identity, removal: .opacity))
+                FreshPrint(picture: print.picture, window: print.window).id(print.id).transition(.asymmetric(insertion: .identity, removal: .opacity))
             } else if let picture {
-                FreshPrint(picture: picture).transition(.asymmetric(insertion: .identity, removal: .opacity))
+                FreshPrint(picture: picture, window: model.savedWindow).transition(.asymmetric(insertion: .identity, removal: .opacity))
             }
         }
         .animation(Motion.respectingReduceMotion(Motion.settle), value: roll.latest?.id)
@@ -149,6 +149,7 @@ private struct RollView: View {
         if roll.isPrinting { return String(localized: "Finished prints are already in Photos.") }
         if failed > 0 { return String(localized: "\(failed) couldn't be opened or saved. The others are safe.") }
         if isFinished { return nil }
+        if let look = roll.look, roll.finish != .plain { return String(localized: "Choose the rest of the roll and it all turns \(look.name), in the same finish.") }
         if let look = roll.look { return String(localized: "Choose the rest of the roll and it all turns \(look.name).") }
         return String(localized: "Choose the rest of the roll and it all gets the same settings.")
     }

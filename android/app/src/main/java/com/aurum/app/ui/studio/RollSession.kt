@@ -16,6 +16,7 @@ import com.aurum.app.imaging.PhotoExporter
 import com.aurum.core.EditDocument
 import com.aurum.core.ExportDecision
 import com.aurum.core.ExportGate
+import com.aurum.core.NormalizedRect
 import com.aurum.core.PrintRecord
 import com.aurum.core.Roll
 import com.aurum.core.SourceAsset
@@ -57,9 +58,11 @@ class RollSession(
     private val exporter: PhotoExporter,
     private val container: AppContainer,
     private val scope: CoroutineScope,
+    /** What the first photo was printed on; the others get the same, each with its own date. */
+    val finishing: PhotoExporter.Finishing = PhotoExporter.Finishing(),
 ) {
     /** A finished print for the stage. */
-    class Print(val id: UUID, val picture: ImageBitmap)
+    class Print(val id: UUID, val picture: ImageBitmap, val window: NormalizedRect? = null)
 
     private val _frames = mutableStateListOf<RollFrame>()
     val frames: List<RollFrame> get() = _frames
@@ -75,7 +78,7 @@ class RollSession(
     var done by mutableIntStateOf(0)
         private set
 
-    val canContinue: Boolean = Roll.canContinue(document)
+    val canContinue: Boolean = Roll.canContinue(document) || !finishing.isPlain
     private val rollID = UUID.randomUUID()
 
     fun count(status: RollFrame.Status) = _frames.count { it.status == status }
@@ -145,14 +148,15 @@ class RollSession(
         val edit = Roll.frame(document, SourceAsset(frame.uri.toString(), size))
         val allowed = ExportGate.decision(edit, container.membership.entitlement.value, container.catalog) as? ExportDecision.Allowed
             ?: throw PhotoExporter.ExportFailed("membership needed")
-        val print = exporter.export(edit, frame.uri, allowed, suffix = "_%02d".format(_frames.indexOf(frame) + 2))
+        val number = _frames.indexOf(frame) + 2
+        val print = exporter.export(edit, frame.uri, allowed, suffix = "_%02d".format(number), finishing = finishing.copy(frame = finishing.frame.copy(number = number)))
         frame.saved = print.uri
         val record = PrintRecord(
             lookID = edit.lookApplications.lastOrNull()?.lookID, assetID = print.uri.toString(),
-            width = print.width, height = print.height, rollID = rollID,
+            width = print.width, height = print.height, rollID = rollID, window = print.window,
         )
         container.prints.record(record, print.thumbnail)
-        latest = Print(frame.id, print.thumbnail.asImageBitmap())
+        latest = Print(frame.id, print.thumbnail.asImageBitmap(), print.window)
         true
     } catch (e: CancellationException) {
         throw e

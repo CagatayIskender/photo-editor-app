@@ -27,6 +27,8 @@ public final class RollModel: ObservableObject {
     public struct Print: Identifiable {
         public let id = UUID()
         public let picture: CGImage
+        /// Where the photo is in `picture`, when it has paper or film around it.
+        public var window: NormalizedRect?
     }
 
     @Published public private(set) var frames: [Frame] = []
@@ -42,6 +44,9 @@ public final class RollModel: ObservableObject {
     /// The edit as it was saved.
     let document: EditDocument
     let format: RenderEngine.ExportFormat
+    /// What the first photo was printed on; the others get the same, each with its own date.
+    let finish: PrintFinish
+    let hasDate: Bool
     let deps: AppDependencies
     let entitlement: () -> Entitlement
     private let rollID = UUID()
@@ -54,9 +59,11 @@ public final class RollModel: ObservableObject {
     static let suggestionLimit = 40
     static let framePointSize: CGFloat = 120
 
-    init(document: EditDocument, format: RenderEngine.ExportFormat, deps: AppDependencies, entitlement: @escaping () -> Entitlement) {
+    init(document: EditDocument, format: RenderEngine.ExportFormat, finish: PrintFinish = .plain, hasDate: Bool = false, deps: AppDependencies, entitlement: @escaping () -> Entitlement) {
         self.document = document
         self.format = format
+        self.finish = finish
+        self.hasDate = hasDate
         self.deps = deps
         self.entitlement = entitlement
     }
@@ -167,7 +174,7 @@ public final class RollModel: ObservableObject {
         for i in batch {
             if isStopping { break }
             frames[i].status = .printing
-            frames[i].status = await print(frames[i].photo) ? .printed : .failed
+            frames[i].status = await print(frames[i].photo, number: i + 2) ? .printed : .failed
             done += 1
         }
         for i in batch where frames[i].status == .waiting { frames[i].status = from }
@@ -176,16 +183,18 @@ public final class RollModel: ObservableObject {
         UIApplication.shared.isIdleTimerDisabled = false
     }
 
-    private func print(_ photo: LibraryPhoto) async -> Bool {
+    private func print(_ photo: LibraryPhoto, number: Int) async -> Bool {
         let edit = Roll.frame(of: document, source: SourceAsset(localIdentifier: photo.id, pixelSize: photo.pixelSize))
         let decision = ExportGate.decision(for: edit, entitlement: entitlement(), catalog: deps.catalog)
-        guard let options = ExportViewModel.options(for: decision, format: format, watermarkText: deps.brand.watermarkText) else { return false }
+        guard var options = ExportViewModel.options(for: decision, format: format, watermarkText: deps.brand.watermarkText) else { return false }
         do {
             let source = try await deps.photos.image(for: photo.id, maxPixelSize: options.maxPixelSize.map { CGFloat($0) * 1.5 })
-            let data = try await deps.engine.export(edit, source: source, options: options)
+            let day = hasDate ? await deps.photos.dayTaken(for: photo.id) : nil
+            options.finishing = ExportViewModel.finishing(edit, finish: finish, day: day, number: number, catalog: deps.catalog)
+            let (data, window) = try await deps.engine.exportPrint(edit, source: source, options: options)
             let asset = try await deps.photos.save(data, fileExtension: format.fileExtension)
-            if let print = await deps.prints.record(lookID: edit.lookApplications.last?.lookID, assetID: asset, rollID: rollID, picture: data) {
-                latest = Print(picture: print.thumbnail)
+            if let print = await deps.prints.record(lookID: edit.lookApplications.last?.lookID, assetID: asset, rollID: rollID, window: window, picture: data) {
+                latest = Print(picture: print.thumbnail, window: window)
             }
             if let file = ExportViewModel.shareFile(data, id: edit.id, format: format, appName: deps.brand.appName) { files.append(file) }
             return true

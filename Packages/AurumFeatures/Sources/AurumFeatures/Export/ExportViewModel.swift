@@ -36,6 +36,17 @@ public final class ExportViewModel: ObservableObject {
     /// The rest of the roll, once a print is saved whose look can carry over.
     @Published public private(set) var roll: RollModel?
 
+    /// The photo exactly as Save will write it, before its finish: with the mark when the save is free.
+    @Published public private(set) var proof: CGImage?
+    /// What the photo is printed on. It starts where the last save ended.
+    @Published public var finish: PrintFinish { didSet { deps.preferences.printFinish = finish } }
+    @Published public var hasDate: Bool { didSet { deps.preferences.stampsDate = hasDate } }
+    /// The day the photo was taken, and false until the photo has been asked for it.
+    @Published public private(set) var day: CalendarDay?
+    @Published public private(set) var knowsDay = false
+    /// Where the photo is in `savedPicture`, when it has paper or film around it.
+    @Published public private(set) var savedWindow: NormalizedRect?
+
     public enum Version: Equatable, Sendable {
         case original
         /// Each member look swapped for the closest free one, other member items left out.
@@ -56,6 +67,8 @@ public final class ExportViewModel: ObservableObject {
     public init(document: EditDocument, deps: AppDependencies, entitlement: Entitlement, touching: PhotoTouching? = nil) {
         self.original = document
         self.deps = deps
+        self.finish = deps.preferences.printFinish
+        self.hasDate = deps.preferences.stampsDate
         self.touching = touching ?? deps.touching(document)
         self.entitlement = entitlement
         self.alternative = entitlement == .free ? ExportGate.freeAlternative(for: document, catalog: deps.catalog) : nil
@@ -79,6 +92,37 @@ public final class ExportViewModel: ObservableObject {
     }
 
     private static let picturePixelSize: CGFloat = 900
+
+    public var isMarked: Bool {
+        if case .allowed(true, _) = decision { return true }
+        return false
+    }
+
+    /// Renders what the sheet shows, as it would be saved now, and reads the photo's date.
+    public func loadProof() async {
+        await readDay()
+        guard case .allowed = decision, let source = try? await photo(maxPixelSize: Self.picturePixelSize).image else { return }
+        proof = await render(document, source: source, watermark: isMarked ? deps.brand.watermarkText : nil)
+    }
+
+    func readDay() async {
+        guard !knowsDay else { return }
+        day = await deps.photos.dayTaken(for: original.source.localIdentifier)
+        knowsDay = true
+    }
+
+    nonisolated static func finishing(_ document: EditDocument, finish: PrintFinish, day: CalendarDay?, number: Int, catalog: LookCatalog) -> Finishing {
+        let look = document.lookApplications.last.flatMap { catalog.look(id: $0.lookID) }
+        return Finishing(finish: finish, stamp: day.map(DateStamp.local), frame: FilmFrame(number: number, name: look?.name))
+    }
+
+    /// `photo`, a small picture of `document`, in a finish: the same drawing as the saved file.
+    func finished(_ photo: CGImage, of document: EditDocument, finish: PrintFinish, isMarked: Bool) async -> FinishProof? {
+        let finishing = Self.finishing(document, finish: finish, day: hasDate ? day : nil, number: 1, catalog: deps.catalog)
+        return await Task.detached(priority: .userInitiated) {
+            FinishPainter.picture(photo, finishing: finishing, isMarked: isMarked).map { FinishProof(finish: finish, picture: $0.image, window: $0.window) }
+        }.value
+    }
 
     /// The photo with the edit's touches made to it, and the colour space it came in.
     private func photo(maxPixelSize: CGFloat?) async throws -> (image: CIImage, colorSpace: CGColorSpace?) {
@@ -145,7 +189,7 @@ public final class ExportViewModel: ObservableObject {
 
     /// Renders the export and either saves it to Photos or prepares it for sharing.
     public func export(toPhotos: Bool) async {
-        guard let options = Self.options(for: decision, format: format, watermarkText: deps.brand.watermarkText) else {
+        guard var options = Self.options(for: decision, format: format, watermarkText: deps.brand.watermarkText) else {
             showPaywall()
             return
         }
@@ -157,15 +201,18 @@ public final class ExportViewModel: ObservableObject {
             // Load only the pixels needed: the free cap avoids decoding a 48 MP original.
             let longestNeeded = options.maxPixelSize.map { CGFloat($0) * 1.5 }
             let source = try await photo(maxPixelSize: longestNeeded)
-            let data = try await deps.engine.export(document, source: source.image, options: options, colorSpace: source.colorSpace)
+            await readDay()
+            options.finishing = Self.finishing(document, finish: finish, day: hasDate ? day : nil, number: 1, catalog: deps.catalog)
+            let (data, window) = try await deps.engine.exportPrint(document, source: source.image, options: options, colorSpace: source.colorSpace)
             if toPhotos {
                 let asset = try await deps.photos.save(data, fileExtension: format.fileExtension)
-                let print = await deps.prints.record(documentID: original.id, lookID: document.lookApplications.last?.lookID, assetID: asset, picture: data)
+                let print = await deps.prints.record(documentID: original.id, lookID: document.lookApplications.last?.lookID, assetID: asset, window: window, picture: data)
                 onPrinted?(print?.record.createdAt ?? Date())
                 savedPicture = print?.thumbnail
+                savedWindow = window
                 savedFile = Self.shareFile(data, id: document.id, format: format, appName: deps.brand.appName)
-                if Roll.canContinue(document) {
-                    roll = RollModel(document: document, format: format, deps: deps, entitlement: { [weak self] in self?.entitlement ?? .free })
+                if Roll.canContinue(document) || !options.finishing.isPlain {
+                    roll = RollModel(document: document, format: format, finish: finish, hasDate: hasDate, deps: deps, entitlement: { [weak self] in self?.entitlement ?? .free })
                 }
                 phase = .saved
                 deps.analytics.track(.shared(destination: "photos"))

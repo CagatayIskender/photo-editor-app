@@ -136,6 +136,7 @@
     <string name="s_choose_photos">Fotoğraf seç</string>
     <string name="s_choose_photos_and_clips">Fotoğraf ve klip seç</string>
     <string name="s_choose_the_rest_of_the_roll_and_it_all_gets_the">Rulonun kalanını seç, hepsi aynı ayarları alsın.</string>
+    <string name="s_choose_the_rest_of_the_roll_and_it_all_turns_in">Rulonun kalanını seç, hepsi aynı baskıyla %s olsun.</string>
     <string name="s_choose_the_rest_of_the_roll_and_it_all_turns">Rulonun kalanını seç, hepsi %s olsun.</string>
     <string name="s_cinematic">Sinematik</string>
     <string name="s_city_light_refracted">Kırılıp renklere ayrılan şehir ışığı.</string>
@@ -183,6 +184,7 @@
     <string name="s_cut">Kesme</string>
     <string name="s_cut_to_the_beat">Ritme göre kurgu</string>
     <string name="s_dark_room_warm_orange_glow">Karanlık oda, sıcak turuncu ışıltı</string>
+    <string name="s_date_stamp">Tarih damgası</string>
     <string name="s_day_lld">%d. gün</string>
     <string name="s_daylight_turned_to_blue_night">Mavi geceye dönen gün ışığı</string>
     <string name="s_decrease">%s: azalt</string>
@@ -334,6 +336,7 @@
     <string name="s_in">Giriş</string>
     <string name="s_increase">%s: artır</string>
     <string name="s_inky_black_and_white_heavy_grain">Mürekkep gibi siyah beyaz, yoğun gren</string>
+    <string name="s_instant">Şipşak</string>
     <string name="s_intensity_0ad6e4">Yoğunluk</string>
     <string name="s_into_clip_lld">%d. klibe geçiş</string>
     <string name="s_intro">Giriş</string>
@@ -463,6 +466,7 @@
     <string name="s_pale_pastels_milky_shadows">Soluk pasteller, sütlü gölgeler</string>
     <string name="s_panel_lld_of_lld">Panel %1$d / %2$d</string>
     <string name="s_panels">Paneller</string>
+    <string name="s_paper">Kâğıt</string>
     <string name="s_part_of_the_photo_to_cut">Fotoğrafın kesilecek bölümü</string>
     <string name="s_pause">Duraklat</string>
     <string name="s_pause_the_reel">Makarayı durdur</string>
@@ -497,6 +501,7 @@
     <string name="s_preview_of_your_photo_with_the_move">Fotoğrafının %s hareketiyle önizlemesi</string>
     <string name="s_previous_look">Önceki görünüm</string>
     <string name="s_print_lld">%d kareyi bas</string>
+    <string name="s_print_finish">Baskı türü</string>
     <string name="s_print">Baskı, %s</string>
     <string name="s_printing">Basılıyor</string>
     <string name="s_printing_lld_of_lld">%1$d / %2$d basılıyor</string>
@@ -691,6 +696,7 @@
     <string name="s_this_one_is_no_longer_in_your_gallery">Bu artık galerinde değil.</string>
     <string name="s_this_part_of_the_atelier_is_still_being_made_for">Atölyenin bu bölümü Android için hâlâ hazırlanıyor. Fotoğraf düzenleme şimdiden hazır.</string>
     <string name="s_this_photo_couldn_t_be_opened">Bu fotoğraf açılamadı.</string>
+    <string name="s_this_photo_doesn_t_say_when_it_was_taken">Bu fotoğrafta çekildiği tarih yok</string>
     <string name="s_this_photo_needs_little_tap_to_make_a_fix_tap_ag">Bu fotoğrafın pek bir şeye ihtiyacı yok. Dokununca uygulanır, yeniden dokununca geri alınır.</string>
     <string name="s_this_template_is_for_members_so_it_can_t_be_expo">Bu şablon üyelere özel; bu yüzden üyelik olmadan dışa aktarılamaz.</string>
     <string name="s_this_video_couldn_t_be_played">Bu video oynatılamadı.</string>
@@ -779,6 +785,7 @@
     <string name="s_your_photo_never_leaves_your_phone">Fotoğrafın telefonundan çıkmaz.</string>
     <string name="s_your_photo_with_the_look">Fotoğrafın, %s görünümüyle</string>
     <string name="s_your_photo_drag_to_brush_over_what_should_be_rem">Fotoğrafın. Kaldırılacak şeyin üzerini fırçalamak için sürükle.</string>
+    <string name="s_your_photo_c217a9">Fotoğrafın: %s</string>
     <string name="s_your_purchase_is_waiting_for_approval_we_ll_unlo">Satın alımın onay bekliyor. Onaylanır onaylanmaz üyeliğini açacağız.</string>
     <string name="s_your_video_is_safe_in_aurum_but_it_couldn_t_be_a">Videon AURUM\'da duruyor ama Fotoğraflar\'a eklenemedi.</string>
     <string name="s_your_video_is_safe_in_aurum_to_add_it_to_photos">Videon AURUM\'da duruyor. Fotoğraflar\'a da eklenmesi için Ayarlar\'dan izin ver.</string>
