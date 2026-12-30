@@ -13,12 +13,11 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -42,13 +41,13 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -56,6 +55,8 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -71,8 +72,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.graphics.FilterQuality
-import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.core.content.ContextCompat
 import com.aurum.app.collage.CollageRenderer
 import com.aurum.app.collage.CollageSession
@@ -94,6 +93,8 @@ import com.aurum.app.ui.common.aurumRiseOut
 import com.aurum.app.ui.common.aurumShimmer
 import com.aurum.app.ui.common.motion
 import com.aurum.app.ui.common.pressable
+import com.aurum.app.ui.common.rememberTickingListState
+import com.aurum.app.ui.common.rememberTickingScrollState
 import com.aurum.app.ui.paywall.PaywallScreen
 import com.aurum.app.ui.studio.ControlNames
 import com.aurum.app.ui.theme.AurumType
@@ -240,7 +241,7 @@ private fun FinishControls(session: CollageSession) {
             when (chosen) {
                 0 -> ShareDial(tr("Spacing"), project.spacing, CollageProject.SPACING_RANGE.endInclusive, session::setSpacing) { session.keep(withPicture = false) }
                 1 -> ShareDial(tr("Corners"), project.cornerRadius, CollageProject.CORNER_RADIUS_RANGE.endInclusive, session::setCornerRadius) { session.keep(withPicture = false) }
-                else -> Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = Spacing.m)) {
+                else -> Row(Modifier.horizontalScroll(rememberTickingScrollState()).padding(horizontal = Spacing.m)) {
                     val label = tr("Background colour")
                     CollageSession.backgrounds.forEach { hex ->
                         BackgroundSwatch(hex, project.backgroundHex == hex, label) {
@@ -308,7 +309,7 @@ private fun StatusLine(
 
 @Composable
 private fun LayoutStrip(session: CollageSession) {
-    LazyRow(contentPadding = PaddingValues(horizontal = Spacing.m), horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+    LazyRow(state = rememberTickingListState(), contentPadding = PaddingValues(horizontal = Spacing.m), horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
         items(session.layouts, key = { it.id }) { layout ->
             LayoutThumbnail(layout, selected = session.project.layout.id == layout.id) { session.setLayout(layout) }
         }

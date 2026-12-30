@@ -64,6 +64,7 @@ import com.aurum.app.ui.common.aurumEntrance
 import com.aurum.app.ui.common.aurumShimmer
 import com.aurum.app.ui.common.motion
 import com.aurum.app.ui.common.pressClickable
+import com.aurum.app.ui.common.rememberTickingListState
 import com.aurum.app.ui.film.FilmReelHero
 import com.aurum.app.ui.film.FilmStripSection
 import com.aurum.app.ui.film.SampleLookTile
@@ -215,7 +216,7 @@ private fun CollectionShelf(model: AppViewModel) {
     var selected by rememberSaveable { mutableStateOf(collections.first().id) }
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
         SectionTitle(tr("Collections"), Modifier.padding(horizontal = Spacing.m))
-        LazyRow(contentPadding = PaddingValues(horizontal = Spacing.m), horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+        LazyRow(state = rememberTickingListState(), contentPadding = PaddingValues(horizontal = Spacing.m), horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
             items(collections, key = { it.id }) { Chip(trDynamic(it.name), it.id == selected, { selected = it.id }) }
         }
         val fade = motion<Float>()
@@ -227,7 +228,7 @@ private fun CollectionShelf(model: AppViewModel) {
                     modifier = Modifier.padding(horizontal = Spacing.m),
                 )
                 val hint = tr("Pick a photo to edit with this look")
-                LazyRow(contentPadding = PaddingValues(horizontal = Spacing.m), horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                LazyRow(state = rememberTickingListState(), contentPadding = PaddingValues(horizontal = Spacing.m), horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
                     items(c.catalog.looks(id), key = { it.id }) { look ->
                         SampleLookTile(
                             c.gallery, SamplePhoto.at(position), look,

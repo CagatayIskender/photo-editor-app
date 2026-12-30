@@ -15,6 +15,11 @@ class Touch(private val view: View) {
     /** One notch of a dial, or a segmented choice. */
     fun tick() { view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK) }
 
+    /** One item of a row passing under the finger. */
+    fun roll() {
+        view.performHapticFeedback(if (Build.VERSION.SDK_INT >= 34) HapticFeedbackConstants.SEGMENT_TICK else HapticFeedbackConstants.CLOCK_TICK)
+    }
+
     /** A firmer notch: the neutral point, or the end of a dial. */
     fun stop() { view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP) }
 

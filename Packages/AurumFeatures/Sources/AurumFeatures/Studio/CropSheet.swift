@@ -8,7 +8,7 @@ struct CropSheet: View {
 
     var body: some View {
         VStack(spacing: Spacing.s) {
-            ScrollView(.horizontal, showsIndicators: false) {
+            TickingRow {
                 HStack(spacing: Spacing.xs) {
                     ForEach(AspectPreset.allCases, id: \.self) { aspect in
                         Chip(Localized.dynamic(aspect.label), isSelected: model.document.crop.aspect == aspect) {

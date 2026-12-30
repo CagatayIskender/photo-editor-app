@@ -49,6 +49,7 @@ import com.aurum.app.ui.common.IconAction
 import com.aurum.app.ui.common.OutlineButton
 import com.aurum.app.ui.common.StyleChoices
 import com.aurum.app.ui.common.TextAction
+import com.aurum.app.ui.common.rememberTickingListState
 import com.aurum.app.ui.theme.AurumType
 import com.aurum.app.ui.theme.LocalPalette
 import com.aurum.app.ui.theme.Spacing
@@ -80,7 +81,7 @@ fun CropPanel(session: StudioSession) {
     val source = session.document.source.pixelSize
     fun commit(c: CropSpec) = session.commit(session.document.copy(crop = c))
     Column(Modifier.fillMaxWidth().padding(vertical = Spacing.s), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-        LazyRow(contentPadding = PaddingValues(horizontal = Spacing.m), horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+        LazyRow(state = rememberTickingListState(), contentPadding = PaddingValues(horizontal = Spacing.m), horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
             items(AspectPreset.entries.toList(), key = { it.name }) { aspect ->
                 Chip(trDynamic(aspect.label), crop.aspect == aspect, { commit(crop.withAspect(aspect, source)) })
             }
@@ -171,12 +172,12 @@ fun StickersPanel(session: StudioSession) {
     var category by rememberSaveable { mutableStateOf(StickerDefinition.categories.first()) }
     val selectedSticker = (session.selectedOverlay?.content as? OverlayContent.Sticker)?.sticker
     Column(Modifier.fillMaxWidth().padding(vertical = Spacing.s), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-        LazyRow(contentPadding = PaddingValues(horizontal = Spacing.m), horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+        LazyRow(state = rememberTickingListState(), contentPadding = PaddingValues(horizontal = Spacing.m), horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
             items(StickerDefinition.categories, key = { it }) { c ->
                 Chip(trDynamic(c), category == c, { category = c })
             }
         }
-        LazyRow(contentPadding = PaddingValues(horizontal = Spacing.m), horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+        LazyRow(state = rememberTickingListState(), contentPadding = PaddingValues(horizontal = Spacing.m), horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
             val inCategory = StickerDefinition.starterSet.filter { it.category == category && it.id in OverlayPainter.STICKER_RESOURCES }
             items(inCategory, key = { it.id }) { sticker ->
                 val res = OverlayPainter.STICKER_RESOURCES.getValue(sticker.id)

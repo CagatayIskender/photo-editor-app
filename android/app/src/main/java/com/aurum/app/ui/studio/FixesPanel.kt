@@ -4,9 +4,9 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -63,6 +62,8 @@ import com.aurum.app.ui.common.aurumEntrance
 import com.aurum.app.ui.common.aurumShimmer
 import com.aurum.app.ui.common.motion
 import com.aurum.app.ui.common.pressClickable
+import com.aurum.app.ui.common.rememberTickingListState
+import com.aurum.app.ui.common.rememberTickingScrollState
 import com.aurum.app.ui.common.rememberTouch
 import com.aurum.app.ui.theme.AurumType
 import com.aurum.app.ui.theme.LocalPalette
@@ -127,7 +128,7 @@ private fun Fixes(session: StudioSession, found: SceneAnalysis) {
     // The fix whose setting is out: the one touched last, while it is on.
     var held by rememberSaveable { mutableStateOf<String?>(null) }
 
-    LazyRow(contentPadding = PaddingValues(horizontal = Spacing.m), horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+    LazyRow(state = rememberTickingListState(), contentPadding = PaddingValues(horizontal = Spacing.m), horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
         items(kinds, key = { it.name }) { kind ->
             val isOn = AutoFix.isOn(kind, doc, found)
             FixTile(
@@ -160,7 +161,7 @@ private fun Fixes(session: StudioSession, found: SceneAnalysis) {
         held == AutoSuggestion.Kind.blurBackground.name && blur != null -> TouchDial(session, tr("Blur amount"), blur)
         held == AutoSuggestion.Kind.brightenFaces.name && light != null -> {
             Row(
-                Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = Spacing.m),
+                Modifier.horizontalScroll(rememberTickingScrollState()).padding(horizontal = Spacing.m),
                 horizontalArrangement = Arrangement.spacedBy(Spacing.xs), verticalAlignment = Alignment.CenterVertically,
             ) {
                 for (d in OnDevicePixels.LightDirection.entries) {
@@ -249,7 +250,7 @@ private fun Backdrops(session: StudioSession, touch: PhotoTouch) {
         if (uri == null) return@rememberLauncherForActivityResult
         session.putBehind(uri)
     }
-    Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = Spacing.m), horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+    Row(Modifier.horizontalScroll(rememberTickingScrollState()).padding(horizontal = Spacing.m), horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
         for (choice in Backdrop.entries) Swatch(tr(choice.titleKey), choice.swatch, null, touch.background == choice.name) { put(choice.name) }
         Swatch(tr("Your photo"), listOf("#3A3A3C", "#1C1C1E"), AurumIcons.camera, touch.background == PhotoTouch.PHOTO) {
             picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))

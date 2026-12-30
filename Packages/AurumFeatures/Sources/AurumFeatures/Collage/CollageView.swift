@@ -169,7 +169,7 @@ struct CollageView: View {
                 layoutButtons
             }
         } else {
-            ScrollView(.horizontal, showsIndicators: false) {
+            TickingRow {
                 HStack(spacing: Spacing.s) {
                     layoutButtons
                 }

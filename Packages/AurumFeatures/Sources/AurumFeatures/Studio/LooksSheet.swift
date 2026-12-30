@@ -13,8 +13,8 @@ extension StudioViewModel {
     }
 }
 
-/// Collections, a strip of live thumbnails rendered from the user's own
-/// photo, and the intensity of the chosen look. Member looks can be tried
+/// The collections as covers of the user's own photo; behind each, a strip of
+/// its looks and the intensity of the chosen one. Member looks can be tried
 /// freely; they carry a crown, and membership is only asked for at export.
 struct LooksSheet: View {
     @ObservedObject var model: StudioViewModel
@@ -28,19 +28,67 @@ struct LooksSheet: View {
     /// How tall a look's name is, which grows with the text size.
     @ScaledMetric(relativeTo: .caption2) private var nameLine: CGFloat = 13
 
+    /// The place of the cover at the front of the shelf.
+    @State private var front = 1
+    /// False for the moment in which an opened collection's looks still lie under its cover.
+    @State private var isDealt = true
+    @State private var dealtFrom: CGFloat = 0
+
+    private enum Level { case covers, looks, search, refine }
+
+    private var level: Level {
+        if isSearching { return .search }
+        if !model.isCollectionOpen { return .covers }
+        return isRefining ? .refine : .looks
+    }
+
+    private static let gap: CGFloat = 4
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            if isRefining, let look = model.activeLook {
-                refineBar(look).transition(.opacity)
-            } else {
-                collectionBar.transition(.opacity)
+        VStack(alignment: .leading, spacing: Self.gap) {
+            // One lies over the other while they change, so the photo above holds still.
+            ZStack {
+                switch level {
+                case .covers: coversBar.transition(.opacity)
+                case .looks: collectionBar.transition(.opacity)
+                case .search: searchBar.transition(.opacity)
+                case .refine: if let look = model.activeLook { refineBar(look).transition(.opacity) }
+                }
             }
-            thumbnails
-            if let look = model.activeLook {
-                dial(look)
+            ZStack(alignment: .top) {
+                if level == .covers {
+                    // The covers stand where the looks and the dial will be.
+                    CoverShelf(model: model, posterHeight: stripHeight + Self.gap + DialMetrics.height - 16, front: $front) { id, from in
+                        if id == CollectionCover.six {
+                            withAnimation(Motion.velvet) { model.showLookSheet() }
+                        } else {
+                            open(id, from: from)
+                        }
+                    }
+                    .padding(.top, 4)
+                    .padding(.bottom, 12)
+                    .transition(.opacity)
+                } else {
+                    VStack(alignment: .leading, spacing: Self.gap) {
+                        thumbnails
+                        if let look = model.activeLook {
+                            dial(look)
+                        } else if !isSearching {
+                            tagline
+                        }
+                    }
+                    .transition(.opacity)
+                }
             }
         }
-        .animation(Motion.respectingReduceMotion(Motion.velvet), value: isRefining)
+        .animation(Motion.respectingReduceMotion(Motion.velvet), value: level)
+        // A look that comes from another collection brings its collection along:
+        // swiping, undo and the six frames can do that. Opening a collection only to look around must not.
+        .onChange(of: model.activeLook?.lookID) { _ in
+            guard let look = model.activeLookRecipe, !model.collectionLooks.contains(where: { $0.id == look.id }) else { return }
+            model.selectedCollectionID = look.collection
+        }
+        .onDisappear { model.lookQuery = "" }
         .alert("Save preset", isPresented: $isNamingPreset) {
             TextField("Name", text: $presetName)
             Button("Cancel", role: .cancel) {}
@@ -52,70 +100,122 @@ struct LooksSheet: View {
         }
     }
 
-    // MARK: Collections and search
+    // MARK: Covers, collections and search
 
+    private func open(_ id: String, from: CGFloat) {
+        dealtFrom = from
+        isDealt = UIAccessibility.isReduceMotionEnabled
+        model.openCollection(id)
+        guard !isDealt else { return }
+        // Once the looks lie under their cover.
+        DispatchQueue.main.async {
+            withAnimation(Motion.settle) { isDealt = true }
+        }
+    }
+
+    private var searchButton: some View {
+        IconButton(.search, label: String(localized: "Search looks")) {
+            model.lookQuery = ""
+            isSearching = true
+        }
+    }
+
+    /// What the cover at the front is about, between search and the saved looks.
+    private var coversBar: some View {
+        let ids = CoverShelf.ids(model.catalog)
+        let id = ids.indices.contains(front) ? ids[front] : nil
+        let line = model.catalog.collections.first { $0.id == id }.map { Localized.dynamic($0.tagline) } ?? String(localized: "Six looks picked to suit this photo.")
+        return HStack(spacing: 0) {
+            searchButton
+            ZStack {
+                Text(line)
+                    .aurumText(.caption, color: AurumColor.textSecondary)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.8)
+                    .id(line)
+                    .transition(.opacity)
+            }
+            .frame(maxWidth: .infinity)
+            .animation(Motion.respectingReduceMotion(Motion.velvet), value: line)
+            IconButton(.heart, label: String(localized: "Saved")) { open(StudioViewModel.favouritesID, from: 0) }
+        }
+        .padding(.horizontal, Spacing.xs)
+    }
+
+    private var collection: LookCollection? { model.catalog.collections.first { $0.id == model.selectedCollectionID } }
+
+    /// The open collection. Its whole name leads back to the covers, not only the arrow.
     private var collectionBar: some View {
-        HStack(spacing: Spacing.xs) {
+        HStack(spacing: 0) {
             Button {
-                isSearching.toggle()
-                if !isSearching { model.lookQuery = "" }
+                Haptics.detent()
+                model.closeCollection()
             } label: {
-                IconView(isSearching ? .close : .search, size: 20)
-                    .foregroundColor(AurumColor.textSecondary)
-                    .reachable()
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(isSearching ? String(localized: "Close search") : String(localized: "Search looks"))
-
-            if isSearching {
-                TextField("Warm, film, noir…", text: $model.lookQuery)
-                    .textInputAutocapitalization(.never)
-                    .disableAutocorrection(true)
-                    .font(AurumTextStyle.body.font)
-                    .foregroundColor(AurumColor.textPrimary)
-                    .padding(.horizontal, Spacing.s)
-                    .padding(.vertical, 6)
-                    .frame(minHeight: 36)
-                    .background(Capsule().fill(AurumColor.surfaceRaised))
-                    .padding(.trailing, Spacing.m)
-            } else {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: Spacing.xs) {
-                        Chip(String(localized: "Six frames"), isSelected: false, leadingIcon: .layers) {
-                            Haptics.detent()
-                            withAnimation(Motion.velvet) { model.showLookSheet() }
-                        }
-                        Chip(String(localized: "Saved"), isSelected: model.selectedCollectionID == StudioViewModel.favouritesID) {
-                            withAnimation(Motion.respectingReduceMotion(Motion.atelier)) {
-                                model.selectedCollectionID = StudioViewModel.favouritesID
-                            }
-                            Haptics.detent()
-                        }
-                        ForEach(model.catalog.collections) { collection in
-                            Chip(Localized.dynamic(collection.name), isSelected: model.selectedCollectionID == collection.id, leadingIcon: collection.id == model.catalog.filmCollectionID ? .film : nil) {
-                                withAnimation(Motion.respectingReduceMotion(Motion.atelier)) {
-                                    model.selectedCollectionID = collection.id
-                                }
-                                Haptics.detent()
-                            }
-                        }
-                    }
-                    .padding(.trailing, Spacing.m)
+                HStack(spacing: 0) {
+                    IconView(.back, size: 20).frame(width: Size.touch, height: Size.touch)
+                    Text(collection.map { Localized.dynamic($0.name) } ?? String(localized: "Saved"))
+                        .aurumText(.editorial)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                    Spacer(minLength: 0)
                 }
+                .foregroundColor(AurumColor.textPrimary)
+                .contentShape(Rectangle())
             }
+            .buttonStyle(.pressable)
+            .accessibilityHint("All collections")
+            searchButton
+        }
+        .padding(.horizontal, Spacing.xs)
+    }
+
+    private var searchBar: some View {
+        HStack(spacing: Spacing.xs) {
+            IconButton(.close, label: String(localized: "Close search")) {
+                isSearching = false
+                model.lookQuery = ""
+            }
+            TextField("Warm, film, noir…", text: $model.lookQuery)
+                .textInputAutocapitalization(.never)
+                .disableAutocorrection(true)
+                .font(AurumTextStyle.body.font)
+                .foregroundColor(AurumColor.textPrimary)
+                .padding(.horizontal, Spacing.s)
+                .padding(.vertical, 6)
+                .frame(minHeight: 36)
+                .background(Capsule().fill(AurumColor.surfaceRaised))
+                .padding(.trailing, Spacing.m)
         }
         .padding(.leading, Spacing.xs)
     }
 
-    /// The film collection is laid out on a strip of film.
-    private var showsFilm: Bool {
-        model.lookQuery.isEmpty && model.selectedCollectionID == model.catalog.filmCollectionID
+    /// Until a look is on there is nothing to turn. The dial's room is kept,
+    /// so that choosing one doesn't move the photo.
+    private var tagline: some View {
+        Text(collection.map { Localized.dynamic($0.tagline) } ?? "")
+            .aurumText(.body, color: AurumColor.textSecondary)
+            .multilineTextAlignment(.center)
+            .lineLimit(3)
+            .padding(.horizontal, Spacing.l)
+            .frame(maxWidth: .infinity)
+            .frame(height: DialMetrics.height)
     }
 
-    private var isShowingResults: Bool { !model.lookQuery.trimmingCharacters(in: .whitespaces).isEmpty }
+    /// The looks in the strip. Searching starts from all of them.
+    private var looks: [LookRecipe] {
+        isSearching && model.lookQuery.trimmingCharacters(in: .whitespaces).isEmpty ? model.catalog.looks : model.visibleLooks
+    }
+
+    /// The film collection is laid out on a strip of film.
+    private var showsFilm: Bool {
+        !isSearching && model.selectedCollectionID == model.catalog.filmCollectionID
+    }
+
+    private var isShowingResults: Bool { isSearching }
 
     private var isSavedEmpty: Bool {
-        !isShowingResults && model.selectedCollectionID == StudioViewModel.favouritesID && model.visibleLooks.isEmpty
+        !isShowingResults && model.selectedCollectionID == StudioViewModel.favouritesID && looks.isEmpty
     }
 
     private var isShort: Bool { UIScreen.main.bounds.height < 700 }
@@ -138,9 +238,9 @@ struct LooksSheet: View {
 
     private var thumbnails: some View {
         ScrollViewReader { proxy in
-            ScrollView(.horizontal, showsIndicators: false) {
+            TickingRow(every: frame.width + Spacing.s) {
                 LazyHStack(spacing: Spacing.s) {
-                    ForEach(Array(model.visibleLooks.enumerated()), id: \.element.id) { index, look in
+                    ForEach(Array(looks.enumerated()), id: \.element.id) { index, look in
                         Button { model.selectLook(look.id); Haptics.apply() } label: {
                             LookThumbnail(
                                 name: look.name,
@@ -156,7 +256,7 @@ struct LooksSheet: View {
                             )
                         }
                         .buttonStyle(.pressable)
-                        .aurumEntrance(index, distance: 10)
+                        .modifier(Dealt(isDealt: isDealt, from: distanceToCover(of: index)))
                         .id(look.id)
                         .onAppear { model.requestThumbnail(for: look.id) }
                         .contextMenu {
@@ -168,6 +268,7 @@ struct LooksSheet: View {
                             model.toggleFavourite(look.id)
                         }
                     }
+                    if let next { nextTile(next) }
                 }
                 .padding(.horizontal, Spacing.m)
                 .padding(.vertical, edge)
@@ -190,11 +291,58 @@ struct LooksSheet: View {
                 }
             }
             .animation(Motion.respectingReduceMotion(Motion.atelier), value: model.selectedCollectionID)
+            .onAppear { proxy.scrollTo(restingLook, anchor: .center) }
+            .onChange(of: model.selectedCollectionID) { _ in proxy.scrollTo(restingLook, anchor: .center) }
             .onChange(of: model.activeLook?.lookID) { id in
                 guard let id else { return }
                 withAnimation(Motion.respectingReduceMotion(Motion.velvet)) { proxy.scrollTo(id, anchor: .center) }
             }
         }
+    }
+
+    /// The look a collection opens at: the one the photo wears, or the first.
+    private var restingLook: String? {
+        looks.first { $0.id == model.activeLook?.lookID }?.id ?? looks.first?.id
+    }
+
+    /// How far a look lies from the cover it is dealt from, once the row rests at `restingLook`.
+    private func distanceToCover(of index: Int) -> CGFloat {
+        let half = UIScreen.main.bounds.width / 2
+        func middle(_ i: Int) -> CGFloat { Spacing.m + CGFloat(i) * (frame.width + Spacing.s) + frame.width / 2 }
+        let scrolled = max(middle(looks.firstIndex { $0.id == restingLook } ?? 0) - half, 0)
+        return half + dealtFrom - (middle(index) - scrolled)
+    }
+
+    /// The next collection waits at the end of this one.
+    private var next: LookCollection? {
+        guard !isSearching, let index = model.catalog.collections.firstIndex(where: { $0.id == model.selectedCollectionID }) else { return nil }
+        return model.catalog.collections.dropFirst(index + 1).first
+    }
+
+    private func nextTile(_ next: LookCollection) -> some View {
+        let cover = LookCovers.looks(for: next.id, catalog: model.catalog).first
+        return Button {
+            Haptics.detent()
+            open(next.id, from: UIScreen.main.bounds.width / 2)
+        } label: {
+            LookThumbnail(
+                name: Localized.dynamic(next.name),
+                image: cover.flatMap { model.covers[$0.id] }.map { Image(decorative: $0, scale: 1) },
+                swatch: (cover?.swatch ?? []).map(Color.init(hex:)),
+                isSelected: false,
+                isPremium: false,
+                size: frame,
+                nameSpacing: 4,
+                nameColor: showsFilm ? AurumDesign.FilmStock.edgePrint : nil
+            )
+            .overlay(alignment: .top) {
+                RoundedRectangle(cornerRadius: 12).fill(Color.black.opacity(0.45))
+                    .frame(width: frame.width, height: frame.height)
+                    .overlay(IconView(.back, size: 22).foregroundColor(.white).rotationEffect(.degrees(180)))
+            }
+        }
+        .buttonStyle(.pressable)
+        .padding(.leading, Spacing.xs)
     }
 
     // MARK: Intensity and refine
@@ -395,7 +543,7 @@ struct ControlNames<ID: Hashable>: View {
 
     var body: some View {
         ScrollViewReader { proxy in
-            ScrollView(.horizontal, showsIndicators: false) {
+            TickingRow {
                 HStack(spacing: 0) {
                     ForEach(items) { item in
                         if let heading = item.heading {

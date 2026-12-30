@@ -166,7 +166,7 @@ private struct RollView: View {
 
     private var strip: some View {
         ScrollViewReader { proxy in
-            ScrollView(.horizontal, showsIndicators: false) {
+            TickingRow(every: Self.pictureSize.width + 10) {
                 LazyHStack(spacing: 10) {
                     if !roll.isPrinting { pickTile }
                     ForEach(Array(roll.frames.enumerated()), id: \.element.id) { index, frame in

@@ -24,8 +24,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -89,6 +89,7 @@ import com.aurum.app.ui.common.aurumSheetIn
 import com.aurum.app.ui.common.aurumSheetOut
 import com.aurum.app.ui.common.motion
 import com.aurum.app.ui.common.pressClickable
+import com.aurum.app.ui.common.rememberTickingScrollState
 import com.aurum.app.ui.theme.AurumType
 import com.aurum.app.ui.theme.LocalPalette
 import com.aurum.app.ui.theme.Spacing
@@ -334,7 +335,7 @@ fun timecode(seconds: Seconds): String {
 private fun ToolRail(model: VideoEditorModel) {
     val p = LocalPalette.current
     val haptics = LocalHapticFeedback.current
-    val scroll = rememberScrollState()
+    val scroll = rememberTickingScrollState()
     val narrowest = 66.dp * max(1f, LocalDensity.current.fontScale * 0.85f)
     BoxWithConstraints(
         Modifier.fillMaxWidth().background(p.background).drawWithContent {

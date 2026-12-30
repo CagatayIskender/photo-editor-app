@@ -11,7 +11,7 @@ struct FontChoices: View {
     let choose: (String) -> Void
 
     var body: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
+        TickingRow {
             HStack(spacing: Spacing.xs) {
                 ForEach(OverlayFont.all) { font in
                     FontTile(font: font, isSelected: text.fontID == font.id) { choose(font.id) }
@@ -51,7 +51,7 @@ struct ColourChoices: View {
     let choose: (String) -> Void
 
     var body: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
+        TickingRow {
             HStack(spacing: 0) {
                 ForEach(TextSheet.palette, id: \.self) { hex in
                     let isSelected = text.colorHex.caseInsensitiveCompare(hex) == .orderedSame
@@ -77,7 +77,7 @@ struct StyleChoices: View {
     let choose: (TextStyle) -> Void
 
     var body: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
+        TickingRow {
             HStack(spacing: Spacing.xs) {
                 ForEach(TextStyle.allCases, id: \.self) { style in
                     Chip(TextSheet.name(of: style), isSelected: text.style == style) { choose(style) }

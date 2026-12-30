@@ -37,6 +37,7 @@ import com.aurum.core.EditOperation
 import com.aurum.core.ExportGate
 import com.aurum.core.FaceGeometry
 import com.aurum.core.LookApplication
+import com.aurum.core.LookCovers
 import com.aurum.core.LookPicks
 import com.aurum.core.LookRecipe
 import com.aurum.core.NormalizedPoint
@@ -108,7 +109,24 @@ class StudioSession(
             openTool = value
             if (value != StudioTool.text) dropPendingText()
         }
-    /** The collection in the Looks strip. */
+    /** False while the Looks are shown as covers, true while one collection is open. */
+    var isCollectionOpen by mutableStateOf(false)
+        private set
+
+    fun openCollection(id: String) {
+        collectionID = id
+        isCollectionOpen = true
+    }
+
+    /** Back to the covers. */
+    fun closeCollection() {
+        isCollectionOpen = false
+        if (collectionID == SAVED_LOOKS) {
+            collectionID = document.lookApplications.lastOrNull()?.let { catalog.look(it.lookID)?.collection } ?: catalog.collections.firstOrNull()?.id ?: ""
+        }
+    }
+
+    /** The collection in the Looks strip, or the one whose cover is at the front. */
     var collectionID by mutableStateOf(
         initial.lookApplications.lastOrNull()?.let { container.catalog.look(it.lookID)?.collection } ?: container.catalog.collections.firstOrNull()?.id ?: "",
     )
@@ -148,6 +166,52 @@ class StudioSession(
 
     /** Look id -> the photo in that look, small, for the Looks strip; as it was taken under [NO_LOOK]. */
     val thumbnails = mutableStateMapOf<String, ImageBitmap>()
+
+    /** Look id -> the photo in that look, for the covers of the collections. */
+    val covers = mutableStateMapOf<String, ImageBitmap>()
+    /** The crop and touches [covers] were made with. */
+    private var coversMadeFrom: Pair<CropSpec, List<PhotoTouch>>? = null
+    private var coverJob: Job? = null
+
+    /**
+     * Puts the photo, as it is now cropped, on the covers. The ones at the
+     * front come first. Does nothing while the photo is as it was.
+     */
+    fun developCovers() {
+        val photo = touched?.second ?: base ?: return
+        val from = document.crop to touched?.first.orEmpty()
+        if (coversMadeFrom == from) return
+        coversMadeFrom = from
+        coverJob?.cancel()
+        coverJob = scope.launch(Dispatchers.Default) {
+            val picture = EditRendering.scaledCopy(EditRendering.crop(photo, from.first), COVER_WORK_SIZE)
+            val tiny = EditRendering.scaledCopy(picture, 64)
+            val lab = LookPicks.signature(IntArray(tiny.width * tiny.height).also { tiny.getPixels(it, 0, tiny.width, 0, 0, tiny.width, tiny.height) })
+            val at = LookCovers.window(lab, tiny.width, tiny.height, LookCovers.ASPECT)
+            val w = minOf(picture.width.toDouble(), picture.height * LookCovers.ASPECT).toInt().coerceAtLeast(1)
+            val h = minOf(picture.height.toDouble(), picture.width / LookCovers.ASPECT).toInt().coerceAtLeast(1)
+            val subject = Bitmap.createBitmap(
+                picture, (at.x * picture.width).toInt().coerceIn(0, picture.width - w), (at.y * picture.height).toInt().coerceIn(0, picture.height - h), w, h,
+            )
+            val full = Bitmap.createScaledBitmap(subject, COVER_WIDTH, COVER_HEIGHT, true)
+            // A cover that shows several looks shows each of them small.
+            val part = Bitmap.createScaledBitmap(subject, COVER_WIDTH / 2, COVER_HEIGHT / 2, true)
+            val fullPixels = IntArray(COVER_WIDTH * COVER_HEIGHT).also { full.getPixels(it, 0, full.width, 0, 0, full.width, full.height) }
+            val partPixels = IntArray(part.width * part.height).also { part.getPixels(it, 0, part.width, 0, 0, part.width, part.height) }
+            val developed = mutableSetOf<String>()
+            suspend fun develop(look: LookRecipe, isPart: Boolean) {
+                if (!developed.add(look.id)) return
+                val size = if (isPart) part else full
+                val out = renderer.renderLook(LookApplication.of(look.id, LookPicks.startingIntensity(look)), if (isPart) partPixels else fullPixels, size.width, size.height)
+                val done = Bitmap.createBitmap(out, size.width, size.height, Bitmap.Config.ARGB_8888).asImageBitmap()
+                withContext(Dispatchers.Main) { covers[look.id] = done }
+            }
+            val front = catalog.collections.indexOfFirst { it.id == collectionID }.coerceAtLeast(0)
+            val nearest = catalog.collections.withIndex().sortedBy { (i, _) -> kotlin.math.abs(i - front) }.map { LookCovers.looks(it.value.id, catalog) }
+            for (looks in nearest) for (look in looks) develop(look, isPart = looks.size > 1)
+            for (look in LookCovers.sixLooks(catalog)) develop(look, isPart = true)
+        }
+    }
 
     /** The photo as it was opened, and with the touches made to it (see [PhotoTouching]). */
     private var base: Bitmap? = null
@@ -201,6 +265,7 @@ class StudioSession(
         }
         commit(document.applyLook(look.id, LookPicks.startingIntensity(look)))
         container.prefs.learnTaste(look.collection)
+        collectionID = look.collection
         closeLookSheet()
     }
 
@@ -227,6 +292,8 @@ class StudioSession(
             base = bitmap
             if (queued != null) commit(document.applyLook(queued.id))
             if (isChoosingLook) dealLookSheet(bitmap).join() else startRendering()
+            developCovers()
+            coverJob?.join()
             renderThumbnails(bitmap).join()
             analyse()
         }
@@ -487,8 +554,11 @@ class StudioSession(
             val small = Bitmap.createScaledBitmap(middle, width, height, true)
             withContext(Dispatchers.Main) { thumbnails[NO_LOOK] = small.asImageBitmap() }
             val px = IntArray(width * height).also { small.getPixels(it, 0, width, 0, 0, width, height) }
-            // Those on screen first.
-            for (look in catalog.looks.sortedByDescending { it.collection == collectionID }) {
+            // Those on screen first, also when another collection is opened meanwhile.
+            val waiting = catalog.looks.toMutableList()
+            while (waiting.isNotEmpty()) {
+                val open = collectionID
+                val look = waiting.removeAt(waiting.indexOfFirst { it.collection == open }.coerceAtLeast(0))
                 val out = renderer.renderLook(LookApplication.of(look.id, LookPicks.startingIntensity(look)), px, width, height)
                 val bmp = Bitmap.createBitmap(out, width, height, Bitmap.Config.ARGB_8888)
                 withContext(Dispatchers.Main) { thumbnails[look.id] = bmp.asImageBitmap() }
@@ -786,6 +856,9 @@ class StudioSession(
         const val DRAFT_SIZE = 720
         private const val DETAIL_REST_MILLIS = 250L
         private const val DRAFT_REST_MILLIS = 600L
+        private const val COVER_WIDTH = 360
+        private const val COVER_HEIGHT = 540
+        private const val COVER_WORK_SIZE = 1080
         const val THUMB_WIDTH = 168
         const val THUMB_HEIGHT = 224
         const val NO_LOOK = ""

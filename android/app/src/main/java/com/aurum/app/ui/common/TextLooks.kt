@@ -48,7 +48,7 @@ private val TEXT_STYLES = listOf(
 /** The fonts for [text], each written in itself. */
 @Composable
 fun FontChoices(text: TextOverlay, onChange: (TextOverlay) -> Unit) {
-    LazyRow(contentPadding = PaddingValues(horizontal = Spacing.m), horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+    LazyRow(state = rememberTickingListState(), contentPadding = PaddingValues(horizontal = Spacing.m), horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
         items(OverlayFont.all, key = { it.id }) { font ->
             val family = OverlayPainter.FONT_RESOURCES[font.resourceName]?.let {
                 FontFamily(Font(it, style = if (font.isItalic) FontStyle.Italic else FontStyle.Normal))
@@ -69,7 +69,7 @@ fun FontChoices(text: TextOverlay, onChange: (TextOverlay) -> Unit) {
 @Composable
 fun ColourChoices(text: TextOverlay, onChange: (TextOverlay) -> Unit) {
     val p = LocalPalette.current
-    LazyRow(contentPadding = PaddingValues(horizontal = Spacing.xs)) {
+    LazyRow(state = rememberTickingListState(), contentPadding = PaddingValues(horizontal = Spacing.xs)) {
         items(TEXT_COLOURS, key = { it }) { colour ->
             val isSelected = text.colorHex.equals(colour, ignoreCase = true)
             val label = tr("Colour %@", colour)
@@ -96,7 +96,7 @@ fun ColourChoices(text: TextOverlay, onChange: (TextOverlay) -> Unit) {
 /** The treatments for [text]: shadow, outline, label… */
 @Composable
 fun StyleChoices(text: TextOverlay, onChange: (TextOverlay) -> Unit) {
-    LazyRow(contentPadding = PaddingValues(horizontal = Spacing.m), horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+    LazyRow(state = rememberTickingListState(), contentPadding = PaddingValues(horizontal = Spacing.m), horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
         items(TEXT_STYLES, key = { it.first.name }) { (style, name) ->
             Chip(tr(name), text.style == style, { onChange(text.copy(style = style)) })
         }

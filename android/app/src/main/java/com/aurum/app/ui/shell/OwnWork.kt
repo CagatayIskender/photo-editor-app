@@ -44,6 +44,7 @@ import com.aurum.app.ui.common.GoldButton
 import com.aurum.app.ui.common.TextAction
 import com.aurum.app.ui.common.captionShade
 import com.aurum.app.ui.common.pressClickable
+import com.aurum.app.ui.common.rememberTickingListState
 import com.aurum.app.ui.theme.AurumType
 import com.aurum.app.ui.theme.LocalPalette
 import com.aurum.app.ui.theme.LocalReduceMotion
@@ -163,7 +164,7 @@ private val onPaperQuiet = Color(0xFF7A5C22)
 @Composable
 fun RecentPrints(model: AppViewModel, prints: List<PrintSummary>) = Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
     ShelfHeader(tr("Recent prints")) { model.showVault(VaultSection.prints) }
-    LazyRow(contentPadding = PaddingValues(horizontal = Spacing.m), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+    LazyRow(state = rememberTickingListState(), contentPadding = PaddingValues(horizontal = Spacing.m), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
         items(prints, key = { it.record.id }) { PrintTile(model, it, Modifier.width(82.dp)) }
     }
 }
@@ -172,7 +173,7 @@ fun RecentPrints(model: AppViewModel, prints: List<PrintSummary>) = Column(verti
 @Composable
 fun AlsoWaiting(model: AppViewModel, work: List<UnfinishedWork>) = Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
     ShelfHeader(tr("Also waiting")) { model.showVault(VaultSection.drafts) }
-    LazyRow(contentPadding = PaddingValues(horizontal = Spacing.m), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+    LazyRow(state = rememberTickingListState(), contentPadding = PaddingValues(horizontal = Spacing.m), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
         items(work, key = { it.id }) { DraftTile(it, Modifier.width(104.dp).pressClickable { model.open(it) }) }
     }
 }

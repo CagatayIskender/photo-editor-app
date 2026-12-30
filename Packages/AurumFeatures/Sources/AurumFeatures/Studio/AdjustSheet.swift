@@ -108,7 +108,7 @@ private struct PlainControls: View {
         let adjustments = model.document.adjustments
         VStack(spacing: Spacing.xxs) {
             HStack(spacing: 0) {
-                ScrollView(.horizontal, showsIndicators: false) {
+                TickingRow {
                     HStack(spacing: 0) {
                         ForEach(AdjustmentGroup.allCases, id: \.self) { g in
                             GroupName(
@@ -318,7 +318,7 @@ private struct CurveControls: View {
                 items: CurveChannel.allCases.map { .init(id: $0, name: Localized.dynamic($0.displayName), isChanged: !curves[$0].isEmpty) },
                 selection: $model.fine.channel
             )
-            ScrollView(.horizontal, showsIndicators: false) {
+            TickingRow {
                 HStack(spacing: Spacing.xs) {
                     ForEach(CurveShape.allCases, id: \.self) { shape in
                         Chip(Localized.dynamic(shape.displayName), isSelected: curves.master == shape.points, leadingIcon: shape.icon) { model.setCurve(shape) }

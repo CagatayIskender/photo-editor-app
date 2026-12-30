@@ -1,4 +1,5 @@
 import SwiftUI
+import AurumDesign
 
 /// A row of tools that says when there are more: the last one in sight is cut
 /// in half and the edge it runs under fades.
@@ -16,7 +17,7 @@ struct HintedRail<Content: View>: View {
             let width = geo.size.width
             let item = RailMetrics.itemWidth(in: width, count: count)
             let hidden = item * CGFloat(count) - width
-            ScrollView(.horizontal, showsIndicators: false) {
+            TickingRow(every: item) {
                 HStack(spacing: 0) { content(item) }
                     .frame(minWidth: width, minHeight: geo.size.height)
                     .background(GeometryReader { row in

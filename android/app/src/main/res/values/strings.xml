@@ -64,6 +64,7 @@
     <string name="s_all">All</string>
     <string name="s_all_lld">All %d</string>
     <string name="s_all_lld_looks_without_the_2048_px_limit_or_the_m">All %d looks, without the 2048 px limit or the mark.</string>
+    <string name="s_all_collections">All collections</string>
     <string name="s_all_faces">All faces</string>
     <string name="s_allow_camera">Allow camera</string>
     <string name="s_almost_black_lit_in_the_middle">Almost black, lit in the middle</string>
@@ -280,6 +281,7 @@
     <string name="s_font">Font</string>
     <string name="s_font_214d5d">Font %s</string>
     <string name="s_for_members">For members</string>
+    <string name="s_for_this_photo">For this photo</string>
     <string name="s_forehead">Forehead</string>
     <string name="s_forest_and_rose">Forest and rose</string>
     <string name="s_frame_lld">Frame %d</string>
@@ -599,6 +601,7 @@
     <string name="s_silvery_colour_hard_contrast">Silvery colour, hard contrast</string>
     <string name="s_six_frames">Six frames</string>
     <string name="s_six_frames_of_this_photo">Six frames of this photo</string>
+    <string name="s_six_looks_picked_to_suit_this_photo">Six looks picked to suit this photo.</string>
     <string name="s_six_more">Six more</string>
     <string name="s_size">Size</string>
     <string name="s_skin">Skin</string>

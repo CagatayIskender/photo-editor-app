@@ -64,6 +64,7 @@
     <string name="s_all">Tümü</string>
     <string name="s_all_lld">Tümü %d</string>
     <string name="s_all_lld_looks_without_the_2048_px_limit_or_the_m">%d görünümün tamamı. 2048 piksel sınırı yok, filigran yok.</string>
+    <string name="s_all_collections">Tüm koleksiyonlar</string>
     <string name="s_all_faces">Tüm yüzler</string>
     <string name="s_allow_camera">Kameraya izin ver</string>
     <string name="s_almost_black_lit_in_the_middle">Neredeyse siyah, ortası aydınlık</string>
@@ -280,6 +281,7 @@
     <string name="s_font">Yazı tipi</string>
     <string name="s_font_214d5d">Yazı tipi %s</string>
     <string name="s_for_members">Üyelere özel</string>
+    <string name="s_for_this_photo">Bu fotoğraf için</string>
     <string name="s_forehead">Alın</string>
     <string name="s_forest_and_rose">Orman ve gül</string>
     <string name="s_frame_lld">%d. kare</string>
@@ -599,6 +601,7 @@
     <string name="s_silvery_colour_hard_contrast">Gümüşi renkler, sert kontrast</string>
     <string name="s_six_frames">6 kare</string>
     <string name="s_six_frames_of_this_photo">Bu fotoğraf için 6 kare</string>
+    <string name="s_six_looks_picked_to_suit_this_photo">Bu fotoğrafa yakışan altı görünüm.</string>
     <string name="s_six_more">6 kare daha</string>
     <string name="s_size">Boyut</string>
     <string name="s_skin">Cilt</string>

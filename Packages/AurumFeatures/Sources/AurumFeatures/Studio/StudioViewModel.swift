@@ -55,6 +55,10 @@ public final class StudioViewModel: ObservableObject, Identifiable {
     /// The preview again with more pixels, rendered while the photo is zoomed in.
     @Published public private(set) var detail: CGImage?
     @Published public var selectedCollectionID: String
+    /// False while the Looks are shown as covers, true while one collection is open.
+    @Published public private(set) var isCollectionOpen = false
+    /// Look id to the photo in that look, for the covers of the collections.
+    @Published public private(set) var covers: [String: CGImage] = [:]
     @Published public var lookQuery = ""
     @Published public var selectedOverlayID: UUID? {
         didSet { if pendingText != nil, selectedOverlayID != pendingText?.id { pendingText = nil } }
@@ -71,7 +75,11 @@ public final class StudioViewModel: ObservableObject, Identifiable {
     @Published public private(set) var loadFailed = false
     @Published public private(set) var favouriteLookIDs: Set<String>
     @Published public var isExportPresented = false {
-        didSet { if !isExportPresented { renderNextThumbnail() } }
+        didSet {
+            guard !isExportPresented else { return }
+            renderNextThumbnail()
+            if areCoversWaiting { developCovers() }
+        }
     }
     @Published public var isComparing = false {
         didSet { if isComparing != oldValue { render() } }
@@ -112,6 +120,11 @@ public final class StudioViewModel: ObservableObject, Identifiable {
     private var thumbnailProxy: CIImage?
     private var proxy: CIImage?
     private var lookSheetGround: LookSheetGround?
+    /// The crop and touches `covers` were made with.
+    private var coverGround: LookSheetGround?
+    private var coverTask: Task<Void, Never>?
+    /// The covers were interrupted by an export.
+    private var areCoversWaiting = false
     let touching: PhotoTouching
     private var isAnalysing = false
     private var isOpeningExport = false
@@ -143,6 +156,8 @@ public final class StudioViewModel: ObservableObject, Identifiable {
     /// Longest side of the photo while it is looked at closely.
     static let detailPixelSize: CGFloat = 3200
     static let thumbnailPixelSize: CGFloat = 220
+    /// Height of the photo on a cover, in pixels. Covers that show several looks show each at half this.
+    static let coverPixelSize: CGFloat = 540
     /// Side of a suggestion's picture, in pixels.
     static let fixPixelSize: CGFloat = 276
 
@@ -208,10 +223,8 @@ public final class StudioViewModel: ObservableObject, Identifiable {
             // The starting look is where the user begins, not an edit to undo.
             history = EditHistory(initial: doc)
             baseline = doc
-            if let id = doc.lookApplications.last?.lookID, let look = catalog.look(id: id) {
-                selectedCollectionID = look.collection
-            }
         }
+        if let look = activeLookRecipe { selectedCollectionID = look.collection }
         isLoading = false
         render()
         if isOnlyCopy { keep() }
@@ -262,6 +275,61 @@ public final class StudioViewModel: ObservableObject, Identifiable {
         isChoosingLook = false
         hasShownCanvas = true
         activeTool = .looks
+        isCollectionOpen = false
+    }
+
+    // MARK: The covers
+
+    public func openCollection(_ id: String) {
+        selectedCollectionID = id
+        isCollectionOpen = true
+    }
+
+    /// Back to the covers.
+    public func closeCollection() {
+        isCollectionOpen = false
+        // Saved has no cover of its own, so the look's collection stands at the front.
+        if selectedCollectionID == Self.favouritesID {
+            selectedCollectionID = activeLookRecipe?.collection ?? catalog.collections.first?.id ?? ""
+        }
+    }
+
+    /// Puts the photo, as it is now cropped, on the covers. The ones at the
+    /// front come first. Does nothing while the photo is as it was.
+    func developCovers() {
+        guard let photo = scheduler.photo else { return }
+        let ground = LookSheetGround(crop: document.crop, touches: document.photoTouches)
+        guard coverGround != ground else { return }
+        coverGround = ground
+        areCoversWaiting = false
+        coverTask?.cancel()
+        let cropped = document.crop.isIdentity ? photo : FilterGraph.applyCrop(document.crop, to: photo)
+        let front = catalog.collections.firstIndex { $0.id == selectedCollectionID } ?? 0
+        var waiting: [(look: LookRecipe, isPart: Bool)] = []
+        for (_, collection) in catalog.collections.enumerated().sorted(by: { abs($0.offset - front) < abs($1.offset - front) }) {
+            let looks = LookCovers.looks(for: collection.id, catalog: catalog)
+            waiting += looks.map { ($0, looks.count > 1) }
+        }
+        waiting += LookCovers.sixLooks(catalog: catalog).map { ($0, true) }
+        let engine = deps.engine
+        coverTask = Task { [weak self] in
+            let subject = await engine.subject(of: cropped, aspect: LookCovers.aspect)
+            let whole = RenderEngine.proxy(of: subject, maxPixelSize: Self.coverPixelSize)
+            let part = RenderEngine.proxy(of: subject, maxPixelSize: Self.coverPixelSize / 2)
+            var done: Set<String> = []
+            for (look, isPart) in waiting where done.insert(look.id).inserted {
+                guard !Task.isCancelled else { return }
+                // An export has the engine to itself; the covers start again after it.
+                if self?.isExportPresented != false {
+                    self?.coverGround = nil
+                    self?.areCoversWaiting = true
+                    return
+                }
+                let picture = await engine.sheetPicture(lookID: look.id, proxy: isPart ? part : whole)
+                guard !Task.isCancelled else { return }
+                self?.covers[look.id] = picture
+            }
+        }
     }
 
     // MARK: Editing
@@ -481,7 +549,11 @@ public final class StudioViewModel: ObservableObject, Identifiable {
     /// Looks shown in the strip: search results, favourites, or the selected collection.
     public var visibleLooks: [LookRecipe] {
         let query = lookQuery.trimmingCharacters(in: .whitespaces)
-        if !query.isEmpty { return catalog.search(query) }
+        return query.isEmpty ? collectionLooks : catalog.search(query)
+    }
+
+    /// The looks of the open collection, or those the person saved.
+    var collectionLooks: [LookRecipe] {
         if selectedCollectionID == Self.favouritesID {
             return catalog.looks.filter { favouriteLookIDs.contains($0.id) }
         }

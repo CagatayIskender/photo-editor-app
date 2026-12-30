@@ -149,7 +149,7 @@ struct SalonView: View {
             let sample = SamplePhoto.at(collections.firstIndex { $0.id == selected.id } ?? 0)
             VStack(alignment: .leading, spacing: Spacing.s) {
                 Text("Collections").aurumText(.headline).padding(.horizontal, Spacing.m).accessibilityAddTraits(.isHeader)
-                ScrollView(.horizontal, showsIndicators: false) {
+                TickingRow {
                     HStack(spacing: Spacing.xs) {
                         ForEach(collections) { collection in
                             Chip(Localized.dynamic(collection.name), isSelected: collection.id == selected.id) {
@@ -177,7 +177,7 @@ struct SalonView: View {
             .padding(.horizontal, Spacing.m)
             .padding(.vertical, 3)
         } else {
-            ScrollView(.horizontal, showsIndicators: false) {
+            TickingRow {
                 LazyHStack(spacing: Spacing.s) {
                     ForEach(app.catalog.looks(in: collection.id)) { lookButton($0, sample: sample) }
                 }

@@ -74,7 +74,7 @@ struct FixesSheet: View {
 
     private func tiles(_ found: SceneAnalysis) -> some View {
         let kinds = model.offeredFixes
-        return ScrollView(.horizontal, showsIndicators: false) {
+        return TickingRow(every: FixTile.side + Spacing.s) {
             HStack(alignment: .top, spacing: Spacing.s) {
                 ForEach(Array(kinds.enumerated()), id: \.element) { index, kind in
                     let isOn = model.isOn(kind)
@@ -128,7 +128,7 @@ struct FixesSheet: View {
         if held == .fix(.blurBackground), let blur = model.document.touch(.blur) {
             dial(String(localized: "Blur amount"), blur).id(PhotoTouch.Kind.blur)
         } else if held == .fix(.brightenFaces), let light = model.document.touch(.light) {
-            ScrollView(.horizontal, showsIndicators: false) {
+            TickingRow {
                 HStack(spacing: Spacing.xs) {
                     ForEach(OnDeviceImaging.LightDirection.allCases, id: \.self) { direction in
                         Chip(Self.title(for: direction), isSelected: light.direction == direction.rawValue) {
@@ -191,7 +191,7 @@ struct FixesSheet: View {
 
     /// What goes behind the person: a plain colour, or a photo of their own.
     private func backdrops(_ touch: PhotoTouch) -> some View {
-        ScrollView(.horizontal, showsIndicators: false) {
+        TickingRow {
             HStack(spacing: Spacing.s) {
                 ForEach(Backdrop.allCases, id: \.self) { choice in
                     swatch(Self.title(for: choice), choice.swatch, isSelected: touch.background == choice.rawValue) {
