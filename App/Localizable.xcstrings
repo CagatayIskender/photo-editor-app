@@ -7540,6 +7540,76 @@
           }
         }
       }
+    },
+    "Paper" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kâğıt"
+          }
+        }
+      }
+    },
+    "Instant" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Şipşak"
+          }
+        }
+      }
+    },
+    "Print finish" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Baskı türü"
+          }
+        }
+      }
+    },
+    "Date stamp" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tarih damgası"
+          }
+        }
+      }
+    },
+    "This photo doesn't say when it was taken" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu fotoğrafta çekildiği tarih yok"
+          }
+        }
+      }
+    },
+    "Your photo: %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fotoğrafın: %@"
+          }
+        }
+      }
+    },
+    "Choose the rest of the roll and it all turns %@, in the same finish." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rulonun kalanını seç, hepsi aynı baskıyla %@ olsun."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

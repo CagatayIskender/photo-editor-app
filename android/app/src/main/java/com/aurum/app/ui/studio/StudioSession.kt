@@ -704,7 +704,7 @@ class StudioSession(
     suspend fun didPrint(print: PhotoExporter.FinishedPrint, saved: EditDocument) {
         val record = PrintRecord(
             documentID = document.id, lookID = saved.lookApplications.lastOrNull()?.lookID,
-            assetID = print.uri.toString(), width = print.width, height = print.height,
+            assetID = print.uri.toString(), width = print.width, height = print.height, window = print.window,
         )
         printed = document to record.createdAt
         keep()

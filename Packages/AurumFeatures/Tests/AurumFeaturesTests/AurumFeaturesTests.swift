@@ -293,6 +293,47 @@ final class ExportViewModelTests: XCTestCase {
         XCTAssertNotNil(model.savedPicture)
     }
 
+    func testAFinishIsSavedAndRememberedAndGoesOnThroughTheRoll() async throws {
+        let catalog = try StudioViewModelTests.catalog()
+        let deps = AppDependencies.sample(catalog: catalog)
+        let free = try XCTUnwrap(catalog.looks.first { $0.tier == .free })
+        let model = ExportViewModel(document: document(with: free.id), deps: deps, entitlement: .free)
+        XCTAssertEqual(model.finish, .plain)
+        XCTAssertFalse(model.hasDate)
+        model.finish = .instant
+        model.hasDate = true
+        await model.export(toPhotos: true)
+        XCTAssertEqual(model.phase, .saved)
+        XCTAssertEqual(model.day, CalendarDay(year: 2024, month: 7, day: 19))
+        let window = try XCTUnwrap(model.savedWindow)
+        XCTAssertLessThan(window.height, 0.9)
+        let roll = try XCTUnwrap(model.roll)
+        await roll.load()
+        roll.toggle(try XCTUnwrap(roll.frames.first).id)
+        await roll.print()
+        XCTAssertNotNil(roll.latest?.window)
+        let prints = await deps.prints.list()
+        XCTAssertEqual(prints.count, 2)
+        XCTAssertTrue(prints.allSatisfy { $0.record.window != nil })
+        let next = ExportViewModel(document: document(with: free.id), deps: deps, entitlement: .free)
+        XCTAssertEqual(next.finish, .instant)
+        XCTAssertTrue(next.hasDate)
+    }
+
+    func testAPlainPhotoHasNoFrameAndADateIsNeverMadeUp() async throws {
+        let catalog = try StudioViewModelTests.catalog()
+        let deps = AppDependencies.sample(catalog: catalog)
+        (deps.photos as? SamplePhotoLibrary)?.day = nil
+        let bare = EditDocument(source: SourceAsset(localIdentifier: "sample-0", pixelSize: PixelSize(width: 80, height: 60)))
+        let model = ExportViewModel(document: bare, deps: deps, entitlement: .free)
+        model.hasDate = true
+        await model.export(toPhotos: true)
+        XCTAssertEqual(model.phase, .saved)
+        XCTAssertNil(model.day)
+        XCTAssertNil(model.savedWindow)
+        XCTAssertNil(model.roll, "Nothing carries over")
+    }
+
     func testRollPrintsAtMostThreeFramesForFree() async throws {
         let catalog = try StudioViewModelTests.catalog()
         let deps = AppDependencies.sample(catalog: catalog)

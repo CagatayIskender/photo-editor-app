@@ -24,11 +24,12 @@ import com.aurum.app.ui.common.PrintCard
 import com.aurum.app.ui.common.developingFilter
 import com.aurum.app.ui.theme.LocalPalette
 import com.aurum.app.ui.theme.LocalReduceMotion
+import com.aurum.core.NormalizedRect
 import kotlinx.coroutines.launch
 
 /** The finished photo as a print: it slides out of a slot, slows to a stop and develops. */
 @Composable
-fun FreshPrint(picture: ImageBitmap, modifier: Modifier = Modifier) {
+fun FreshPrint(picture: ImageBitmap, modifier: Modifier = Modifier, window: NormalizedRect? = null) {
     val p = LocalPalette.current
     val reduce = LocalReduceMotion.current
     val slide = remember { Animatable(if (reduce) 1f else 0f) }
@@ -44,7 +45,7 @@ fun FreshPrint(picture: ImageBitmap, modifier: Modifier = Modifier) {
                 .padding(top = 6.dp)
                 .graphicsLayer { translationY = -(size.height + 6.dp.toPx()) * (1f - slide.value) },
             maxWidth = maxWidth, maxHeight = maxHeight - 6.dp, border = 7.dp,
-            colorFilter = developingFilter(develop.value),
+            colorFilter = developingFilter(develop.value), window = window,
         )
         Box(Modifier.width(220.dp).height(2.dp).background(p.accent.copy(alpha = 0.6f), CircleShape))
     }

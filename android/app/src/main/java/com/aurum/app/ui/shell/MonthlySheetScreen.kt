@@ -113,7 +113,7 @@ fun MonthlySheetPicture(sheet: MonthlySheet, prints: List<PrintSummary>, modifie
 
 private suspend fun framePictures(sheet: MonthlySheet, prints: List<PrintSummary>, pixels: Int): List<Bitmap?> = withContext(Dispatchers.IO) {
     val files = prints.associate { it.record.id to it.thumbnail }
-    sheet.frames.map { frame -> files[frame.id]?.let { StoredPictures.read(it, pixels) } }
+    sheet.frames.map { frame -> files[frame.id]?.let { StoredPictures.read(it, pixels, frame.window) } }
 }
 
 /** One month's print on its own page, with a single button that shares it. */

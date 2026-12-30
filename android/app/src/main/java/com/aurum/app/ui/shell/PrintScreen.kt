@@ -77,7 +77,9 @@ fun PrintScreen(model: AppViewModel, print: PrintSummary, canEdit: Boolean) {
         }
         Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = Spacing.l), contentAlignment = Alignment.Center) {
             val shape = (record.width.toFloat() / record.height.coerceAtLeast(1)).coerceIn(0.4f, 2.5f)
-            Box(Modifier.aurumEntrance(0, distance = 40.dp).background(p.textPrimary, RoundedCornerShape(3.dp)).padding(9.dp)) {
+            // A print with its own paper or film needs no other.
+            val paper = if (record.window == null) Modifier.background(p.textPrimary, RoundedCornerShape(3.dp)).padding(9.dp) else Modifier
+            Box(Modifier.aurumEntrance(0, distance = 40.dp).then(paper)) {
                 StoredPicture(print.thumbnail, 720, null, Modifier.aspectRatio(shape))
                 if (isVideo && record.assetID != null) {
                     PlayButton(Modifier.align(Alignment.Center)) {

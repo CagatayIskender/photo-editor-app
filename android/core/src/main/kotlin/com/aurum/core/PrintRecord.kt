@@ -21,7 +21,13 @@ data class PrintRecord(
     val height: Int,
     /** Shared by the frames printed together with "same look for the rest of the roll". */
     @Serializable(with = UuidSerializer::class) val rollID: UUID? = null,
+    /** Where the photo is inside its paper or film; null when the photo fills the print. */
+    val window: NormalizedRect? = null,
 ) {
+    /** Width over height of the photo itself, without its paper or film. */
+    val photoRatio: Float
+        get() = ((width * (window?.width ?: 1.0)) / (height * (window?.height ?: 1.0)).coerceAtLeast(1.0)).toFloat()
+
     companion object {
         const val PHOTO = "photo"
         const val COLLAGE = "collage"

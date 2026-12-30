@@ -143,13 +143,13 @@ struct LatestPrint: View {
     let print: PrintSummary
 
     private var shape: CGFloat {
-        min(max(CGFloat(print.record.width) / CGFloat(max(print.record.height, 1)), 1), 1.6)
+        min(max(CGFloat(print.record.photoRatio), 1), 1.6)
     }
 
     var body: some View {
         VStack(spacing: 0) {
             Button { app.openPrint = print } label: {
-                StoredPicture(url: print.thumbnailURL, maxPixelSize: 720)
+                StoredPicture(url: print.thumbnailURL, maxPixelSize: 720, window: print.record.window)
                     .aspectRatio(shape, contentMode: .fit)
             }
             .buttonStyle(PressableStyle(scale: 0.99))
@@ -210,7 +210,7 @@ struct PrintTile: View {
 
     var body: some View {
         Button { app.openPrint = print } label: {
-            StoredPicture(url: print.thumbnailURL, maxPixelSize: 360)
+            StoredPicture(url: print.thumbnailURL, maxPixelSize: 360, window: print.record.window)
                 .aspectRatio(0.8, contentMode: .fit)
         }
         .buttonStyle(.pressable)

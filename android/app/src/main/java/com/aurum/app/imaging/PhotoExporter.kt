@@ -8,9 +8,14 @@ import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
+import com.aurum.core.CalendarDay
 import com.aurum.core.EditDocument
 import com.aurum.core.ExportDecision
+import com.aurum.core.FilmFrame
+import com.aurum.core.FinishLayout
+import com.aurum.core.NormalizedRect
 import com.aurum.core.PixelSize
+import com.aurum.core.PrintFinish
 import com.aurum.core.photoTouches
 import com.aurum.core.render.PixelRenderer
 import com.aurum.app.data.PrintStore
@@ -42,16 +47,34 @@ class PhotoExporter(
     class ExportFailed(message: String) : Exception(message)
 
     /** The saved photo and a small copy of exactly what was saved, mark and overlays included. */
-    class FinishedPrint(val uri: Uri, val width: Int, val height: Int, val thumbnail: Bitmap)
+    class FinishedPrint(
+        val uri: Uri, val width: Int, val height: Int, val thumbnail: Bitmap,
+        /** Where the photo is inside its paper or film; null when it fills the print. */
+        val window: NormalizedRect?,
+    )
+
+    /** How a print is finished: what it is on, and whether it carries the photo's own date. */
+    data class Finishing(val finish: PrintFinish = PrintFinish.plain, val hasDate: Boolean = false, val frame: FilmFrame = FilmFrame(1, null)) {
+        val isPlain: Boolean get() = finish == PrintFinish.plain && !hasDate
+    }
+
+    private val finisher = FinishPainter(painter)
+
+    /** [photo] in its finish. The preview and the saved file are both made here. */
+    fun finish(photo: Bitmap, finishing: Finishing, day: CalendarDay?, isMarked: Boolean): FinishedPicture {
+        val stamp = if (finishing.hasDate && day != null) PhotoDate.stamp(context, day) else null
+        val layout = FinishLayout.of(finishing.finish, photo.width, photo.height, stamp, finishing.frame, isCornerTaken = isMarked)
+        return FinishedPicture(finisher.finish(photo, layout), layout.window)
+    }
 
     /** Renders and saves the edit. A photo too large for memory is tried again smaller before giving up. */
-    suspend fun export(document: EditDocument, source: Uri, decision: ExportDecision.Allowed, suffix: String = ""): FinishedPrint =
+    suspend fun export(document: EditDocument, source: Uri, decision: ExportDecision.Allowed, suffix: String = "", finishing: Finishing = Finishing()): FinishedPrint =
         withContext(Dispatchers.Default) {
             val full = ImageLoader.size(context, source) ?: throw ExportFailed("unreadable source")
             var limit = decodeLongEdge(full.width, full.height, document, decision.maxPixelSize)
             while (true) {
                 try {
-                    return@withContext exportAt(limit, document, source, decision, suffix)
+                    return@withContext exportAt(limit, document, source, decision, suffix, finishing)
                 } catch (e: OutOfMemoryError) {
                     if (limit <= SMALLEST_RETRY) throw ExportFailed("out of memory")
                     limit = limit * 2 / 3
@@ -61,7 +84,7 @@ class PhotoExporter(
             throw ExportFailed("unreachable")
         }
 
-    private suspend fun exportAt(limit: Int, document: EditDocument, source: Uri, decision: ExportDecision.Allowed, suffix: String): FinishedPrint {
+    private suspend fun exportAt(limit: Int, document: EditDocument, source: Uri, decision: ExportDecision.Allowed, suffix: String, finishing: Finishing): FinishedPrint {
         var held: Bitmap? = null
         try {
             val photo = ImageLoader.decode(context, source, limit) ?: throw ExportFailed("decode failed")
@@ -73,7 +96,11 @@ class PhotoExporter(
             var image = EditRendering.render(renderer, document, touched, faces = faces)
             held = image
             if (image !== touched) touched.recycle()
-            decision.maxPixelSize?.let { image = EditRendering.fitting(image, it) }
+            decision.maxPixelSize?.let { longest ->
+                // The limit is for the whole print, so paper and film take their share of it.
+                val room = FinishLayout.pictureSize(finishing.finish, image.width, image.height, longest)
+                image = EditRendering.fitting(image, max(room.width, room.height))
+            }
             held = image
 
             if (decision.watermark || document.overlays.any { !it.isHidden }) {
@@ -86,11 +113,19 @@ class PhotoExporter(
                 )
                 image = canvasBitmap
             }
+            var window: NormalizedRect? = null
+            if (!finishing.isPlain) {
+                val finished = finish(image, finishing, PhotoDate.taken(context, source), decision.watermark)
+                image.recycle()
+                image = finished.bitmap
+                held = image
+                window = finished.window.takeIf { finishing.finish != PrintFinish.plain }
+            }
             // Cancelled while rendering: leave nothing behind in the library.
             currentCoroutineContext().ensureActive()
             val thumbnail = thumbnail(image)
             val uri = withContext(Dispatchers.IO) { save(image, suffix) }
-            return FinishedPrint(uri, image.width, image.height, thumbnail)
+            return FinishedPrint(uri, image.width, image.height, thumbnail, window)
         } finally {
             held?.recycle()
         }

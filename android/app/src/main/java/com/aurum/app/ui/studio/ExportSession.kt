@@ -5,15 +5,23 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import android.graphics.Bitmap
+import com.aurum.app.imaging.FinishedPicture
+import com.aurum.app.imaging.PhotoDate
 import com.aurum.app.imaging.PhotoExporter
+import com.aurum.core.CalendarDay
 import com.aurum.core.EditDocument
 import com.aurum.core.ExportDecision
 import com.aurum.core.ExportGate
+import com.aurum.core.FilmFrame
 import com.aurum.core.FreeAlternative
+import com.aurum.core.PrintFinish
 import com.aurum.core.freeAlternative
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * One visit to Export. It belongs to the [StudioSession], not to the screen,
@@ -56,12 +64,60 @@ class ExportSession(
     var alternativePicture by mutableStateOf<ImageBitmap?>(null)
         private set
 
+    /** The photo exactly as Save will write it, before its finish: with the mark when the save is free. */
+    var proof by mutableStateOf<Bitmap?>(null)
+        private set
+
+    /** What the photo is printed on. It starts where the last save ended. */
+    var finish by mutableStateOf(container.prefs.printFinish)
+        private set
+    var hasDate by mutableStateOf(container.prefs.stampsDate)
+        private set
+    /** The day the photo was taken. */
+    var day by mutableStateOf<CalendarDay?>(null)
+        private set
+    /** False until the photo has been asked for its date. */
+    var knowsDay by mutableStateOf(false)
+        private set
+
+    val isMarked: Boolean get() = (decision as? ExportDecision.Allowed)?.watermark == true
+
+    fun choose(finish: PrintFinish) {
+        this.finish = finish
+        container.prefs.printFinish = finish
+    }
+
+    fun stampDate(on: Boolean) {
+        hasDate = on
+        container.prefs.stampsDate = on
+    }
+
+    private fun finishing(edit: EditDocument, finish: PrintFinish = this.finish): PhotoExporter.Finishing {
+        val look = edit.lookApplications.lastOrNull()?.let { container.catalog.look(it.lookID)?.name }
+        return PhotoExporter.Finishing(finish, hasDate && day != null, FilmFrame(1, look))
+    }
+
+    /** [photo], a small picture of [edit], in a finish: the same drawing as the saved file. */
+    suspend fun finished(photo: Bitmap, edit: EditDocument, finish: PrintFinish, isMarked: Boolean): FinishedPicture {
+        val finishing = finishing(edit, finish)
+        val day = day
+        return withContext(Dispatchers.Default) { exporter.finish(photo, finishing, day, isMarked) }
+    }
+
     /** What to save once the system has answered the storage question (Android 9 and older). */
     var awaitingPermission: EditDocument? = null
 
     init {
         scope.launch {
-            picture = studio.picture(document, marked = false)?.asImageBitmap()
+            day = withContext(Dispatchers.IO) { PhotoDate.taken(studio.appContext, studio.sourceUri) }
+            knowsDay = true
+        }
+        scope.launch {
+            // What the sheet shows first is drawn first.
+            if (isMarked) proof = studio.picture(document, marked = true)
+            val clean = studio.picture(document, marked = false)
+            picture = clean?.asImageBitmap()
+            if (decision is ExportDecision.Allowed && !isMarked) proof = clean
             alternative?.let { alternativePicture = studio.picture(it.document, marked = true)?.asImageBitmap() }
         }
     }
@@ -75,6 +131,7 @@ class ExportSession(
     fun joined() {
         paywall = null
         decision = decide(document)
+        scope.launch { proof = studio.picture(document, marked = isMarked) }
     }
 
     /**
@@ -87,11 +144,13 @@ class ExportSession(
         decision = allowed
         paywall = null
         state = State.Working
+        // The roll gives each photo its own date, also when this one has none.
+        val finishing = finishing(edit).copy(hasDate = hasDate)
         scope.launch {
             state = try {
-                val print = exporter.export(edit, studio.sourceUri, allowed)
+                val print = exporter.export(edit, studio.sourceUri, allowed, finishing = finishing)
                 studio.didPrint(print, edit)
-                State.Saved(print, RollSession(edit, studio.sourceUri, exporter, container, scope))
+                State.Saved(print, RollSession(edit, studio.sourceUri, exporter, container, scope, finishing))
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {

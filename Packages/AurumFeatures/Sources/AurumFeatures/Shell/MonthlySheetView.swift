@@ -135,11 +135,11 @@ struct MonthlySheetPicture: View {
 
 extension AppModel {
     func pictures(for sheet: MonthlySheet, maxPixelSize: Int) async -> [CGImage?] {
-        let urls = Dictionary(prints.map { ($0.id, $0.thumbnailURL) }, uniquingKeysWith: { first, _ in first })
+        let kept = Dictionary(prints.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         var out: [CGImage?] = []
         for frame in sheet.frames {
-            guard let url = urls[frame.id] ?? nil else { out.append(nil); continue }
-            out.append(await StoredPictures.load(url, maxPixelSize: maxPixelSize))
+            guard let print = kept[frame.id], let url = print.thumbnailURL else { out.append(nil); continue }
+            out.append(await StoredPictures.load(url, maxPixelSize: maxPixelSize, window: print.record.window))
         }
         return out
     }

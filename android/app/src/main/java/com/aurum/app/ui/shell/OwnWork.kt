@@ -123,10 +123,11 @@ fun LatestPrint(model: AppViewModel, print: PrintSummary, modifier: Modifier = M
     val look = print.record.lookID?.let { model.container.catalog.look(it) }
     val title = printTitle(model, print.record)
     Column(modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp)).background(p.textPrimary).padding(10.dp)) {
-        val shape = (print.record.width.toFloat() / print.record.height.coerceAtLeast(1)).coerceIn(1f, 1.6f)
+        val shape = print.record.photoRatio.coerceIn(1f, 1.6f)
         StoredPicture(
             print.thumbnail, 720, tr("Print, %@", title),
             Modifier.fillMaxWidth().aspectRatio(shape).pressClickable(scale = 0.99f) { model.openPrint = print },
+            window = print.record.window,
         )
         WordsAndAction(
             Modifier.fillMaxWidth().padding(start = 8.dp, end = 4.dp, top = 14.dp, bottom = 8.dp), Alignment.CenterVertically,
@@ -188,7 +189,7 @@ private fun ShelfHeader(title: String, onVault: () -> Unit) {
 /** A finished print, square-cornered like paper. */
 @Composable
 fun PrintTile(model: AppViewModel, print: PrintSummary, modifier: Modifier = Modifier) {
-    StoredPicture(print.thumbnail, 240, tr("Print, %@", printTitle(model, print.record)), modifier.aspectRatio(0.8f).pressClickable { model.openPrint = print })
+    StoredPicture(print.thumbnail, 240, tr("Print, %@", printTitle(model, print.record)), modifier.aspectRatio(0.8f).pressClickable { model.openPrint = print }, window = print.record.window)
 }
 
 /** An unfinished edit's picture and title. */
