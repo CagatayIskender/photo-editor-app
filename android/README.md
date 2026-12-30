@@ -5,14 +5,14 @@ Phase 4: the Android port of AURUM's photo editor. It is Kotlin with Jetpack Com
 ```
 android/
   core/    Pure Kotlin/JVM domain model (kotlinx.serialization), the pixel renderer and JUnit tests
-  app/     Compose app (minSdk 26, target/compile 35)
+  app/     Compose app (minSdk 26, target/compile 36)
   tools/   sync_android_assets.py, svg_to_vector.py
   l10n/    android_strings.json (Android-only wording, EN + TR)
 ```
 
 ## Build
 
-You need JDK 17 or newer. `:app` also needs an Android SDK with platform 35.
+You need JDK 17 or newer. `:app` also needs an Android SDK with platform 36.
 
 ```sh
 cd android

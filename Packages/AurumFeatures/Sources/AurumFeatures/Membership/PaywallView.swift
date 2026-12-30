@@ -20,8 +20,8 @@ struct PaywallSubject {
 }
 
 /// The membership paywall. Close is visible from the start, prices come from
-/// the App Store, the trial is laid out day by day, and the line under the
-/// button says exactly what will be charged and when.
+/// the App Store, the trial is laid out day by day, and the lines above the
+/// button say exactly what will be charged and when.
 struct PaywallView: View {
     @StateObject private var model: PaywallViewModel
     @ObservedObject var app: AppModel
@@ -45,10 +45,10 @@ struct PaywallView: View {
             }
             .padding(.horizontal, Spacing.s)
             ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
+                VStack(alignment: .leading, spacing: Spacing.m) {
                     header
                     if model.selectedPlan != nil {
-                        TrialSteps(timeline: model.timeline, reminder: model.reminderPermission)
+                        TrialSteps(timeline: model.timeline, price: model.selectedPlan?.displayPrice ?? "", reminder: model.reminderPermission)
                             .id(model.selectedPlanID)
                             .transition(.aurumRise)
                     }
@@ -199,6 +199,26 @@ struct PaywallView: View {
         .accessibilityAddTraits(isSelected ? [.isSelected] : [])
     }
 
+    /// What will be charged, when, how often and how to stop it, right above
+    /// the button that agrees to it. The billed amount is the largest price on
+    /// the page and the free days are said below it, smaller (App Review 3.1.2(c)).
+    private func billedPrice(_ plan: MembershipPlan) -> some View {
+        VStack(spacing: 2) {
+            Text(verbatim: "\(app.deps.brand.membershipName), \((plan.period == .yearly ? String(localized: "Yearly") : String(localized: "Weekly")).lowercased(with: .current))")
+                .aurumText(.caption, color: AurumColor.textSecondary)
+            Text(model.billedPrice)
+                .font(.custom(app.deps.brand.fonts.textSemibold, size: 30, relativeTo: .title))
+                .foregroundColor(AurumColor.textPrimary)
+                .accessibilityIdentifier("paywall.price")
+            Text(model.firstPaymentLine).aurumText(.body)
+            Text(model.renewalLine).aurumText(.caption, color: AurumColor.textSecondary)
+        }
+        .multilineTextAlignment(.center)
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .combine)
+    }
+
     private var purchaseArea: some View {
         VStack(spacing: Spacing.s) {
             if case .failed(let message) = model.state {
@@ -216,20 +236,24 @@ struct PaywallView: View {
                     .disabled(model.state == .purchasing)
                     .accessibilityIdentifier("paywall.retry")
             } else {
+                if let plan = model.selectedPlan { billedPrice(plan) }
                 Button {
                     Task { await model.purchase() }
                 } label: {
-                    if model.state == .purchasing { ProgressView().tint(AurumColor.onAccent) } else { Text(model.buttonTitle) }
+                    if model.state == .purchasing { ProgressView().tint(AurumColor.onAccent) } else { Text("Join") }
                 }
                 .buttonStyle(GoldSheenButtonStyle())
                 .disabled(model.selectedPlan == nil || model.state == .purchasing)
                 .accessibilityIdentifier("paywall.purchase")
                 .animation(Motion.respectingReduceMotion(Motion.velvet), value: model.state == .purchasing)
             }
-            Text(model.termsLine)
-                .aurumText(.caption, color: AurumColor.textTertiary)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity)
+            // With a free way to finish on screen, that card already says it.
+            if model.selectedPlan != nil, subject?.freeWay == nil {
+                Text("AURUM works without membership too: free looks, saved up to 2048 px with a small mark.")
+                    .aurumText(.caption, color: AurumColor.textSecondary)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity)
+            }
             HStack(spacing: Spacing.l) {
                 Button("Restore") { Task { await model.restore() } }
                 LegalLinks(links: app.deps.brand.links)

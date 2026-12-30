@@ -68,23 +68,24 @@ public final class PaywallViewModel: ObservableObject {
         plans.first { $0.id == selectedPlanID }
     }
 
-    /// Exactly what tapping the button will do, shown under it.
-    public var termsLine: String {
+    /// The amount the store will charge: the clearest price on the page, as both stores ask.
+    public var billedPrice: String {
         guard let plan = selectedPlan else { return "" }
-        let isYearly = plan.period == .yearly
-        if let days = plan.trialDays, days > 0 {
-            return isYearly
-                ? String(localized: "Free for \(days) days, then \(plan.displayPrice) per year. Cancel anytime in Settings.")
-                : String(localized: "Free for \(days) days, then \(plan.displayPrice) per week. Cancel anytime in Settings.")
-        }
-        return isYearly
-            ? String(localized: "\(plan.displayPrice) per year. Renews automatically. Cancel anytime in Settings.")
-            : String(localized: "\(plan.displayPrice) per week. Renews automatically. Cancel anytime in Settings.")
+        return plan.period == .yearly ? String(localized: "\(plan.displayPrice) / year") : String(localized: "\(plan.displayPrice) / week")
     }
 
-    public var buttonTitle: String {
-        if let days = selectedPlan?.trialDays, days > 0 { return String(localized: "Start \(days)-day free trial") }
-        return String(localized: "Join")
+    /// When the first payment is taken, said below the price and smaller.
+    public var firstPaymentLine: String {
+        guard let timeline else { return String(localized: "The first payment is today.") }
+        let day = timeline.endsAt.formatted(.dateTime.day().month(.wide))
+        return String(localized: "First \(timeline.days) days free. First payment on \(day).")
+    }
+
+    /// How often it renews and how to stop it.
+    public var renewalLine: String {
+        selectedPlan?.period == .yearly
+            ? String(localized: "Renews every year. Cancel anytime in Settings.")
+            : String(localized: "Renews every week. Cancel anytime in Settings.")
     }
 
     public func purchase() async {
