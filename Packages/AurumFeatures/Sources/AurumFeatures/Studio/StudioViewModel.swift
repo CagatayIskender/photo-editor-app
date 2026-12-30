@@ -1,6 +1,7 @@
 import CoreImage
 import SwiftUI
 import AurumCore
+import AurumDesign
 import AurumRender
 import AurumServices
 
@@ -82,6 +83,8 @@ public final class StudioViewModel: ObservableObject, Identifiable {
     @Published public private(set) var fixPictures: [AutoSuggestion.Kind: CGImage] = [:]
     /// True when the last touch could not be made and was taken off again.
     @Published public private(set) var didTouchFail = false
+    /// Where the person is in Adjust. It outlives the sheet, so coming back finds things as they were left.
+    @Published var fine = FineColour()
     /// Retouch has its eraser in hand, so a finger on the photo brushes instead of moving it.
     @Published public var isEraserOut = false
     /// The eraser's size, 0...1.
@@ -105,7 +108,8 @@ public final class StudioViewModel: ObservableObject, Identifiable {
     /// Looks waiting for a thumbnail, oldest first, and the one being rendered.
     private var thumbnailQueue: [String] = []
     private var renderingThumbnail: String?
-    private var isInteracting = false
+    /// True from the first movement of a finger until it is done.
+    private(set) var isInteracting = false
     private var isZoomed = false
     private var detailProxy: CIImage?
     private var detailTask: Task<Void, Never>?
@@ -143,7 +147,7 @@ public final class StudioViewModel: ObservableObject, Identifiable {
         self.currentEntitlement = entitlement
         self.scheduler = PreviewScheduler(engine: deps.engine)
         self.touching = deps.touching(document)
-        self.favouriteLookIDs = Set(deps.preferences.favouriteLookIDs.map(catalog.currentID(of:)))
+        self.favouriteLookIDs = Set(deps.preferences.favouriteLookIDs.map(deps.catalog.currentID(of:)))
         let vibes = deps.preferences.vibes
         self.selectedCollectionID = vibes.first(where: { id in deps.catalog.collections.contains { $0.id == id } })
             ?? deps.catalog.collections.first?.id ?? ""
@@ -540,6 +544,111 @@ public final class StudioViewModel: ObservableObject, Identifiable {
 
     public func resetAdjustments() {
         edit { $0.adjustments = AdjustmentSet() }
+    }
+
+    /// Adjust has one of its fine controls open.
+    var openColourTool: ColourTool? { activeTool == .adjust ? fine.tool : nil }
+
+    /// Closes the open fine control.
+    func closeColourTool() {
+        endInteraction()
+        fine.tool = nil
+    }
+
+    /// Takes off what `tool` did, and nothing else.
+    func reset(_ tool: ColourTool) {
+        endInteraction()
+        edit { tool.reset(&$0.adjustments) }
+    }
+
+    /// A ready curve, or the straight line again when it is on already.
+    func setCurve(_ shape: CurveShape) {
+        endInteraction()
+        fine.channel = .all
+        edit { $0.adjustments.curves.master = $0.adjustments.curves.master == shape.points ? [] : shape.points }
+    }
+
+    /// Moves a point of the open curve with a finger on its graph.
+    func dragCurve(_ zone: CurveHandles.Zone, x: Double, y: Double) {
+        let channel = fine.channel
+        edit { $0.adjustments.curves[channel] = CurveHandles(saved: $0.adjustments.curves[channel]).moving(zone, x: x, y: y).saved }
+    }
+
+    func setCurve(_ zone: CurveHandles.Zone, to amount: Double) {
+        let channel = fine.channel
+        edit { $0.adjustments.curves[channel] = CurveHandles(saved: $0.adjustments.curves[channel]).setting(zone, to: amount).saved }
+    }
+
+    /// The dial or a finger on the curve starts or stops. A curve that came back to the straight line is no curve at all.
+    func curveEditing(_ isEditing: Bool) {
+        guard !isEditing else { return beginInteraction() }
+        let channel = fine.channel
+        let curve = document.adjustments.curves[channel]
+        let settled = CurveHandles(saved: curve).settled
+        if isInteracting, settled != curve { edit { $0.adjustments.curves[channel] = settled } }
+        endInteraction()
+    }
+
+    /// Puts a ready pair of tints on, or takes it off again.
+    func setTones(_ pair: TonePair) {
+        endInteraction()
+        edit {
+            var next = pair.isIn($0.adjustments.splitToning) ? SplitToning() : pair.toning
+            next.balance = $0.adjustments.splitToning.balance
+            $0.adjustments.splitToning = next
+        }
+    }
+
+    /// Chooses the colour under a finger on the photo for the colour mix.
+    func pickColour(at point: NormalizedPoint) {
+        Task {
+            guard let c = await colour(at: point) else { return }
+            fine.picked(point, ColorCube.band(c.r, c.g, c.b))
+            Haptics.detent()
+        }
+    }
+
+    /// The colour at `point` of the cropped photo as the colour mix finds it:
+    /// with the look and the plain adjustments, before the fine ones.
+    private func colour(at point: NormalizedPoint) async -> (r: Double, g: Double, b: Double)? {
+        guard let photo = scheduler.photo else { return nil }
+        var plain = document
+        plain.overlays = []
+        for tool in ColourTool.allCases where tool.isChanged(in: plain.adjustments) { tool.reset(&plain.adjustments) }
+        if let mixGround, mixGround.photo === photo, mixGround.operations == plain.operations, mixGround.crop == plain.crop {
+            return Self.averageColour(of: mixGround.picture, at: point)
+        }
+        let small = RenderEngine.proxy(of: photo, maxPixelSize: Self.mixPixelSize)
+        guard let picture = await deps.engine.renderPreview(plain, proxy: small) else { return nil }
+        mixGround = (photo, plain.operations, plain.crop, picture)
+        return Self.averageColour(of: picture, at: point)
+    }
+
+    private var mixGround: (photo: CIImage, operations: [EditOperation], crop: CropSpec, picture: CGImage)?
+    private static let mixPixelSize: CGFloat = 480
+
+    /// An average of the few pixels under a fingertip, so that grain has no say.
+    private static func averageColour(of image: CGImage, at point: NormalizedPoint) -> (r: Double, g: Double, b: Double)? {
+        let spot = CGRect(x: (point.x * Double(image.width - 1)).rounded(.down) - 3, y: (point.y * Double(image.height - 1)).rounded(.down) - 3, width: 7, height: 7)
+            .intersection(CGRect(x: 0, y: 0, width: image.width, height: image.height))
+        guard !spot.isEmpty, let patch = image.cropping(to: spot), let space = CGColorSpace(name: CGColorSpace.sRGB) else { return nil }
+        let count = patch.width * patch.height
+        var pixels = [UInt8](repeating: 0, count: count * 4)
+        let isDrawn = pixels.withUnsafeMutableBytes { bytes -> Bool in
+            guard let context = CGContext(
+                data: bytes.baseAddress, width: patch.width, height: patch.height, bitsPerComponent: 8,
+                bytesPerRow: patch.width * 4, space: space, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue
+            ) else { return false }
+            context.draw(patch, in: CGRect(x: 0, y: 0, width: patch.width, height: patch.height))
+            return true
+        }
+        guard isDrawn, count > 0 else { return nil }
+        func mean(_ channel: Int) -> Double {
+            var sum = 0
+            for i in stride(from: channel, to: pixels.count, by: 4) { sum += Int(pixels[i]) }
+            return Double(sum) / Double(count * 255)
+        }
+        return (mean(0), mean(1), mean(2))
     }
 
     // MARK: Retouch

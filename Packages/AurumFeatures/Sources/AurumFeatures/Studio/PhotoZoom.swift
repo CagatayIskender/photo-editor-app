@@ -125,7 +125,8 @@ struct PhotoSurface: UIViewRepresentable {
     let zoom: PhotoZoom
     /// Given while one finger brushes over the photo; two still zoom and move it.
     let eraser: EraserHand?
-    let onTap: () -> Void
+    /// Where on the view the tap was.
+    let onTap: (CGPoint) -> Void
     /// +1 for the next look, -1 for the previous one.
     let onSwipe: (Int) -> Void
     let onCompare: (Bool) -> Void
@@ -238,7 +239,7 @@ struct PhotoSurface: UIViewRepresentable {
             Haptics.detent()
         }
 
-        @objc func tapped(_ g: UITapGestureRecognizer) { surface.onTap() }
+        @objc func tapped(_ g: UITapGestureRecognizer) { surface.onTap(g.location(in: g.view)) }
 
         @objc func held(_ g: UILongPressGestureRecognizer) {
             switch g.state {

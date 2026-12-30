@@ -73,7 +73,7 @@ class VideoGrade(
                     is OperationKind.Adjust -> {
                         val a = k.adjust
                         if (a.isNeutral) continue
-                        steps.add(1.0 to { r, g, b -> renderer.adjustColour(a, r, g, b) })
+                        steps.add(1.0 to renderer.adjustColour(a))
                         vignette += a.vignette
                         if (a.grain > grain) {
                             grain = a.grain

@@ -104,7 +104,9 @@ data class HSLAdjustments(
     val shifts: Map<String, Shift> = emptyMap(),
 ) {
     @Serializable
-    enum class Band { red, orange, yellow, green, aqua, blue, purple, magenta }
+    enum class Band(val displayName: String) {
+        red("Red"), orange("Orange"), yellow("Yellow"), green("Green"), aqua("Aqua"), blue("Blue"), purple("Purple"), magenta("Magenta")
+    }
 
     @Serializable
     data class Shift(val hue: Double = 0.0, val saturation: Double = 0.0, val luminance: Double = 0.0)

@@ -268,6 +268,8 @@ struct ControlNames<ID: Hashable>: View {
         var heading: String?
         /// False dims the name, which then can't be chosen.
         var isEnabled = true
+        /// Drawn before a name that opens something of its own instead of being chosen.
+        var icon: AurumIcon?
     }
 
     let items: [Item]
@@ -289,17 +291,20 @@ struct ControlNames<ID: Hashable>: View {
                             selection = item.id
                             Haptics.detent()
                         } label: {
-                            Text(item.name)
-                                .aurumText(.caption, color: item.id == selection ? AurumColor.accent : AurumColor.textSecondary)
-                                .padding(.horizontal, 10)
-                                .frame(minHeight: Size.touch)
-                                .overlay(alignment: .top) {
-                                    if item.isChanged {
-                                        Circle().fill(AurumColor.accent).frame(width: 4, height: 4).padding(.top, 5)
-                                            .accessibilityHidden(true)
-                                    }
+                            HStack(spacing: 6) {
+                                if let icon = item.icon { IconView(icon, size: 16).foregroundColor(AurumColor.textPrimary) }
+                                Text(item.name)
+                                    .aurumText(.caption, color: item.id == selection ? AurumColor.accent : item.icon != nil ? AurumColor.textPrimary : AurumColor.textSecondary)
+                            }
+                            .padding(.horizontal, 10)
+                            .frame(minHeight: Size.touch)
+                            .overlay(alignment: .top) {
+                                if item.isChanged {
+                                    Circle().fill(AurumColor.accent).frame(width: 4, height: 4).padding(.top, 5)
+                                        .accessibilityHidden(true)
                                 }
-                                .contentShape(Rectangle())
+                            }
+                            .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
                         .disabled(!item.isEnabled)
