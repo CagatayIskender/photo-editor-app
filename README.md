@@ -46,7 +46,7 @@ powershell -ExecutionPolicy Bypass -File tools\test-local.ps1        # shared Sw
 powershell -ExecutionPolicy Bypass -File tools\test-local.ps1 -App   # the same, plus the Android app build
 ```
 
-It needs Swift, JDK 17 or newer and, for `-App`, the Android SDK with platform 35. It ends with PASS or FAIL for each step.
+It needs Swift, JDK 17 or newer and, for `-App`, the Android SDK with platform 36. It ends with PASS or FAIL for each step.
 
 It does not cover:
 

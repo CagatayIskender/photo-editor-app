@@ -8,10 +8,6 @@
     <string name="s_is_a_member_look">%s bir üye görünümü</string>
     <string name="s_is_a_member_move_preview_freely_membership_is_as">%s bir üye hareketi. Dilediğince önizle; üyelik yalnızca kaydederken istenir.</string>
     <string name="s_layout_lld_photos">%1$s düzeni, %2$d fotoğraf</string>
-    <string name="s_per_week_renews_automatically_cancel_anytime_in">Haftada %s. Otomatik olarak yenilenir. Google Play\'den istediğin zaman iptal edebilirsin.</string>
-    <string name="s_per_week_renews_automatically_cancel_anytime_in_980a2f">Haftada %s. Otomatik olarak yenilenir. Ayarlar\'dan istediğin zaman iptal edebilirsin.</string>
-    <string name="s_per_year_renews_automatically_cancel_anytime_in">Yılda %s. Otomatik olarak yenilenir. Google Play\'den istediğin zaman iptal edebilirsin.</string>
-    <string name="s_per_year_renews_automatically_cancel_anytime_in_bd9d10">Yılda %s. Otomatik olarak yenilenir. Ayarlar\'dan istediğin zaman iptal edebilirsin.</string>
     <string name="s_s">%s sn</string>
     <string name="s_members_only">%s, yalnızca üyelere</string>
     <string name="s_lld_couldn_t_be_opened_or_saved_the_others_are_s">%d kare açılamadı veya kaydedilemedi. Diğerleri güvende.</string>
@@ -52,6 +48,7 @@
     <string name="s_aurum_may_not_see_this_one_in_settings_let_it_se">AURUM\'un bunu görme izni yok. Ayarlar\'dan bütün fotoğraflara izin ver ya da Fotoğraflar uygulamasında aç.</string>
     <string name="s_aurum_needs_permission_to_add_photos_you_can_all">AURUM\'un fotoğraf ekleyebilmesi için izne ihtiyacı var. Ayarlar\'dan izin verebilirsin.</string>
     <string name="s_aurum_needs_permission_to_add_videos_you_can_all">AURUM\'un video ekleyebilmesi için izin gerekiyor. Bunu Ayarlar\'dan verebilirsin.</string>
+    <string name="s_aurum_works_without_membership_too_free_looks_sa">AURUM üyelik olmadan da çalışır: ücretsiz görünümler, en fazla 2048 piksel ve küçük bir filigranla kaydedilir.</string>
     <string name="s_above">Yukarıdan</string>
     <string name="s_actual_size">Gerçek boyut</string>
     <string name="s_add_a_photo">Bir fotoğraf ekle</string>
@@ -235,6 +232,7 @@
     <string name="s_finishing_your_photo">Fotoğrafın tamamlanıyor…</string>
     <string name="s_finishing_your_video">Videon tamamlanıyor…</string>
     <string name="s_fireworks">Havai Fişek</string>
+    <string name="s_first_lld_days_free_first_payment_on">İlk %1$d gün ücretsiz. İlk ödeme: %2$s.</string>
     <string name="s_first_light">İlk Işık</string>
     <string name="s_first_look">İlk Bakış</string>
     <string name="s_fit_to_screen">Ekrana sığdır</string>
@@ -257,10 +255,6 @@
     <string name="s_frames">Çerçeveler</string>
     <string name="s_free">Serbest</string>
     <string name="s_free_export_up_to_lld_px_with_a_small_mark">Ücretsiz dışa aktarma: en fazla %1$d px, küçük bir %2$s işaretiyle</string>
-    <string name="s_free_for_lld_days_then_per_week_cancel_anytime_i">%1$d gün ücretsiz, sonrasında haftada %2$s. Google Play\'den istediğin zaman iptal edebilirsin.</string>
-    <string name="s_free_for_lld_days_then_per_week_cancel_anytime_i_5ead1b">%1$d gün ücretsiz, sonrasında haftada %2$s. Ayarlar\'dan istediğin zaman iptal edebilirsin.</string>
-    <string name="s_free_for_lld_days_then_per_year_cancel_anytime_i">%1$d gün ücretsiz, sonrasında yılda %2$s. Google Play\'den istediğin zaman iptal edebilirsin.</string>
-    <string name="s_free_for_lld_days_then_per_year_cancel_anytime_i_37bf7d">%1$d gün ücretsiz, sonrasında yılda %2$s. Ayarlar\'dan istediğin zaman iptal edebilirsin.</string>
     <string name="s_free_to_preview_your_photo_stays_on_your_phone">Önizleme ücretsiz. Fotoğrafın telefonunda kalır.</string>
     <string name="s_free_on_your_phone">Ücretsiz</string>
     <string name="s_from">%s itibarıyla</string>
@@ -346,9 +340,9 @@
     <string name="s_membership">Üyelik</string>
     <string name="s_membership_and_help">Üyelik ve yardım</string>
     <string name="s_membership_isn_t_available_right_now">Üyelik şu anda kullanılamıyor.</string>
+    <string name="s_membership_starts_and_is_charged_cancel_at_least">Üyelik başlar ve %s ödenir. En az bir gün önce iptal edersen ödeme yok.</string>
+    <string name="s_membership_starts_and_is_charged_cancel_before_t">Üyelik başlar ve %s ödenir. Öncesinde iptal edersen ödeme yok.</string>
     <string name="s_membership_starts_and_is_charged_right_away_canc">Üyelik hemen başlar ve ücreti hemen alınır. İstediğin zaman iptal edebilirsin; ödediğin sürenin sonuna kadar açık kalır.</string>
-    <string name="s_membership_starts_cancel_at_least_a_day_before_a">Üyelik başlar. En az bir gün önce iptal edersen ödeme yok.</string>
-    <string name="s_membership_starts_cancel_before_then_and_you_pay">Üyelik başlar. Öncesinde iptal edersen ödeme yok.</string>
     <string name="s_midtones">Orta tonlar</string>
     <string name="s_monogram">Monogram</string>
     <string name="s_month_s_print">Ayın baskısı</string>
@@ -472,6 +466,10 @@
     <string name="s_removed_from_the_vault_the_photo_stays_in_your_l">Kasadan kaldırıldı. Fotoğraf galerinde duruyor.</string>
     <string name="s_removed_from_the_vault_the_video_stays_in_your_l">Kasadan kaldırıldı. Video galerinde duruyor.</string>
     <string name="s_rendering_your_video">Videon hazırlanıyor…</string>
+    <string name="s_renews_every_week_cancel_anytime_in_google_play">Her hafta yenilenir. Google Play\'den istediğin zaman iptal et.</string>
+    <string name="s_renews_every_week_cancel_anytime_in_settings">Her hafta yenilenir. Ayarlar\'dan istediğin zaman iptal et.</string>
+    <string name="s_renews_every_year_cancel_anytime_in_google_play">Her yıl yenilenir. Google Play\'den istediğin zaman iptal et.</string>
+    <string name="s_renews_every_year_cancel_anytime_in_settings">Her yıl yenilenir. Ayarlar\'dan istediğin zaman iptal et.</string>
     <string name="s_replace">Değiştir</string>
     <string name="s_reset">Sıfırla</string>
     <string name="s_reset_all">Tümünü sıfırla</string>
@@ -553,7 +551,6 @@
     <string name="s_split_tone">Bölünmüş ton</string>
     <string name="s_spotlight">Sahne Işığı</string>
     <string name="s_start">Başlangıç</string>
-    <string name="s_start_lld_day_free_trial">%d günlük ücretsiz denemeyi başlat</string>
     <string name="s_start_editing">Düzenlemeye başla</string>
     <string name="s_start_here">Burada başlat</string>
     <string name="s_sticker">Çıkartma</string>
@@ -604,6 +601,7 @@
     <string name="s_the_export_didn_t_finish_please_try_again">Dışa aktarma tamamlanamadı. Lütfen tekrar dene.</string>
     <string name="s_the_film_room">Film odası</string>
     <string name="s_the_first_clip_opens_the_video_so_it_has_no_tran">İlk klip videoyu açar, bu yüzden geçişi yoktur. Sonraki bir klibi seç.</string>
+    <string name="s_the_first_payment_is_today">İlk ödeme bugün alınır.</string>
     <string name="s_the_frame_you_left">Yarım bıraktığın kare</string>
     <string name="s_the_largest_size_this_phone_can_make_no_watermar">Bu telefonun çıkarabildiği en büyük boyut, filigransız</string>
     <string name="s_the_microphone_is_off_so_the_video_will_be_silen">Mikrofon kapalı, video sessiz olacak. Ayarlar\'dan izin verebilirsin.</string>

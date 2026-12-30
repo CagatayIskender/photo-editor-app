@@ -9,6 +9,8 @@ import AurumServices
 struct TrialSteps: View {
     /// Nil for a plan without a trial.
     let timeline: TrialTimeline?
+    /// What is charged when the trial ends, formatted by the store.
+    let price: String
     let reminder: ReminderPermission
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var hasRun = false
@@ -36,7 +38,7 @@ struct TrialSteps: View {
                 steps.append(Step(title: title, date: at, text: String(localized: "Notifications are off, so we can't remind you. Two days left to decide."), offersSettings: true))
             }
         }
-        steps.append(Step(title: String(localized: "Day \(timeline.days)"), date: timeline.endsAt, text: String(localized: "Membership starts. Cancel at least a day before and you pay nothing.")))
+        steps.append(Step(title: String(localized: "Day \(timeline.days)"), date: timeline.endsAt, text: String(localized: "Membership starts and \(price) is charged. Cancel at least a day before and you pay nothing.")))
         return steps
     }
 
