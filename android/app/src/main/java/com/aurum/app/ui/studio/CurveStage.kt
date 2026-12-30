@@ -242,7 +242,7 @@ fun PickHint(session: StudioSession, modifier: Modifier) {
         Text(
             if (isMissed) tr("There's hardly any colour there. Try another spot.") else tr("Tap the photo to pick its colour"),
             style = AurumType.caption, color = p.textPrimary, textAlign = TextAlign.Center,
-            modifier = Modifier.padding(Spacing.s).clip(CircleShape).background(p.background.copy(alpha = 0.72f))
+            modifier = Modifier.padding(horizontal = 60.dp, vertical = Spacing.s).clip(CircleShape).background(p.background.copy(alpha = 0.72f))
                 .padding(horizontal = Spacing.s, vertical = Spacing.xs).semantics { liveRegion = LiveRegionMode.Polite },
         )
     }

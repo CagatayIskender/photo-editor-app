@@ -135,9 +135,6 @@ class StudioSession(
     /** The graded photo before the crop, for the crop tool to frame. */
     var graded by mutableStateOf<ImageBitmap?>(null)
         private set
-    /** The untouched photo before the crop. */
-    var ungraded by mutableStateOf<ImageBitmap?>(null)
-        private set
     /** [preview] again with more pixels, rendered while the photo is zoomed in. */
     var detail by mutableStateOf<ImageBitmap?>(null)
         private set
@@ -228,7 +225,6 @@ class StudioSession(
                 return@launch
             }
             base = bitmap
-            ungraded = bitmap.asImageBitmap()
             if (queued != null) commit(document.applyLook(queued.id))
             if (isChoosingLook) dealLookSheet(bitmap).join() else startRendering()
             renderThumbnails(bitmap).join()
@@ -481,15 +477,20 @@ class StudioSession(
 
     private fun renderThumbnails(bitmap: Bitmap): Job =
         scope.launch(Dispatchers.Default) {
-            val side = THUMB_SIZE
-            val shortest = minOf(bitmap.width, bitmap.height)
-            val square = Bitmap.createBitmap(bitmap, (bitmap.width - shortest) / 2, (bitmap.height - shortest) / 2, shortest, shortest)
-            val small = Bitmap.createScaledBitmap(square, side, side, true)
+            val width = THUMB_WIDTH
+            val height = THUMB_HEIGHT
+            // The middle of the photo, in the shape of a film frame held upright.
+            val fit = minOf(bitmap.width / width.toFloat(), bitmap.height / height.toFloat())
+            val w = (width * fit).toInt().coerceIn(1, bitmap.width)
+            val h = (height * fit).toInt().coerceIn(1, bitmap.height)
+            val middle = Bitmap.createBitmap(bitmap, (bitmap.width - w) / 2, (bitmap.height - h) / 2, w, h)
+            val small = Bitmap.createScaledBitmap(middle, width, height, true)
             withContext(Dispatchers.Main) { thumbnails[NO_LOOK] = small.asImageBitmap() }
-            val px = IntArray(side * side).also { small.getPixels(it, 0, side, 0, 0, side, side) }
-            for (look in catalog.looks) {
-                val out = renderer.renderLook(LookApplication.of(look.id, LookPicks.startingIntensity(look)), px, side, side)
-                val bmp = Bitmap.createBitmap(out, side, side, Bitmap.Config.ARGB_8888)
+            val px = IntArray(width * height).also { small.getPixels(it, 0, width, 0, 0, width, height) }
+            // Those on screen first.
+            for (look in catalog.looks.sortedByDescending { it.collection == collectionID }) {
+                val out = renderer.renderLook(LookApplication.of(look.id, LookPicks.startingIntensity(look)), px, width, height)
+                val bmp = Bitmap.createBitmap(out, width, height, Bitmap.Config.ARGB_8888)
                 withContext(Dispatchers.Main) { thumbnails[look.id] = bmp.asImageBitmap() }
             }
         }
@@ -785,7 +786,8 @@ class StudioSession(
         const val DRAFT_SIZE = 720
         private const val DETAIL_REST_MILLIS = 250L
         private const val DRAFT_REST_MILLIS = 600L
-        const val THUMB_SIZE = 112
+        const val THUMB_WIDTH = 168
+        const val THUMB_HEIGHT = 224
         const val NO_LOOK = ""
         /** Stands for the person's own favourites among the collections. */
         const val SAVED_LOOKS = "__saved"

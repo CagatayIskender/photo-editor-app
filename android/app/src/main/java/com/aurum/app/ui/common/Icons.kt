@@ -12,6 +12,8 @@ import androidx.compose.ui.unit.dp
  * the app needs no icon font. Tinted by the Icon composable.
  */
 object AurumIcons {
+    private const val HEART = "M12,20 C8,16.8 3.5,13.4 3.5,9.2 C3.5,6.6 5.4,4.8 7.7,4.8 C9.5,4.8 11.1,5.9 12,7.6 C12.9,5.9 14.5,4.8 16.3,4.8 C18.6,4.8 20.5,6.6 20.5,9.2 C20.5,13.4 16,16.8 12,20 Z"
+
     private fun icon(name: String, vararg paths: String, filled: Boolean = false): ImageVector {
         val b = ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f)
         for (d in paths) {
@@ -57,7 +59,8 @@ object AurumIcons {
     val compare = icon("compare", "M12,3 V21 M5,5 H19 V19 H5 Z")
     val check = icon("check", "M5,12 L10,17 L19,7")
     val bookmark = icon("bookmark", "M7,4 H17 V20 L12,16 L7,20 Z")
-    val bookmarkFilled = icon("bookmarkFilled", "M7,4 H17 V20 L12,16 L7,20 Z", filled = true)
+    val heart = icon("heart", HEART)
+    val heartFilled = icon("heartFilled", HEART, filled = true)
     val sparkle = icon("sparkle", "M12,3 C12.8,8.5 15.5,11.2 21,12 C15.5,12.8 12.8,15.5 12,21 C11.2,15.5 8.5,12.8 3,12 C8.5,11.2 11.2,8.5 12,3 Z")
     val camera = icon("camera", "M4,8 H8 L10,5 H14 L16,8 H20 V19 H4 Z M12,10 a3.5,3.5 0 1,0 0.01,0 Z")
     val layers = icon("layers", "M12,4 L21,9 L12,14 L3,9 Z M3,14 L12,19 L21,14")

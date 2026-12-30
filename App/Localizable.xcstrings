@@ -6780,6 +6780,766 @@
           }
         }
       }
+    },
+    "Creamy whites, soft warm skin" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Krem beyazlar, yumuşak sıcak tenler"
+          }
+        }
+      }
+    },
+    "Red halos, cool teal night" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Serin gecede kırmızı ışık haleleri"
+          }
+        }
+      }
+    },
+    "Hard flash, dark corners, coarse grain" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sert flaş, koyu köşeler, iri gren"
+          }
+        }
+      }
+    },
+    "Golden light, honeyed shadows" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Altın ışık, bal rengi gölgeler"
+          }
+        }
+      }
+    },
+    "Deep blacks, rich colour" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Derin siyahlar, dolgun renkler"
+          }
+        }
+      }
+    },
+    "Green-tinted shadows, visible grain" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yeşile çalan gölgeler, belirgin gren"
+          }
+        }
+      }
+    },
+    "Crisp black and white, fine grain" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Net siyah beyaz, ince gren"
+          }
+        }
+      }
+    },
+    "Dense teal shadows, soft amber light" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yoğun petrol gölgeler, yumuşak kehribar ışık"
+          }
+        }
+      }
+    },
+    "Pale pastels, milky shadows" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Soluk pasteller, sütlü gölgeler"
+          }
+        }
+      }
+    },
+    "Airy pastels, sea-glass blues" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ferah pasteller, deniz camı mavileri"
+          }
+        }
+      }
+    },
+    "Green night, glowing reds, heavy grain" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yeşil gece, parlayan kırmızılar, yoğun gren"
+          }
+        }
+      }
+    },
+    "Inky black and white, heavy grain" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mürekkep gibi siyah beyaz, yoğun gren"
+          }
+        }
+      }
+    },
+    "Coarse warm grain, softened detail" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İri sıcak gren, yumuşamış ayrıntı"
+          }
+        }
+      }
+    },
+    "Vivid blue skies, sunny colour" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Canlı mavi gökyüzü, güneşli renkler"
+          }
+        }
+      }
+    },
+    "Orange light leak, golden warmth" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turuncu ışık sızıntısı, altın sıcaklık"
+          }
+        }
+      }
+    },
+    "Nearly grey, hard and gritty" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Griye yakın, sert ve pürüzlü"
+          }
+        }
+      }
+    },
+    "Faded pink warmth, specks of dust" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solmuş pembe sıcaklık, toz benekleri"
+          }
+        }
+      }
+    },
+    "Dusty, soft, dark at the edges" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tozlu, yumuşak, kenarları koyu"
+          }
+        }
+      }
+    },
+    "Yellow-green light, deep blue shadows" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sarı yeşil ışık, koyu mavi gölgeler"
+          }
+        }
+      }
+    },
+    "Very dark corners, soft focus" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Çok koyu köşeler, yumuşak netlik"
+          }
+        }
+      }
+    },
+    "Pale cool blues, quiet colour" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Soluk serin maviler, sakin renkler"
+          }
+        }
+      }
+    },
+    "Sepia tones, dark edges, dust" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sepya tonlar, koyu kenarlar, toz"
+          }
+        }
+      }
+    },
+    "Pink-violet haze, heavy grain" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pembe mor pus, yoğun gren"
+          }
+        }
+      }
+    },
+    "Everything in red and orange" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Her şey kırmızı ve turuncu"
+          }
+        }
+      }
+    },
+    "Teal shadows, amber skin" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Petrol mavisi gölgeler, kehribar tenler"
+          }
+        }
+      }
+    },
+    "Silvery colour, hard contrast" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gümüşi renkler, sert kontrast"
+          }
+        }
+      }
+    },
+    "Powder pink light, mint shadows" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pudra pembesi ışık, nane yeşili gölgeler"
+          }
+        }
+      }
+    },
+    "Orange street light, dark green shadows" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turuncu sokak ışığı, koyu yeşil gölgeler"
+          }
+        }
+      }
+    },
+    "Daylight turned to blue night" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mavi geceye dönen gün ışığı"
+          }
+        }
+      }
+    },
+    "Black and white with bright skin" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parlak tenli siyah beyaz"
+          }
+        }
+      }
+    },
+    "Black and white on warm paper" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sıcak kâğıtta siyah beyaz"
+          }
+        }
+      }
+    },
+    "Black and white with pale skies" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Açık gökyüzlü siyah beyaz"
+          }
+        }
+      }
+    },
+    "Almost white, only outlines remain" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neredeyse beyaz, yalnızca hatlar kalır"
+          }
+        }
+      }
+    },
+    "Almost black, lit in the middle" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neredeyse siyah, ortası aydınlık"
+          }
+        }
+      }
+    },
+    "Bright, milky, gently blurred" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parlak, sütlü, hafif bulanık"
+          }
+        }
+      }
+    },
+    "Matte, faded, warm whites" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mat, solgun, sıcak beyazlar"
+          }
+        }
+      }
+    },
+    "Golden light from the left" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Soldan gelen altın ışık"
+          }
+        }
+      }
+    },
+    "Grey-blue fog from above" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yukarıdan inen gri mavi sis"
+          }
+        }
+      }
+    },
+    "Cool and muted, blurred edges" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Serin ve soluk, bulanık kenarlar"
+          }
+        }
+      }
+    },
+    "Golden glow around bright areas" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parlak yerlerin çevresinde altın ışıltı"
+          }
+        }
+      }
+    },
+    "Dark room, warm orange glow" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Karanlık oda, sıcak turuncu ışıltı"
+          }
+        }
+      }
+    },
+    "White glow, soft lifted shadows" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beyaz ışıltı, yumuşak açık gölgeler"
+          }
+        }
+      }
+    },
+    "Stars on small bright lights" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Küçük parlak ışıklarda yıldızlar"
+          }
+        }
+      }
+    },
+    "Red glow around bright edges" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parlak kenarların çevresinde kırmızı ışıltı"
+          }
+        }
+      }
+    },
+    "Colour fringes, hard outlines" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Renk saçakları, sert kenar çizgileri"
+          }
+        }
+      }
+    },
+    "Torn band, white tape noise" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yırtılan bant, beyaz kaset paraziti"
+          }
+        }
+      }
+    },
+    "Faded pink with doubled edges" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solmuş pembe, çift görünen kenarlar"
+          }
+        }
+      }
+    },
+    "Screen lines, glowing colour stripes" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ekran çizgileri, parlayan renk şeritleri"
+          }
+        }
+      }
+    },
+    "Cold flash, over-sharp edges" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Soğuk flaş, fazla keskin kenarlar"
+          }
+        }
+      }
+    },
+    "White stone, turquoise sea" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beyaz taş, turkuaz deniz"
+          }
+        }
+      }
+    },
+    "Pool blue over everything" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Her şeyin üstünde havuz mavisi"
+          }
+        }
+      }
+    },
+    "Lemon-yellow light" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Limon sarısı ışık"
+          }
+        }
+      }
+    },
+    "Clay reds, olive greens" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kil kırmızıları, zeytin yeşilleri"
+          }
+        }
+      }
+    },
+    "Low gold sun, plum shadows" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alçak altın güneş, erik moru gölgeler"
+          }
+        }
+      }
+    },
+    "Moonlit silver blue, little colour" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ay ışığında gümüş mavi, az renk"
+          }
+        }
+      }
+    },
+    "Wine-red dark, warm skin" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Şarap kırmızısı karanlık, sıcak ten"
+          }
+        }
+      }
+    },
+    "Amber lamps, deep blue shadows" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kehribar lambalar, koyu mavi gölgeler"
+          }
+        }
+      }
+    },
+    "Magenta glow, violet night" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Macenta ışıltı, mor gece"
+          }
+        }
+      }
+    },
+    "Flat green tube light" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Düz yeşil floresan ışığı"
+          }
+        }
+      }
+    },
+    "Rainbow fringes towards the edges" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kenarlara doğru gökkuşağı saçakları"
+          }
+        }
+      }
+    },
+    "Rainbow across the lower corner" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alt köşeden geçen gökkuşağı"
+          }
+        }
+      }
+    },
+    "Two pale copies beside the subject" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Konunun yanında iki soluk kopya"
+          }
+        }
+      }
+    },
+    "Pink light left, cyan right" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solda pembe, sağda camgöbeği ışık"
+          }
+        }
+      }
+    },
+    "Mirrored facets around the middle" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ortanın çevresinde aynalı yüzeyler"
+          }
+        }
+      }
+    },
+    "Bright, cool, almost white" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parlak, serin, neredeyse beyaz"
+          }
+        }
+      }
+    },
+    "Icy blue, frosted at the edges" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buz mavisi, kenarları buğulu"
+          }
+        }
+      }
+    },
+    "Rose light, soft pink glow" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gül rengi ışık, yumuşak pembe ışıltı"
+          }
+        }
+      }
+    },
+    "Low amber sun, floating dust" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alçak kehribar güneş, uçuşan toz"
+          }
+        }
+      }
+    },
+    "Pine greens under mist" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sis altında çam yeşilleri"
+          }
+        }
+      }
+    },
+    "Wine reds and firelight" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Şarap kırmızıları ve ateş ışığı"
+          }
+        }
+      }
+    },
+    "Gold stars on midnight dark" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gece karanlığında altın yıldızlar"
+          }
+        }
+      }
+    },
+    "Tap the heart on a look you like" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beğendiğin görünümde kalbe dokun"
+          }
+        }
+      }
+    },
+    "Compare with the original" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Orijinaliyle karşılaştır"
+          }
+        }
+      }
+    },
+    "Show the original" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Orijinali göster"
+          }
+        }
+      }
+    },
+    "Before" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Önce"
+          }
+        }
+      }
+    },
+    "After" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sonra"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

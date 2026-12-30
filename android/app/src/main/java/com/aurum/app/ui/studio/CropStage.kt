@@ -65,11 +65,11 @@ import kotlin.math.min
  * down: the photo is turned, tilted and dimmed as it is drawn.
  */
 @Composable
-fun CropStage(session: StudioSession, comparing: Boolean, modifier: Modifier) {
+fun CropStage(session: StudioSession, modifier: Modifier) {
     val p = LocalPalette.current
     val reduce = LocalReduceMotion.current
     val touch = rememberTouch()
-    val image = (if (comparing) session.ungraded else session.graded) ?: return
+    val image = session.graded ?: return
     val crop = session.document.crop
     val source = session.document.source.pixelSize
     var held by remember { mutableStateOf<CropHold?>(null) }

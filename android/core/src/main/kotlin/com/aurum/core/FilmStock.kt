@@ -56,7 +56,35 @@ data class FilmStock(
     val dust: Double = 0.0,
     /** Which light-leak shape to use, an index into [FilmLight.leaks]. */
     val leakStyle: Int = 0,
+    /**
+     * 0...1, how much the colours of skin are held back from the look: in the
+     * shade they get more light, and they keep their own hue. A look that goes
+     * dark or cold needs it, or it swallows darker skin. See [SkinTone].
+     */
+    val skin: Double = 0.0,
 )
+
+/** Which colours are skin, from the palest to the deepest, and what [FilmStock.skin] does for them. */
+object SkinTone {
+    /** Extra light at full strength, in stops, for skin in the shade. */
+    const val STOPS = 1.5
+    /** Share of the look's colour mixing that skin escapes at full strength. */
+    const val OWN = 0.2
+
+    /**
+     * How much a linear colour looks like skin, 0...1. Skin of every depth lies
+     * between red and yellow; how pure it is varies across one face, so the
+     * limits are wide and soft, or a cheek would break into patches.
+     */
+    fun likeness(r: Double, g: Double, b: Double): Double {
+        if (r <= b) return 0.0
+        val hue = (g - b) / (r - b)
+        return Optics.smooth((r - b) / r / 0.75) * Optics.smooth((hue + 0.35) / 0.4) * (1 - Optics.smooth((hue - 0.40) / 0.55))
+    }
+
+    /** Share of [STOPS] a colour of linear luminance [y] gets: all of it in the shade, none when well lit. */
+    fun shade(y: Double): Double = 1 - Optics.smooth((ln(max(y, 1e-4) / 0.02) / ln(2.0)) / 5)
+}
 
 /** The colour half of the film pipeline: one pure function of a colour. */
 class FilmResponse(p: LookParameters, film: FilmStock) {
@@ -87,6 +115,7 @@ class FilmResponse(p: LookParameters, film: FilmStock) {
     private val m = film.couplers.toDoubleArray()
     private val density = film.density
     private val mono = film.mono
+    private val skin = film.skin
     private val fade = p.fade * 0.18
     private val fadeTop = 1 - p.fade * 0.04
     // The colour of the light: exposure, warmth and tint act before the film.
@@ -100,7 +129,11 @@ class FilmResponse(p: LookParameters, film: FilmStock) {
 
     /** Maps an sRGB colour (components 0...1) to the finished sRGB colour. */
     fun transform(r: Double, g: Double, b: Double): DoubleArray {
-        val e = doubleArrayOf(toLinear(r) * gain[0], toLinear(g) * gain[1], toLinear(b) * gain[2])
+        val lr = toLinear(r)
+        val lg = toLinear(g)
+        val lb = toLinear(b)
+        val e = doubleArrayOf(lr * gain[0], lg * gain[1], lb * gain[2])
+        val held = if (skin > 0) skin * SkinTone.likeness(lr, lg, lb) else 0.0
         if (mono != null) {
             val v = e[0] * mono[0] + e[1] * mono[1] + e[2] * mono[2]
             e[0] = v; e[1] = v; e[2] = v
@@ -112,12 +145,17 @@ class FilmResponse(p: LookParameters, film: FilmStock) {
                 for (i in 0..2) e[i] *= k
             }
         }
+        if (held > 0) {
+            val k = 2.0.pow(held * SkinTone.STOPS * SkinTone.shade(0.2126 * lr + 0.7152 * lg + 0.0722 * lb))
+            for (i in 0..2) e[i] *= k
+        }
         // A little lens flare keeps the logarithm finite in pure colours.
         val l0 = ln(e[0] + FLARE) / LN2
         val l1 = ln(e[1] + FLARE) / LN2
         val l2 = ln(e[2] + FLARE) / LN2
         return DoubleArray(3) { i ->
-            val x = m[i * 3] * l0 + m[i * 3 + 1] * l1 + m[i * 3 + 2] * l2
+            var x = m[i * 3] * l0 + m[i * 3 + 1] * l1 + m[i * 3 + 2] * l2
+            if (held > 0) x += ((if (i == 0) l0 else if (i == 1) l1 else l2) - x) * held * SkinTone.OWN
             val y = toSrgb(curves[i].value(x).coerceIn(0.0, 1.0))
             fade + y * (fadeTop - fade)
         }

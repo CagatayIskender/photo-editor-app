@@ -46,6 +46,17 @@ final class LookPicksTests: XCTestCase {
         }
     }
 
+    func testNothingLiesAcrossTheFirstSixFrames() throws {
+        let catalog = try TestSupport.shippedCatalog()
+        let across = Set(catalog.looks.filter { $0.params.optics?.crossesPicture == true }.map(\.id))
+        XCTAssertTrue(across.contains("prism.spectre-2"))
+        for seed in 0..<16 {
+            for taste in ["prism", "retro", "glow"] {
+                XCTAssertTrue(across.isDisjoint(with: pick(catalog, taste: [taste], seed: seed).map(\.lookID)))
+            }
+        }
+    }
+
     func testSixMoreBringsNewLooksUntilAllAreShown() throws {
         let catalog = try TestSupport.shippedCatalog()
         var seen: Set<String> = []

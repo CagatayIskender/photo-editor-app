@@ -10,7 +10,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -29,31 +28,25 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -98,10 +91,12 @@ fun StudioScreen(model: AppViewModel, session: StudioSession) {
     }
 }
 
+/** The Looks with their strip, names and dial, at the usual text size. */
+private val LOOKS_HEIGHT = 366.dp
+
 @Composable
 private fun Editor(model: AppViewModel, session: StudioSession) {
     val p = LocalPalette.current
-    var comparing by remember { mutableStateOf(false) }
 
     Box(Modifier.fillMaxSize().background(p.background)) {
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding()) {
@@ -109,16 +104,15 @@ private fun Editor(model: AppViewModel, session: StudioSession) {
             Row(Modifier.fillMaxWidth().padding(horizontal = Spacing.xs), verticalAlignment = Alignment.CenterVertically) {
                 IconAction(AurumIcons.close, tr("Close"), { model.closeStudio(session) })
                 Spacer(Modifier.weight(1f))
-                CompareButton(onChange = { comparing = it })
                 IconAction(AurumIcons.undo, tr("Undo"), session::undo, enabled = session.canUndo)
                 IconAction(AurumIcons.redo, tr("Redo"), session::redo, enabled = session.canRedo)
                 Spacer(Modifier.width(4.dp))
                 TextAction(tr("Export"), session::openExport, enabled = session.preview != null)
             }
-            PhotoCanvas(session, comparing, Modifier.weight(1f).fillMaxWidth())
+            PhotoCanvas(session, Modifier.weight(1f).fillMaxWidth())
             HorizontalDivider(color = p.hairline, thickness = 0.5.dp)
             // Tall enough for the Looks with their dial, and taller with large text, as long as the photo keeps half the screen.
-            val tallest = maxOf(320.dp, minOf(336.dp * LocalDensity.current.fontScale, (LocalConfiguration.current.screenHeightDp / 2).dp))
+            val tallest = maxOf(320.dp, minOf(LOOKS_HEIGHT * LocalDensity.current.fontScale, (LocalConfiguration.current.screenHeightDp / 2).dp))
             Box(Modifier.fillMaxWidth().heightIn(min = 196.dp, max = tallest).verticalScroll(rememberScrollState())) {
                 val rise = aurumRiseIn()
                 val leave = fadeOut(motion(120))
@@ -200,27 +194,3 @@ private val StudioTool.icon
         StudioTool.text -> AurumIcons.text
         StudioTool.stickers -> AurumIcons.sticker
     }
-
-/** Touch and hold to see the photo without looks or adjustments. */
-@Composable
-private fun CompareButton(onChange: (Boolean) -> Unit) {
-    val p = LocalPalette.current
-    val label = tr("Touch and hold to see the original")
-    Box(
-        Modifier
-            .minimumInteractiveComponentSize()
-            .size(44.dp)
-            .clip(CircleShape)
-            .semantics { contentDescription = label }
-            .pointerInput(Unit) {
-                detectTapGestures(onPress = {
-                    onChange(true)
-                    tryAwaitRelease()
-                    onChange(false)
-                })
-            },
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(AurumIcons.compare, null, tint = p.textPrimary, modifier = Modifier.size(22.dp))
-    }
-}

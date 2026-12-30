@@ -35,6 +35,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.aurum.app.imaging.filmCollectionID
 import com.aurum.app.l10n.tr
+import com.aurum.app.l10n.trDynamic
 import com.aurum.app.ui.common.AurumIcons
 import com.aurum.app.ui.common.Curves
 import com.aurum.app.ui.common.aurumRisingText
@@ -77,7 +78,8 @@ fun LookChangeLayer(session: StudioSession, look: LookRecipe?, modifier: Modifie
             waiting = true
         }
         announced = look
-        delay(1600)
+        // Long enough to read the name and its line.
+        delay(2000)
         announced = null
     }
     LaunchedEffect(session, session.preview) {
@@ -138,5 +140,7 @@ private fun LookTitleCard(look: LookRecipe, isFilm: Boolean) {
             }
         }
         Text(look.name, style = AurumType.display, color = p.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.aurumRisingText(1))
+        // Clear of the compare button in the corner.
+        if (look.line.isNotEmpty()) Text(trDynamic(look.line), style = AurumType.body, color = p.textPrimary, modifier = Modifier.padding(top = 2.dp, end = 48.dp).aurumRisingText(2))
     }
 }

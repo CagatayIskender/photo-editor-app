@@ -9,7 +9,7 @@ public enum AurumIcon: String, CaseIterable, Sendable {
     case crown, compare, sparkle, check, camera, rotate, flip, share, download
     case film, play, pause
     case video, clapper, collage, panels
-    case minus, sound, soundOff, bookmark
+    case minus, sound, soundOff, bookmark, heart
     case flash, flashOff
     case curve, curveDeep, curveFaded, curveLifted, mix, splitTone
 
@@ -52,6 +52,11 @@ public enum AurumIcon: String, CaseIterable, Sendable {
             if self == .flashOff { path.move(to: p(4.5, 4.5)); path.addLine(to: p(19.5, 19.5)) }
         case .bookmark:
             path.move(to: p(7, 4)); path.addLine(to: p(17, 4)); path.addLine(to: p(17, 20)); path.addLine(to: p(12, 16)); path.addLine(to: p(7, 20)); path.closeSubpath()
+        case .heart:
+            path.move(to: p(12, 20)); path.addCurve(to: p(3.5, 9.2), control1: p(8, 16.8), control2: p(3.5, 13.4))
+            path.addCurve(to: p(7.7, 4.8), control1: p(3.5, 6.6), control2: p(5.4, 4.8)); path.addCurve(to: p(12, 7.6), control1: p(9.5, 4.8), control2: p(11.1, 5.9))
+            path.addCurve(to: p(16.3, 4.8), control1: p(12.9, 5.9), control2: p(14.5, 4.8)); path.addCurve(to: p(20.5, 9.2), control1: p(18.6, 4.8), control2: p(20.5, 6.6))
+            path.addCurve(to: p(12, 20), control1: p(20.5, 13.4), control2: p(16, 16.8)); path.closeSubpath()
         case .close:
             path.move(to: p(6, 6)); path.addLine(to: p(18, 18)); path.move(to: p(18, 6)); path.addLine(to: p(6, 18))
         case .back:
@@ -194,16 +199,19 @@ public struct IconView: View {
     let icon: AurumIcon
     let size: CGFloat
     let lineWidth: CGFloat
+    let isFilled: Bool
 
-    public init(_ icon: AurumIcon, size: CGFloat = 24, lineWidth: CGFloat = Size.iconStroke) {
+    public init(_ icon: AurumIcon, size: CGFloat = 24, lineWidth: CGFloat = Size.iconStroke, isFilled: Bool = false) {
         self.icon = icon
         self.size = size
         self.lineWidth = lineWidth
+        self.isFilled = isFilled
     }
 
     public var body: some View {
         AurumIconShape(icon)
             .stroke(style: StrokeStyle(lineWidth: lineWidth * size / 24 * 1.0, lineCap: .round, lineJoin: .round))
+            .background { if isFilled { AurumIconShape(icon).fill() } }
             .frame(width: size, height: size)
             .accessibilityHidden(true)
     }

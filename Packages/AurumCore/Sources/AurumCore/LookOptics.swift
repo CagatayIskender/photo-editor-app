@@ -109,6 +109,8 @@ public struct LookOptics: Codable, Equatable, Hashable, Sendable {
         frame = try c.decodeIfPresent(Int.self, forKey: .frame) ?? 0
     }
 
+    /// Something of its own lies across the picture, whatever the picture shows.
+    public var crossesPicture: Bool { spectrum > 0 || tear > 0 }
     public var hasTape: Bool { smear > 0 || ringing > 0 || echo > 0 || tear > 0 }
     public var bendsPicture: Bool { split > 0 || ghost > 0 || facets > 0 || hasTape }
     public var hasScreen: Bool { lines > 0 || phosphor > 0 }
@@ -161,6 +163,8 @@ public enum Optics {
     /// Tape sizes in pixels of a 1080 px image.
     public static let smearRadius = 17.0
     public static let smearShift = 10.0
+    /// Tape keeps brightness sharper than colour, but not sharp.
+    public static let lumaRadius = 1.5
     public static let ringRadius = 3.0
     public static let ringGain = 1.9
     public static let echoShift = 17.0

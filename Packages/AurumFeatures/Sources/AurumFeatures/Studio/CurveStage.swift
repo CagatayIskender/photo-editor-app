@@ -264,7 +264,7 @@ struct PickHint: View {
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, Spacing.s).padding(.vertical, Spacing.xs)
                 .background(Capsule().fill(AurumColor.background.opacity(0.72)))
-                .padding(Spacing.s)
+                .padding(.horizontal, 60).padding(.vertical, Spacing.s)
                 .transition(.opacity)
             }
         }

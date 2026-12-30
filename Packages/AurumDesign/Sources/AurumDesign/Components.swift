@@ -277,16 +277,26 @@ public struct LookThumbnail: View {
     let swatch: [Color]
     let isSelected: Bool
     let isPremium: Bool
+    let isFavourite: Bool
+    let size: CGSize
     let nameSpacing: CGFloat
+    let nameColor: Color?
+    let line: String?
 
-    /// `nameSpacing` is the gap between the picture and its name.
-    public init(name: String, image: Image?, swatch: [Color], isSelected: Bool, isPremium: Bool, nameSpacing: CGFloat = 6) {
+    /// `nameSpacing` is the gap between the picture and its name, `nameColor`
+    /// is for a row with a colour of its own, and `line` says what is seen in
+    /// the look, under its name.
+    public init(name: String, image: Image?, swatch: [Color], isSelected: Bool, isPremium: Bool, isFavourite: Bool = false, size: CGSize = CGSize(width: 62, height: 78), nameSpacing: CGFloat = 6, nameColor: Color? = nil, line: String? = nil) {
         self.name = name
         self.image = image
         self.swatch = swatch
         self.isSelected = isSelected
         self.isPremium = isPremium
+        self.isFavourite = isFavourite
+        self.size = size
         self.nameSpacing = nameSpacing
+        self.nameColor = nameColor
+        self.line = line
     }
 
     public var body: some View {
@@ -302,9 +312,19 @@ public struct LookThumbnail: View {
                     }
                 }
                 .animation(Motion.settle, value: image == nil)
-                .frame(width: 62, height: 78)
+                .frame(width: size.width, height: size.height)
                 .clipShape(RoundedRectangle(cornerRadius: 12))
                 if isPremium { CrownBadge(size: 18).padding(5) }
+            }
+            .overlay(alignment: .topLeading) {
+                if isFavourite {
+                    IconView(.heart, size: 11, isFilled: true)
+                        .foregroundColor(AurumColor.accent)
+                        .padding(4)
+                        .background(Circle().fill(AurumColor.background.opacity(0.7)))
+                        .padding(4)
+                        .transition(.opacity)
+                }
             }
             .overlay(
                 RoundedRectangle(cornerRadius: 14)
@@ -317,11 +337,20 @@ public struct LookThumbnail: View {
             .animation(Motion.respectingReduceMotion(.spring(response: 0.32, dampingFraction: 0.68)), value: isSelected)
             Text(name)
                 .font(AurumTextStyle.label.font)
-                .foregroundColor(isSelected ? AurumColor.textPrimary : AurumColor.textTertiary)
+                .foregroundColor(isSelected ? AurumColor.textPrimary : nameColor ?? AurumColor.textTertiary)
                 .lineLimit(1)
+                .frame(maxWidth: size.width)
+            if let line {
+                Text(line)
+                    .aurumText(.caption, color: AurumColor.textTertiary)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(3)
+                    .frame(width: size.width)
+            }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(isPremium ? "\(name), members only" : name)
+        .accessibilityValue(line ?? "")
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
     }
 }

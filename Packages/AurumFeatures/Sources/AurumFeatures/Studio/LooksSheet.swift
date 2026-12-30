@@ -79,13 +79,11 @@ struct LooksSheet: View {
                             Haptics.detent()
                             withAnimation(Motion.velvet) { model.showLookSheet() }
                         }
-                        if !model.favouriteLookIDs.isEmpty {
-                            Chip(String(localized: "Saved"), isSelected: model.selectedCollectionID == StudioViewModel.favouritesID) {
-                                withAnimation(Motion.respectingReduceMotion(Motion.atelier)) {
-                                    model.selectedCollectionID = StudioViewModel.favouritesID
-                                }
-                                Haptics.detent()
+                        Chip(String(localized: "Saved"), isSelected: model.selectedCollectionID == StudioViewModel.favouritesID) {
+                            withAnimation(Motion.respectingReduceMotion(Motion.atelier)) {
+                                model.selectedCollectionID = StudioViewModel.favouritesID
                             }
+                            Haptics.detent()
                         }
                         ForEach(model.catalog.collections) { collection in
                             Chip(Localized.dynamic(collection.name), isSelected: model.selectedCollectionID == collection.id, leadingIcon: collection.id == model.catalog.filmCollectionID ? .film : nil) {
@@ -108,6 +106,25 @@ struct LooksSheet: View {
         model.lookQuery.isEmpty && model.selectedCollectionID == model.catalog.filmCollectionID
     }
 
+    private var isShowingResults: Bool { !model.lookQuery.trimmingCharacters(in: .whitespaces).isEmpty }
+
+    private var isSavedEmpty: Bool {
+        !isShowingResults && model.selectedCollectionID == StudioViewModel.favouritesID && model.visibleLooks.isEmpty
+    }
+
+    /// Upright like a frame of film; square on a short screen, where the photo
+    /// and the dial need the room. Search results are wide enough for their line.
+    private var frame: CGSize {
+        if isShowingResults { return CGSize(width: 112, height: 76) }
+        return UIScreen.main.bounds.height < 700 ? CGSize(width: 76, height: 76) : CGSize(width: 84, height: 112)
+    }
+
+    /// As tall with film as without, so the photo above holds still between collections.
+    private var stripHeight: CGFloat {
+        let name = nameLine + 4
+        return 15 + frame.height + 4 + (isShowingResults ? 4 * name + 8 : name) + 15
+    }
+
     private var thumbnails: some View {
         ScrollViewReader { proxy in
             ScrollView(.horizontal, showsIndicators: false) {
@@ -120,7 +137,11 @@ struct LooksSheet: View {
                                 swatch: look.swatch.map(Color.init(hex:)),
                                 isSelected: model.activeLook?.lookID == look.id,
                                 isPremium: look.tier == .member,
-                                nameSpacing: showsFilm ? 18 : 6
+                                isFavourite: model.favouriteLookIDs.contains(look.id),
+                                size: frame,
+                                nameSpacing: 4,
+                                nameColor: showsFilm ? AurumDesign.FilmStock.edgePrint : nil,
+                                line: isShowingResults ? look.line.map(Localized.dynamic) : nil
                             )
                         }
                         .buttonStyle(.pressable)
@@ -129,7 +150,7 @@ struct LooksSheet: View {
                         .onAppear { model.requestThumbnail(for: look.id) }
                         .contextMenu {
                             Button { model.toggleFavourite(look.id) } label: {
-                                Label(model.favouriteLookIDs.contains(look.id) ? String(localized: "Remove from Saved") : String(localized: "Save look"), systemImage: "bookmark")
+                                Label(model.favouriteLookIDs.contains(look.id) ? String(localized: "Remove from Saved") : String(localized: "Save look"), systemImage: "heart")
                             }
                         }
                         .accessibilityAction(named: model.favouriteLookIDs.contains(look.id) ? String(localized: "Remove from Saved") : String(localized: "Save look")) {
@@ -138,15 +159,25 @@ struct LooksSheet: View {
                     }
                 }
                 .padding(.horizontal, Spacing.m)
-                .padding(.top, showsFilm ? 15 : 4)
-                .padding(.bottom, 4)
-                .background(alignment: .top) {
+                .padding(.vertical, 15)
+                .frame(height: stripHeight, alignment: .top)
+                .background {
                     if showsFilm {
-                        FilmBase(margin: 11).frame(height: 108).transition(.opacity)
+                        FilmBase(margin: 11).transition(.opacity)
                     }
                 }
             }
-            .frame(height: (showsFilm ? 134 : 112) + max(0, nameLine - 13))
+            .frame(height: stripHeight)
+            .overlay(alignment: .leading) {
+                if isSavedEmpty {
+                    HStack(spacing: Spacing.xs) {
+                        IconView(.heart, size: 22).foregroundColor(AurumColor.accent)
+                        Text("Tap the heart on a look you like").aurumText(.body, color: AurumColor.textSecondary)
+                    }
+                    .padding(.horizontal, Spacing.m)
+                    .transition(.opacity)
+                }
+            }
             .animation(Motion.respectingReduceMotion(Motion.atelier), value: model.selectedCollectionID)
             .onChange(of: model.activeLook?.lookID) { id in
                 guard let id else { return }
@@ -210,12 +241,18 @@ struct LooksSheet: View {
     private func dial(_ look: LookApplication) -> some View {
         let shown = controls.contains(control) ? control : .intensity
         return VStack(spacing: 0) {
-            ControlNames(
-                items: controls.map { c in
-                    ControlNames.Item(id: c, name: c.name, isChanged: c.refineKey.map { look.refine[keyPath: $0] != nil } ?? false)
-                },
-                selection: $control
-            )
+            HStack(spacing: 0) {
+                if let recipe = model.activeLookRecipe {
+                    SaveLookButton(look: recipe, isSaved: model.favouriteLookIDs.contains(recipe.id)) { model.toggleFavourite(recipe.id) }
+                    Rectangle().fill(AurumColor.hairline).frame(width: 1, height: 16).accessibilityHidden(true)
+                }
+                ControlNames(
+                    items: controls.map { c in
+                        ControlNames.Item(id: c, name: c.name, isChanged: c.refineKey.map { look.refine[keyPath: $0] != nil } ?? false)
+                    },
+                    selection: $control
+                )
+            }
             FilmDial(
                 shown.name,
                 value: model.binding({ value(of: shown) }, { set($0, for: shown) }),
@@ -254,6 +291,40 @@ struct LooksSheet: View {
             IconView(.bookmark, size: 20).foregroundColor(AurumColor.textSecondary).frame(width: Size.touch, height: Size.touch)
         }
         .accessibilityLabel("Preset options")
+    }
+}
+
+/// The look on the photo by name, and the heart that keeps it.
+private struct SaveLookButton: View {
+    let look: LookRecipe
+    let isSaved: Bool
+    let onToggle: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var beat: CGFloat = 1
+
+    var body: some View {
+        Button {
+            onToggle()
+            Haptics.detent()
+            guard !isSaved, !reduceMotion else { return }
+            beat = 0.7
+            withAnimation(.spring(response: 0.36, dampingFraction: 0.45)) { beat = 1 }
+        } label: {
+            HStack(spacing: Spacing.xs) {
+                IconView(.heart, size: 22, isFilled: isSaved)
+                    .foregroundColor(isSaved ? AurumColor.accent : AurumColor.textPrimary)
+                    .scaleEffect(beat)
+                Text(look.name).aurumText(.caption, color: AurumColor.textPrimary).lineLimit(1).frame(maxWidth: 112, alignment: .leading).fixedSize(horizontal: true, vertical: false)
+            }
+            .padding(.leading, Spacing.m)
+            .padding(.trailing, Spacing.s)
+            .frame(minHeight: Size.touch)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(look.name)
+        .accessibilityHint(isSaved ? Text("Remove from Saved") : Text("Save look"))
+        .accessibilityAddTraits(isSaved ? .isSelected : [])
     }
 }
 

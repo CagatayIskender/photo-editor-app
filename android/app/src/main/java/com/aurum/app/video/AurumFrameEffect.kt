@@ -527,6 +527,7 @@ vec3 scene(vec2 uv) {
       if (i == 12) sharp = l;
     }
   }
+  sharp = mix(sharp, soft, 0.25 * uTape.x * uTape.x);
   float l = mix(sharp, late, uTape.z * 0.45);
   l += (sharp - soft) * uTape.y * 1.9;
   return clamp(l + colour, 0.0, 1.0);

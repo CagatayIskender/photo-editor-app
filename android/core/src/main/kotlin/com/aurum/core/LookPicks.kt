@@ -84,7 +84,9 @@ object LookPicks {
         shown: Set<String> = emptySet(),
         signature: (String) -> FloatArray,
     ): List<Pick> {
-        val unseen = catalog.looks.filter { it.id !in shown }.let { if (it.size >= COUNT) it else catalog.looks }
+        // The first sheet shows the photo in six lights; a rainbow or a torn tape over it waits for "six more".
+        val offered = if (shown.isEmpty()) catalog.looks.filter { it.params.optics?.crossesPicture != true } else catalog.looks
+        val unseen = offered.filter { it.id !in shown }.let { if (it.size >= COUNT) it else catalog.looks }
         val available = unseen.associateBy { it.id }
         val known = HashMap<String, FloatArray>()
         fun sig(id: String) = known.getOrPut(id) { signature(id) }

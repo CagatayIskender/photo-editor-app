@@ -55,6 +55,7 @@
     {
       "collection": "film-analog",
       "id": "film-analog.linen",
+      "line": "Creamy whites, soft warm skin",
       "lut": null,
       "name": "Linen",
       "params": {
@@ -119,6 +120,7 @@
     {
       "collection": "film-analog",
       "id": "film-analog.night-bus",
+      "line": "Red halos, cool teal night",
       "lut": null,
       "name": "Night Bus",
       "params": {
@@ -185,6 +187,7 @@
     {
       "collection": "film-analog",
       "id": "film-analog.flash-run",
+      "line": "Hard flash, dark corners, coarse grain",
       "lut": null,
       "name": "Flash & Run",
       "params": {
@@ -252,6 +255,7 @@
     {
       "collection": "film-analog",
       "id": "film-analog.sunday-roll",
+      "line": "Golden light, honeyed shadows",
       "lut": null,
       "name": "Sunday Roll",
       "params": {
@@ -316,6 +320,7 @@
     {
       "collection": "film-analog",
       "id": "film-analog.slide-night",
+      "line": "Deep blacks, rich colour",
       "lut": null,
       "name": "Slide Night",
       "nearestFree": "film-analog.flash-run",
@@ -381,6 +386,7 @@
     {
       "collection": "film-analog",
       "id": "film-analog.corner-store",
+      "line": "Green-tinted shadows, visible grain",
       "lut": null,
       "name": "Corner Store",
       "params": {
@@ -446,6 +452,7 @@
     {
       "collection": "film-analog",
       "id": "film-analog.contact-sheet",
+      "line": "Crisp black and white, fine grain",
       "lut": null,
       "name": "Contact Sheet",
       "params": {
@@ -503,6 +510,7 @@
     {
       "collection": "film-analog",
       "id": "film-analog.matinee",
+      "line": "Dense teal shadows, soft amber light",
       "lut": null,
       "name": "Matinee",
       "nearestFree": "cinematic.opening-night",
@@ -567,6 +575,7 @@
     {
       "collection": "film-analog",
       "id": "film-analog.peel-apart",
+      "line": "Pale pastels, milky shadows",
       "lut": null,
       "name": "Peel Apart",
       "nearestFree": "film-analog.corner-store",
@@ -635,6 +644,7 @@
     {
       "collection": "film-analog",
       "id": "film-analog.seaside-roll",
+      "line": "Airy pastels, sea-glass blues",
       "lut": null,
       "name": "Seaside Roll",
       "nearestFree": "film-analog.night-bus",
@@ -700,6 +710,7 @@
     {
       "collection": "film-analog",
       "id": "film-analog.gas-station",
+      "line": "Green night, glowing reds, heavy grain",
       "lut": null,
       "name": "Gas Station",
       "nearestFree": "film-analog.corner-store",
@@ -767,6 +778,7 @@
     {
       "collection": "film-analog",
       "id": "film-analog.darkroom",
+      "line": "Inky black and white, heavy grain",
       "lut": null,
       "name": "Darkroom",
       "nearestFree": "film-analog.contact-sheet",
@@ -828,6 +840,7 @@
     {
       "collection": "film-analog",
       "id": "film-analog.half-frame",
+      "line": "Coarse warm grain, softened detail",
       "lut": null,
       "name": "Half Frame",
       "nearestFree": "film-analog.linen",
@@ -893,6 +906,7 @@
     {
       "collection": "film-analog",
       "id": "film-analog.postcard",
+      "line": "Vivid blue skies, sunny colour",
       "lut": null,
       "name": "Postcard",
       "nearestFree": "film-analog.linen",
@@ -958,6 +972,7 @@
     {
       "collection": "film-analog",
       "id": "film-analog.amber-leader",
+      "line": "Orange light leak, golden warmth",
       "lut": null,
       "name": "Amber Leader",
       "nearestFree": "film-analog.sunday-roll",
@@ -1026,9 +1041,10 @@
     {
       "collection": "film-analog",
       "id": "film-analog.silver-kept",
+      "line": "Nearly grey, hard and gritty",
       "lut": null,
       "name": "Silver Kept",
-      "nearestFree": "cinematic.last-reel-2",
+      "nearestFree": "nocturne.nocturne",
       "params": {
         "film": {
           "black": [
@@ -1091,6 +1107,7 @@
     {
       "collection": "film-analog",
       "id": "film-analog.keepsake",
+      "line": "Faded pink warmth, specks of dust",
       "lut": null,
       "name": "Keepsake",
       "nearestFree": "film-analog.linen",
@@ -1159,6 +1176,7 @@
     {
       "collection": "film-analog",
       "id": "film-analog.home-reel",
+      "line": "Dusty, soft, dark at the edges",
       "lut": null,
       "name": "Home Reel",
       "nearestFree": "film-analog.flash-run",
@@ -1226,6 +1244,7 @@
     {
       "collection": "film-analog",
       "id": "film-analog.cross-street",
+      "line": "Yellow-green light, deep blue shadows",
       "lut": null,
       "name": "Cross Street",
       "nearestFree": "film-analog.flash-run",
@@ -1290,6 +1309,7 @@
     {
       "collection": "film-analog",
       "id": "film-analog.box-camera",
+      "line": "Very dark corners, soft focus",
       "lut": null,
       "name": "Box Camera",
       "nearestFree": "film-analog.flash-run",
@@ -1359,6 +1379,7 @@
     {
       "collection": "film-analog",
       "id": "film-analog.snowmelt",
+      "line": "Pale cool blues, quiet colour",
       "lut": null,
       "name": "Snowmelt",
       "nearestFree": "film-analog.night-bus",
@@ -1424,6 +1445,7 @@
     {
       "collection": "film-analog",
       "id": "film-analog.plate-glass",
+      "line": "Sepia tones, dark edges, dust",
       "lut": null,
       "name": "Plate Glass",
       "nearestFree": "noir.silver-gelatin",
@@ -1485,6 +1507,7 @@
     {
       "collection": "film-analog",
       "id": "film-analog.past-date",
+      "line": "Pink-violet haze, heavy grain",
       "lut": null,
       "name": "Past Date",
       "nearestFree": "film-analog.night-bus",
@@ -1555,6 +1578,7 @@
     {
       "collection": "film-analog",
       "id": "film-analog.red-room",
+      "line": "Everything in red and orange",
       "lut": null,
       "name": "Red Room",
       "nearestFree": "glow.candlelight",
@@ -1620,6 +1644,7 @@
     {
       "collection": "cinematic",
       "id": "cinematic.opening-night",
+      "line": "Teal shadows, amber skin",
       "lut": null,
       "name": "Opening Night",
       "params": {
@@ -1683,6 +1708,7 @@
     {
       "collection": "cinematic",
       "id": "cinematic.last-reel-2",
+      "line": "Silvery colour, hard contrast",
       "lut": null,
       "name": "Last Reel",
       "params": {
@@ -1719,6 +1745,7 @@
             1.05,
             1.08
           ],
+          "skin": 0.9,
           "softness": 0.0,
           "white": [
             0.97,
@@ -1748,6 +1775,7 @@
     {
       "collection": "cinematic",
       "id": "cinematic.pastel-set",
+      "line": "Powder pink light, mint shadows",
       "lut": null,
       "name": "Pastel Set",
       "nearestFree": "seasons.first-snow",
@@ -1814,6 +1842,7 @@
     {
       "collection": "cinematic",
       "id": "cinematic.underpass",
+      "line": "Orange street light, dark green shadows",
       "lut": null,
       "name": "Underpass",
       "nearestFree": "film-analog.sunday-roll",
@@ -1881,6 +1910,7 @@
     {
       "collection": "cinematic",
       "id": "cinematic.night-shoot-2",
+      "line": "Daylight turned to blue night",
       "lut": null,
       "name": "Night Shoot",
       "nearestFree": "nocturne.nocturne",
@@ -1946,6 +1976,7 @@
     {
       "collection": "noir",
       "id": "noir.graphite",
+      "line": "Black and white with bright skin",
       "lut": null,
       "name": "Graphite",
       "params": {
@@ -2016,6 +2047,7 @@
     {
       "collection": "noir",
       "id": "noir.silver-gelatin",
+      "line": "Black and white on warm paper",
       "lut": null,
       "name": "Silver Gelatin",
       "params": {
@@ -2087,6 +2119,7 @@
     {
       "collection": "noir",
       "id": "noir.blue-plate",
+      "line": "Black and white with pale skies",
       "lut": null,
       "name": "Blue Plate",
       "nearestFree": "film-analog.contact-sheet",
@@ -2159,6 +2192,7 @@
     {
       "collection": "noir",
       "id": "noir.chalk-2",
+      "line": "Almost white, only outlines remain",
       "lut": null,
       "name": "Chalk",
       "nearestFree": "noir.graphite",
@@ -2234,6 +2268,7 @@
     {
       "collection": "noir",
       "id": "noir.onyx-2",
+      "line": "Almost black, lit in the middle",
       "lut": null,
       "name": "Onyx",
       "nearestFree": "film-analog.contact-sheet",
@@ -2306,6 +2341,7 @@
     {
       "collection": "haze",
       "id": "haze.chiffon",
+      "line": "Bright, milky, gently blurred",
       "lut": null,
       "name": "Chiffon",
       "params": {
@@ -2383,6 +2419,7 @@
     {
       "collection": "haze",
       "id": "haze.velours",
+      "line": "Matte, faded, warm whites",
       "lut": null,
       "name": "Velours",
       "params": {
@@ -2449,6 +2486,7 @@
     {
       "collection": "haze",
       "id": "haze.morning-room-2",
+      "line": "Golden light from the left",
       "lut": null,
       "name": "Morning Room",
       "nearestFree": "haze.velours",
@@ -2524,9 +2562,10 @@
     {
       "collection": "haze",
       "id": "haze.low-cloud",
+      "line": "Grey-blue fog from above",
       "lut": null,
       "name": "Low Cloud",
-      "nearestFree": "film-analog.night-bus",
+      "nearestFree": "seasons.frost",
       "params": {
         "film": {
           "black": [
@@ -2600,9 +2639,10 @@
     {
       "collection": "haze",
       "id": "haze.rain-window",
+      "line": "Cool and muted, blurred edges",
       "lut": null,
       "name": "Rain Window",
-      "nearestFree": "film-analog.night-bus",
+      "nearestFree": "nocturne.nocturne",
       "params": {
         "exposure": -0.08,
         "fade": 0.16,
@@ -2679,6 +2719,7 @@
     {
       "collection": "glow",
       "id": "glow.gilt",
+      "line": "Golden glow around bright areas",
       "lut": null,
       "name": "Gilt",
       "params": {
@@ -2755,6 +2796,7 @@
     {
       "collection": "glow",
       "id": "glow.candlelight",
+      "line": "Dark room, warm orange glow",
       "lut": null,
       "name": "Candlelight",
       "params": {
@@ -2829,6 +2871,7 @@
     {
       "collection": "glow",
       "id": "glow.lumi\u00e8re",
+      "line": "White glow, soft lifted shadows",
       "lut": null,
       "name": "Lumi\u00e8re",
       "nearestFree": "haze.chiffon",
@@ -2904,6 +2947,7 @@
     {
       "collection": "glow",
       "id": "glow.champagne-2",
+      "line": "Stars on small bright lights",
       "lut": null,
       "name": "Champagne",
       "nearestFree": "film-analog.flash-run",
@@ -2981,6 +3025,7 @@
     {
       "collection": "glow",
       "id": "glow.eclipse",
+      "line": "Red glow around bright edges",
       "lut": null,
       "name": "Eclipse",
       "nearestFree": "film-analog.flash-run",
@@ -3057,6 +3102,7 @@
     {
       "collection": "retro",
       "id": "retro.rewind",
+      "line": "Colour fringes, hard outlines",
       "lut": null,
       "name": "Rewind",
       "params": {
@@ -3094,7 +3140,7 @@
             0.98,
             1.06
           ],
-          "softness": 0.8,
+          "softness": 0.0,
           "white": [
             0.99,
             0.99,
@@ -3133,6 +3179,7 @@
     {
       "collection": "retro",
       "id": "retro.tracking-2",
+      "line": "Torn band, white tape noise",
       "lut": null,
       "name": "Tracking",
       "params": {
@@ -3170,7 +3217,7 @@
             0.96,
             1.08
           ],
-          "softness": 0.9,
+          "softness": 0.0,
           "white": [
             0.92,
             0.96,
@@ -3208,6 +3255,7 @@
     {
       "collection": "retro",
       "id": "retro.third-copy",
+      "line": "Faded pink with doubled edges",
       "lut": null,
       "name": "Third Copy",
       "nearestFree": "haze.velours",
@@ -3246,7 +3294,7 @@
             0.96,
             0.98
           ],
-          "softness": 1.0,
+          "softness": 0.0,
           "white": [
             0.94,
             0.84,
@@ -3285,6 +3333,7 @@
     {
       "collection": "retro",
       "id": "retro.arcade-2",
+      "line": "Screen lines, glowing colour stripes",
       "lut": null,
       "name": "Arcade",
       "nearestFree": "retro.rewind",
@@ -3361,6 +3410,7 @@
     {
       "collection": "retro",
       "id": "retro.two-megapixels",
+      "line": "Cold flash, over-sharp edges",
       "lut": null,
       "name": "Two Megapixels",
       "nearestFree": "cinematic.last-reel-2",
@@ -3434,6 +3484,7 @@
     {
       "collection": "riviera",
       "id": "riviera.riviera",
+      "line": "White stone, turquoise sea",
       "lut": null,
       "name": "Riviera",
       "params": {
@@ -3498,6 +3549,7 @@
     {
       "collection": "riviera",
       "id": "riviera.lido",
+      "line": "Pool blue over everything",
       "lut": null,
       "name": "Lido",
       "params": {
@@ -3562,6 +3614,7 @@
     {
       "collection": "riviera",
       "id": "riviera.limoncello",
+      "line": "Lemon-yellow light",
       "lut": null,
       "name": "Limoncello",
       "nearestFree": "glow.gilt",
@@ -3627,6 +3680,7 @@
     {
       "collection": "riviera",
       "id": "riviera.terracotta",
+      "line": "Clay reds, olive greens",
       "lut": null,
       "name": "Terracotta",
       "nearestFree": "film-analog.sunday-roll",
@@ -3694,6 +3748,7 @@
     {
       "collection": "riviera",
       "id": "riviera.late-sun",
+      "line": "Low gold sun, plum shadows",
       "lut": null,
       "name": "Late Sun",
       "nearestFree": "film-analog.sunday-roll",
@@ -3768,10 +3823,11 @@
     {
       "collection": "nocturne",
       "id": "nocturne.nocturne",
+      "line": "Moonlit silver blue, little colour",
       "lut": null,
       "name": "Nocturne",
       "params": {
-        "exposure": -0.12,
+        "exposure": -0.05,
         "film": {
           "black": [
             0.0005,
@@ -3804,6 +3860,7 @@
             0.72,
             0.84
           ],
+          "skin": 1.0,
           "softness": 0.0,
           "white": [
             0.9,
@@ -3833,10 +3890,11 @@
     {
       "collection": "nocturne",
       "id": "nocturne.velvet-hour-2",
+      "line": "Wine-red dark, warm skin",
       "lut": null,
       "name": "Velvet Hour",
       "params": {
-        "exposure": -0.1,
+        "exposure": 0.02,
         "film": {
           "black": [
             0.008,
@@ -3866,9 +3924,10 @@
           "halationSize": 1.0,
           "mid": [
             0.9,
-            0.46,
-            0.46
+            0.54,
+            0.52
           ],
+          "skin": 0.85,
           "softness": 0.0,
           "white": [
             0.95,
@@ -3899,6 +3958,7 @@
     {
       "collection": "nocturne",
       "id": "nocturne.lamplight",
+      "line": "Amber lamps, deep blue shadows",
       "lut": null,
       "name": "Lamplight",
       "nearestFree": "cinematic.opening-night",
@@ -3965,9 +4025,10 @@
     {
       "collection": "nocturne",
       "id": "nocturne.neon-rain",
+      "line": "Magenta glow, violet night",
       "lut": null,
       "name": "Neon Rain",
-      "nearestFree": "seasons.frost",
+      "nearestFree": "nocturne.nocturne",
       "params": {
         "exposure": 0.04,
         "film": {
@@ -4043,6 +4104,7 @@
     {
       "collection": "nocturne",
       "id": "nocturne.last-train",
+      "line": "Flat green tube light",
       "lut": null,
       "name": "Last Train",
       "nearestFree": "film-analog.corner-store",
@@ -4112,6 +4174,7 @@
     {
       "collection": "prism",
       "id": "prism.prism",
+      "line": "Rainbow fringes towards the edges",
       "lut": null,
       "name": "Prism",
       "params": {
@@ -4181,6 +4244,7 @@
     {
       "collection": "prism",
       "id": "prism.spectre-2",
+      "line": "Rainbow across the lower corner",
       "lut": null,
       "name": "Spectre",
       "params": {
@@ -4233,7 +4297,7 @@
           ],
           "mist": 0.12,
           "mistSize": 0.8,
-          "spectrum": 0.62
+          "spectrum": 0.44
         },
         "warmth": 0.03
       },
@@ -4255,6 +4319,7 @@
     {
       "collection": "prism",
       "id": "prism.double-take",
+      "line": "Two pale copies beside the subject",
       "lut": null,
       "name": "Double Take",
       "nearestFree": "film-analog.linen",
@@ -4300,8 +4365,7 @@
           ]
         },
         "optics": {
-          "ghost": 1.0,
-          "split": 0.3
+          "ghost": 1.0
         },
         "vignette": 0.1,
         "warmth": 0.04
@@ -4324,9 +4388,10 @@
     {
       "collection": "prism",
       "id": "prism.electric-rose-2",
+      "line": "Pink light left, cyan right",
       "lut": null,
       "name": "Electric Rose",
-      "nearestFree": "seasons.frost",
+      "nearestFree": "nocturne.nocturne",
       "params": {
         "exposure": 0.12,
         "film": {
@@ -4403,6 +4468,7 @@
     {
       "collection": "prism",
       "id": "prism.glasshouse-2",
+      "line": "Mirrored facets around the middle",
       "lut": null,
       "name": "Glasshouse",
       "nearestFree": "prism.prism",
@@ -4471,6 +4537,7 @@
     {
       "collection": "seasons",
       "id": "seasons.first-snow",
+      "line": "Bright, cool, almost white",
       "lut": null,
       "name": "First Snow",
       "params": {
@@ -4535,6 +4602,7 @@
     {
       "collection": "seasons",
       "id": "seasons.frost",
+      "line": "Icy blue, frosted at the edges",
       "lut": null,
       "name": "Frost",
       "params": {
@@ -4546,8 +4614,8 @@
             0.02
           ],
           "contrast": [
-            1.78,
-            1.62,
+            1.74,
+            1.6,
             1.36
           ],
           "couplers": [
@@ -4567,9 +4635,9 @@
           "halation": 0.0,
           "halationSize": 1.0,
           "mid": [
-            0.72,
-            0.96,
-            1.28
+            0.76,
+            0.97,
+            1.24
           ],
           "softness": 0.0,
           "white": [
@@ -4578,8 +4646,18 @@
             1.0
           ]
         },
-        "vignette": 0.1,
-        "warmth": -0.36
+        "optics": {
+          "edgeBlur": 1.0,
+          "mistSize": 1.5,
+          "veil": 0.1,
+          "veilShape": 3,
+          "veilTint": [
+            0.62,
+            0.8,
+            1.0
+          ]
+        },
+        "warmth": -0.34
       },
       "swatch": [
         "#A8CCF0",
@@ -4592,29 +4670,31 @@
         "ice",
         "blue",
         "hard light",
-        "cold"
+        "cold",
+        "frosted glass"
       ],
       "tier": "free"
     },
     {
       "collection": "seasons",
       "id": "seasons.valentine",
+      "line": "Rose light, soft pink glow",
       "lut": null,
       "name": "Valentine",
       "nearestFree": "riviera.riviera",
       "params": {
-        "exposure": 0.18,
-        "fade": 0.12,
+        "exposure": 0.16,
+        "fade": 0.08,
         "film": {
           "black": [
-            0.014,
+            0.012,
             0.004,
             0.01
           ],
           "contrast": [
-            1.18,
-            1.3,
-            1.2
+            1.22,
+            1.32,
+            1.22
           ],
           "couplers": [
             1.08,
@@ -4633,28 +4713,41 @@
           "halation": 0.0,
           "halationSize": 1.0,
           "mid": [
-            1.34,
-            0.86,
-            1.02
+            1.3,
+            0.9,
+            1.0
           ],
           "softness": 0.0,
           "white": [
             1.0,
-            0.88,
+            0.89,
             0.91
           ]
         },
         "optics": {
-          "bloom": 0.45,
-          "bloomSize": 1.3,
-          "bloomThreshold": 0.2,
+          "bloom": 0.55,
+          "bloomSize": 1.5,
+          "bloomThreshold": 0.18,
           "bloomTint": [
             1.0,
+            0.6,
+            0.7
+          ],
+          "gel": 0.55,
+          "gelLeft": [
+            1.5,
             0.62,
+            1.0
+          ],
+          "gelRight": [
+            1.24,
+            0.98,
             0.72
-          ]
+          ],
+          "mist": 0.24,
+          "mistSize": 1.2
         },
-        "tint": 0.3,
+        "tint": 0.22,
         "warmth": 0.08
       },
       "swatch": [
@@ -4675,21 +4768,22 @@
     {
       "collection": "seasons",
       "id": "seasons.harvest",
+      "line": "Low amber sun, floating dust",
       "lut": null,
       "name": "Harvest",
-      "nearestFree": "film-analog.sunday-roll",
+      "nearestFree": "glow.gilt",
       "params": {
-        "exposure": 0.06,
+        "exposure": 0.02,
         "film": {
           "black": [
-            0.014,
-            0.006,
+            0.012,
+            0.005,
             0.003
           ],
           "contrast": [
-            1.34,
-            1.34,
-            1.46
+            1.4,
+            1.38,
+            1.48
           ],
           "couplers": [
             0.74,
@@ -4703,15 +4797,16 @@
             0.9
           ],
           "density": 0.3,
-          "dust": 0.0,
+          "dust": 0.42,
           "grainChroma": 0.35,
           "halation": 0.0,
           "halationSize": 1.0,
           "mid": [
-            1.12,
+            1.08,
             0.78,
-            0.4
+            0.42
           ],
+          "skin": 0.3,
           "softness": 0.0,
           "white": [
             0.98,
@@ -4719,9 +4814,26 @@
             0.58
           ]
         },
-        "grain": 0.1,
-        "vignette": 0.16,
-        "warmth": 0.22
+        "grain": 0.16,
+        "optics": {
+          "bloom": 0.45,
+          "bloomSize": 1.6,
+          "bloomThreshold": 0.25,
+          "bloomTint": [
+            1.0,
+            0.66,
+            0.26
+          ],
+          "veil": 0.1,
+          "veilShape": 2,
+          "veilTint": [
+            1.0,
+            0.56,
+            0.14
+          ]
+        },
+        "vignette": 0.2,
+        "warmth": 0.2
       },
       "swatch": [
         "#D08A30",
@@ -4734,18 +4846,20 @@
         "fall",
         "brown",
         "gold",
-        "leaves"
+        "leaves",
+        "low sun"
       ],
       "tier": "member"
     },
     {
       "collection": "seasons",
       "id": "seasons.evergreen",
+      "line": "Pine greens under mist",
       "lut": null,
       "name": "Evergreen",
-      "nearestFree": "film-analog.flash-run",
+      "nearestFree": "film-analog.corner-store",
       "params": {
-        "exposure": 0.12,
+        "exposure": 0.04,
         "film": {
           "black": [
             0.001,
@@ -4753,9 +4867,9 @@
             0.007
           ],
           "contrast": [
-            1.62,
-            1.4,
-            1.46
+            1.66,
+            1.42,
+            1.48
           ],
           "couplers": [
             1.1,
@@ -4775,19 +4889,31 @@
           "halationSize": 1.0,
           "mid": [
             0.8,
-            0.86,
-            0.66
+            0.88,
+            0.7
           ],
+          "skin": 0.5,
           "softness": 0.0,
           "white": [
-            0.98,
-            0.94,
-            0.82
+            0.96,
+            0.95,
+            0.84
+          ]
+        },
+        "optics": {
+          "mist": 0.12,
+          "mistSize": 1.6,
+          "veil": 0.07,
+          "veilShape": 1,
+          "veilTint": [
+            0.34,
+            0.5,
+            0.42
           ]
         },
         "tint": -0.14,
-        "vignette": 0.2,
-        "warmth": 0.04
+        "vignette": 0.24,
+        "warmth": 0.02
       },
       "swatch": [
         "#4E7A5A",
@@ -4799,28 +4925,30 @@
         "winter",
         "green",
         "forest",
-        "pine"
+        "pine",
+        "mist"
       ],
       "tier": "member"
     },
     {
       "collection": "seasons",
       "id": "seasons.mulled",
+      "line": "Wine reds and firelight",
       "lut": null,
       "name": "Mulled",
-      "nearestFree": "film-analog.sunday-roll",
+      "nearestFree": "glow.candlelight",
       "params": {
-        "exposure": 0.1,
+        "exposure": 0.02,
         "film": {
           "black": [
-            0.016,
+            0.014,
             0.002,
-            0.018
+            0.014
           ],
           "contrast": [
-            1.3,
-            1.58,
-            1.24
+            1.36,
+            1.6,
+            1.28
           ],
           "couplers": [
             1.1,
@@ -4836,13 +4964,14 @@
           "density": 0.4,
           "dust": 0.0,
           "grainChroma": 0.35,
-          "halation": 0.0,
-          "halationSize": 1.0,
+          "halation": 0.6,
+          "halationSize": 1.8,
           "mid": [
-            1.22,
-            0.68,
-            0.66
+            1.16,
+            0.66,
+            0.62
           ],
+          "skin": 0.5,
           "softness": 0.0,
           "white": [
             1.0,
@@ -4850,8 +4979,18 @@
             0.58
           ]
         },
-        "tint": 0.14,
-        "vignette": 0.18,
+        "optics": {
+          "bloom": 0.95,
+          "bloomSize": 1.8,
+          "bloomThreshold": 0.12,
+          "bloomTint": [
+            1.0,
+            0.36,
+            0.14
+          ]
+        },
+        "tint": 0.12,
+        "vignette": 0.55,
         "warmth": 0.2
       },
       "swatch": [
@@ -4864,13 +5003,15 @@
         "winter",
         "wine",
         "spice",
-        "red"
+        "red",
+        "fireside"
       ],
       "tier": "member"
     },
     {
       "collection": "seasons",
       "id": "seasons.new-year-2",
+      "line": "Gold stars on midnight dark",
       "lut": null,
       "name": "New Year",
       "nearestFree": "cinematic.opening-night",
