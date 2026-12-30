@@ -481,56 +481,6 @@
         }
       }
     },
-    "Free for %lld days, then %@ per year. Cancel anytime in Settings." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld gün ücretsiz, sonrasında yılda %@. Ayarlar'dan istediğin zaman iptal edebilirsin."
-          }
-        }
-      }
-    },
-    "Free for %lld days, then %@ per week. Cancel anytime in Settings." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld gün ücretsiz, sonrasında haftada %@. Ayarlar'dan istediğin zaman iptal edebilirsin."
-          }
-        }
-      }
-    },
-    "%@ per year. Renews automatically. Cancel anytime in Settings." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Yılda %@. Otomatik olarak yenilenir. Ayarlar'dan istediğin zaman iptal edebilirsin."
-          }
-        }
-      }
-    },
-    "%@ per week. Renews automatically. Cancel anytime in Settings." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Haftada %@. Otomatik olarak yenilenir. Ayarlar'dan istediğin zaman iptal edebilirsin."
-          }
-        }
-      }
-    },
-    "Start %lld-day free trial" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld günlük ücretsiz denemeyi başlat"
-          }
-        }
-      }
-    },
     "The purchase didn't go through. You haven't been charged." : {
       "localizations" : {
         "tr" : {
@@ -5191,16 +5141,6 @@
         }
       }
     },
-    "Membership starts. Cancel at least a day before and you pay nothing." : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Üyelik başlar. En az bir gün önce iptal edersen ödeme yok."
-          }
-        }
-      }
-    },
     "If you'd rather not continue, cancel in Settings at least a day before and you won't be charged." : {
       "localizations" : {
         "tr" : {
@@ -6427,6 +6367,416 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Paylaşılamadı. Lütfen tekrar dene."
+          }
+        }
+      }
+    },
+    "First %lld days free. First payment on %@." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İlk %lld gün ücretsiz. İlk ödeme: %@."
+          }
+        }
+      }
+    },
+    "The first payment is today." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İlk ödeme bugün alınır."
+          }
+        }
+      }
+    },
+    "AURUM works without membership too: free looks, saved up to 2048 px with a small mark." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AURUM üyelik olmadan da çalışır: ücretsiz görünümler, en fazla 2048 piksel ve küçük bir filigranla kaydedilir."
+          }
+        }
+      }
+    },
+    "Membership starts and %@ is charged. Cancel at least a day before and you pay nothing." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Üyelik başlar ve %@ ödenir. En az bir gün önce iptal edersen ödeme yok."
+          }
+        }
+      }
+    },
+    "Renews every year. Cancel anytime in Settings." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Her yıl yenilenir. Ayarlar'dan istediğin zaman iptal et."
+          }
+        }
+      }
+    },
+    "Renews every week. Cancel anytime in Settings." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Her hafta yenilenir. Ayarlar'dan istediğin zaman iptal et."
+          }
+        }
+      }
+    },
+    "Light" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Işık"
+          }
+        }
+      }
+    },
+    "Detail" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Detay"
+          }
+        }
+      }
+    },
+    "Colour mix" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Renk karışımı"
+          }
+        }
+      }
+    },
+    "Curve" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eğri"
+          }
+        }
+      }
+    },
+    "Split tone" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bölünmüş ton"
+          }
+        }
+      }
+    },
+    "Hue" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Renk tonu"
+          }
+        }
+      }
+    },
+    "Lightness" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Açıklık"
+          }
+        }
+      }
+    },
+    "Red" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kırmızı"
+          }
+        }
+      }
+    },
+    "Orange" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turuncu"
+          }
+        }
+      }
+    },
+    "Yellow" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sarı"
+          }
+        }
+      }
+    },
+    "Green" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yeşil"
+          }
+        }
+      }
+    },
+    "Aqua" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Camgöbeği"
+          }
+        }
+      }
+    },
+    "Blue" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mavi"
+          }
+        }
+      }
+    },
+    "Purple" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mor"
+          }
+        }
+      }
+    },
+    "Magenta" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Macenta"
+          }
+        }
+      }
+    },
+    "All" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tümü"
+          }
+        }
+      }
+    },
+    "Midtones" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Orta tonlar"
+          }
+        }
+      }
+    },
+    "Soft contrast" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yumuşak kontrast"
+          }
+        }
+      }
+    },
+    "Deep" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Derin"
+          }
+        }
+      }
+    },
+    "Faded" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Soluk"
+          }
+        }
+      }
+    },
+    "Lifted" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aydınlık"
+          }
+        }
+      }
+    },
+    "Pairs" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hazır"
+          }
+        }
+      }
+    },
+    "Balance" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Denge"
+          }
+        }
+      }
+    },
+    "Strength" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Güç"
+          }
+        }
+      }
+    },
+    "Teal and amber" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Petrol ve kehribar"
+          }
+        }
+      }
+    },
+    "Blue and gold" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mavi ve altın"
+          }
+        }
+      }
+    },
+    "Violet and peach" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menekşe ve şeftali"
+          }
+        }
+      }
+    },
+    "Forest and rose" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Orman ve gül"
+          }
+        }
+      }
+    },
+    "Sepia" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sepya"
+          }
+        }
+      }
+    },
+    "Moonlight" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ay ışığı"
+          }
+        }
+      }
+    },
+    "Back to Adjust" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ayarlara dön"
+          }
+        }
+      }
+    },
+    "Tap the photo to pick its colour" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rengini seçmek için fotoğrafa dokun"
+          }
+        }
+      }
+    },
+    "There's hardly any colour there. Try another spot." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Orada neredeyse hiç renk yok. Başka bir yere dokun."
+          }
+        }
+      }
+    },
+    "Shadow colour" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gölge rengi"
+          }
+        }
+      }
+    },
+    "Highlight colour" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vurgu rengi"
           }
         }
       }

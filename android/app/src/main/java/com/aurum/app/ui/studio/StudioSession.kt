@@ -27,6 +27,8 @@ import com.aurum.core.AutoFix
 import com.aurum.core.AutoSuggestion
 import com.aurum.core.AutoSuggestions
 import com.aurum.core.BrushMask
+import com.aurum.core.ColorCube
+import com.aurum.core.ColourTool
 import com.aurum.core.CropFrame
 import com.aurum.core.CropSpec
 import com.aurum.core.EditDocument
@@ -110,6 +112,10 @@ class StudioSession(
     var collectionID by mutableStateOf(
         initial.lookApplications.lastOrNull()?.let { container.catalog.look(it.lookID)?.collection } ?: container.catalog.collections.firstOrNull()?.id ?: "",
     )
+    /** Where the person is in Adjust. */
+    val fine = FineColour()
+    /** Adjust has one of its fine controls open. */
+    val openColourTool: ColourTool? get() = fine.tool.takeIf { tool == StudioTool.adjust }
     /** True while the straighten control is moving; the crop stage lays a finer grid over the photo. */
     var isStraightening by mutableStateOf(false)
     private var chosenOverlayID by mutableStateOf<UUID?>(null)
@@ -396,6 +402,44 @@ class StudioSession(
         commit(document.withTouch(PhotoTouch(PhotoTouch.Kind.remove, mask = BrushMask(strokes = listOf(stroke)))))
     }
 
+    /** The photo as the colour mix finds it: with the look and the plain adjustments, before the fine ones. */
+    private var mixGround: MixGround? = null
+    private class MixGround(val photo: Bitmap, val operations: List<EditOperation>, val crop: CropSpec, val picture: Bitmap)
+
+    /** The colour at [point] of the cropped photo, as the colour mix finds it. */
+    suspend fun colourAt(point: NormalizedPoint): Triple<Double, Double, Double>? {
+        val photo = touched?.second ?: base ?: return null
+        val plain = document.withAdjustments(ColourTool.entries.fold(document.adjustments) { a, tool -> tool.reset(a) })
+        val ground = mixGround?.takeIf { it.photo === photo && it.operations == plain.operations && it.crop == plain.crop }?.picture ?: run {
+            val small = withContext(Dispatchers.Default) { EditRendering.scaledCopy(photo, MIX_SIZE) }
+            val picture = grade(plain, small)
+            withContext(Dispatchers.Default) { EditRendering.crop(picture, plain.crop) }.also { mixGround = MixGround(photo, plain.operations, plain.crop, it) }
+        }
+        // An average of the few pixels under a fingertip, so that grain has no say.
+        val cx = (point.x * (ground.width - 1)).toInt()
+        val cy = (point.y * (ground.height - 1)).toInt()
+        val sum = LongArray(3)
+        var count = 0
+        for (y in cy - 3..cy + 3) for (x in cx - 3..cx + 3) {
+            if (x !in 0 until ground.width || y !in 0 until ground.height) continue
+            val c = ground.getPixel(x, y)
+            sum[0] += ((c shr 16) and 0xff).toLong()
+            sum[1] += ((c shr 8) and 0xff).toLong()
+            sum[2] += (c and 0xff).toLong()
+            count++
+        }
+        if (count == 0) return null
+        return Triple(sum[0] / 255.0 / count, sum[1] / 255.0 / count, sum[2] / 255.0 / count)
+    }
+
+    /** Chooses the colour under a finger on the photo for the colour mix. */
+    fun pickColour(point: NormalizedPoint) {
+        scope.launch {
+            val (r, g, b) = colourAt(point) ?: return@launch
+            fine.picked(point, ColorCube.band(r, g, b))
+        }
+    }
+
     /** Told by the canvas when the photo is close enough for the preview's pixels to show. */
     fun setZoomed(zoomed: Boolean) {
         isZoomed.value = zoomed
@@ -466,6 +510,9 @@ class StudioSession(
         history.commit(doc)
         publish(history.current)
     }
+
+    /** True from the first movement of a finger until it is done. */
+    val isInteracting: Boolean get() = history.isInTransaction
 
     /** Starts a continuous edit (a slider drag or a gesture). */
     fun begin() {
@@ -746,5 +793,6 @@ class StudioSession(
         const val SAVED_LOOKS = "__saved"
         private const val PICTURE_SIZE = 900
         private const val FIX_SIZE = 240
+        private const val MIX_SIZE = 480
     }
 }

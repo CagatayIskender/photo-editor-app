@@ -8,10 +8,6 @@
     <string name="s_is_a_member_look">%s bir üye görünümü</string>
     <string name="s_is_a_member_move_preview_freely_membership_is_as">%s bir üye hareketi. Dilediğince önizle; üyelik yalnızca kaydederken istenir.</string>
     <string name="s_layout_lld_photos">%1$s düzeni, %2$d fotoğraf</string>
-    <string name="s_per_week_renews_automatically_cancel_anytime_in">Haftada %s. Otomatik olarak yenilenir. Google Play\'den istediğin zaman iptal edebilirsin.</string>
-    <string name="s_per_week_renews_automatically_cancel_anytime_in_980a2f">Haftada %s. Otomatik olarak yenilenir. Ayarlar\'dan istediğin zaman iptal edebilirsin.</string>
-    <string name="s_per_year_renews_automatically_cancel_anytime_in">Yılda %s. Otomatik olarak yenilenir. Google Play\'den istediğin zaman iptal edebilirsin.</string>
-    <string name="s_per_year_renews_automatically_cancel_anytime_in_bd9d10">Yılda %s. Otomatik olarak yenilenir. Ayarlar\'dan istediğin zaman iptal edebilirsin.</string>
     <string name="s_s">%s sn</string>
     <string name="s_members_only">%s, yalnızca üyelere</string>
     <string name="s_lld_couldn_t_be_opened_or_saved_the_others_are_s">%d kare açılamadı veya kaydedilemedi. Diğerleri güvende.</string>
@@ -52,6 +48,7 @@
     <string name="s_aurum_may_not_see_this_one_in_settings_let_it_se">AURUM\'un bunu görme izni yok. Ayarlar\'dan bütün fotoğraflara izin ver ya da Fotoğraflar uygulamasında aç.</string>
     <string name="s_aurum_needs_permission_to_add_photos_you_can_all">AURUM\'un fotoğraf ekleyebilmesi için izne ihtiyacı var. Ayarlar\'dan izin verebilirsin.</string>
     <string name="s_aurum_needs_permission_to_add_videos_you_can_all">AURUM\'un video ekleyebilmesi için izin gerekiyor. Bunu Ayarlar\'dan verebilirsin.</string>
+    <string name="s_aurum_works_without_membership_too_free_looks_sa">AURUM üyelik olmadan da çalışır: ücretsiz görünümler, en fazla 2048 piksel ve küçük bir filigranla kaydedilir.</string>
     <string name="s_above">Yukarıdan</string>
     <string name="s_actual_size">Gerçek boyut</string>
     <string name="s_add_a_photo">Bir fotoğraf ekle</string>
@@ -64,6 +61,7 @@
     <string name="s_after">Sonra</string>
     <string name="s_after_hours">Gece Mesaisi</string>
     <string name="s_airy_pastels_sea_glass_blues">Ferah pasteller, deniz camı mavileri</string>
+    <string name="s_all">Tümü</string>
     <string name="s_all_lld">Tümü %d</string>
     <string name="s_all_lld_looks_without_the_2048_px_limit_or_the_m">%d görünümün tamamı. 2048 piksel sınırı yok, filigran yok.</string>
     <string name="s_all_faces">Tüm yüzler</string>
@@ -73,14 +71,17 @@
     <string name="s_also_waiting">Bekleyen diğer kareler</string>
     <string name="s_amber_lamps_deep_blue_shadows">Kehribar lambalar, koyu mavi gölgeler</string>
     <string name="s_applies_a_light_natural_retouch">Hafif, doğal bir rötuş uygular</string>
+    <string name="s_aqua">Camgöbeği</string>
     <string name="s_aspect">En-boy</string>
     <string name="s_atelier">Atölye</string>
     <string name="s_atelier_diary">Atölye Günlüğü</string>
     <string name="s_automatic">Otomatik</string>
     <string name="s_back">Geri</string>
+    <string name="s_back_to_adjust">Ayarlara dön</string>
     <string name="s_back_to_the_six_frames">Altı kareye dön</string>
     <string name="s_background">Arka plan</string>
     <string name="s_background_colour">Arka plan rengi</string>
+    <string name="s_balance">Denge</string>
     <string name="s_balance_colour">Rengi dengele</string>
     <string name="s_before">Önce</string>
     <string name="s_before_and_after">Önce ve sonra</string>
@@ -92,7 +93,9 @@
     <string name="s_black_and_white_with_feeling">Siyah beyaz ve duygulu.</string>
     <string name="s_blacks">Siyahlar</string>
     <string name="s_blemishes">Lekeler</string>
+    <string name="s_blue">Mavi</string>
     <string name="s_blue_hour">Mavi Saat</string>
+    <string name="s_blue_and_gold">Mavi ve altın</string>
     <string name="s_blur_amount">Bulanıklık miktarı</string>
     <string name="s_blur_background">Arka planı bulanıklaştır</string>
     <string name="s_blush">Pudra</string>
@@ -153,6 +156,7 @@
     <string name="s_colour">Renk</string>
     <string name="s_colour_f95138">Renk %s</string>
     <string name="s_colour_fringes_hard_outlines">Renk saçakları, sert kenar çizgileri</string>
+    <string name="s_colour_mix">Renk karışımı</string>
     <string name="s_coming_to_android">Yakında Android\'de</string>
     <string name="s_compare_with_the_original">Orijinaliyle karşılaştır</string>
     <string name="s_constellation">Takımyıldız</string>
@@ -174,12 +178,14 @@
     <string name="s_crop">Kırp</string>
     <string name="s_crop_frame">Kırpma çerçevesi</string>
     <string name="s_curtain">Perde</string>
+    <string name="s_curve">Eğri</string>
     <string name="s_cut">Kesme</string>
     <string name="s_cut_to_the_beat">Ritme göre kurgu</string>
     <string name="s_dark_room_warm_orange_glow">Karanlık oda, sıcak turuncu ışıltı</string>
     <string name="s_day_lld">%d. gün</string>
     <string name="s_daylight_turned_to_blue_night">Mavi geceye dönen gün ışığı</string>
     <string name="s_decrease">%s: azalt</string>
+    <string name="s_deep">Derin</string>
     <string name="s_deep_blacks_rich_colour">Derin siyahlar, dolgun renkler</string>
     <string name="s_deep_shadows_and_cool_quiet_light">Derin gölgeler; serin, sessiz bir ışık.</string>
     <string name="s_delete">Sil</string>
@@ -189,6 +195,7 @@
     <string name="s_dense_teal_shadows_soft_amber_light">Yoğun petrol gölgeler, yumuşak kehribar ışık</string>
     <string name="s_depth">Derinlik</string>
     <string name="s_depth_for_a_still">Durağan kareye derinlik</string>
+    <string name="s_detail">Detay</string>
     <string name="s_dip_to_black">Siyaha geçiş</string>
     <string name="s_dismiss_message">Mesajı kapat</string>
     <string name="s_dissolve">Çözülme</string>
@@ -232,6 +239,7 @@
     <string name="s_eyes">Gözler</string>
     <string name="s_featured_collection">ÖNE ÇIKAN KOLEKSİYON</string>
     <string name="s_fade">Soldurma</string>
+    <string name="s_faded">Soluk</string>
     <string name="s_faded_pink_warmth_specks_of_dust">Solmuş pembe sıcaklık, toz benekleri</string>
     <string name="s_faded_pink_with_doubled_edges">Solmuş pembe, çift görünen kenarlar</string>
     <string name="s_features">Detaylar</string>
@@ -251,6 +259,7 @@
     <string name="s_finishing_your_photo">Fotoğrafın tamamlanıyor…</string>
     <string name="s_finishing_your_video">Videon tamamlanıyor…</string>
     <string name="s_fireworks">Havai Fişek</string>
+    <string name="s_first_lld_days_free_first_payment_on">İlk %1$d gün ücretsiz. İlk ödeme: %2$s.</string>
     <string name="s_first_light">İlk Işık</string>
     <string name="s_first_look">İlk Bakış</string>
     <string name="s_fit_to_screen">Ekrana sığdır</string>
@@ -269,14 +278,11 @@
     <string name="s_font_214d5d">Yazı tipi %s</string>
     <string name="s_for_members">Üyelere özel</string>
     <string name="s_forehead">Alın</string>
+    <string name="s_forest_and_rose">Orman ve gül</string>
     <string name="s_frame_lld">%d. kare</string>
     <string name="s_frames">Çerçeveler</string>
     <string name="s_free">Serbest</string>
     <string name="s_free_export_up_to_lld_px_with_a_small_mark">Ücretsiz dışa aktarma: en fazla %1$d px, küçük bir %2$s işaretiyle</string>
-    <string name="s_free_for_lld_days_then_per_week_cancel_anytime_i">%1$d gün ücretsiz, sonrasında haftada %2$s. Google Play\'den istediğin zaman iptal edebilirsin.</string>
-    <string name="s_free_for_lld_days_then_per_week_cancel_anytime_i_5ead1b">%1$d gün ücretsiz, sonrasında haftada %2$s. Ayarlar\'dan istediğin zaman iptal edebilirsin.</string>
-    <string name="s_free_for_lld_days_then_per_year_cancel_anytime_i">%1$d gün ücretsiz, sonrasında yılda %2$s. Google Play\'den istediğin zaman iptal edebilirsin.</string>
-    <string name="s_free_for_lld_days_then_per_year_cancel_anytime_i_37bf7d">%1$d gün ücretsiz, sonrasında yılda %2$s. Ayarlar\'dan istediğin zaman iptal edebilirsin.</string>
     <string name="s_free_to_preview_your_photo_stays_on_your_phone">Önizleme ücretsiz. Fotoğrafın telefonunda kalır.</string>
     <string name="s_free_on_your_phone">Ücretsiz</string>
     <string name="s_from">%s itibarıyla</string>
@@ -298,6 +304,7 @@
     <string name="s_grain">Gren</string>
     <string name="s_grain_soft_light_and_the_colour_of_a_real_roll_t">Gren, yumuşak ışık ve gerçek filmin rengi. Denemek için bir kareye dokun.</string>
     <string name="s_grain_warmth_and_the_honesty_of_a_single_frame">Gren, sıcaklık ve tek bir karenin içtenliği.</string>
+    <string name="s_green">Yeşil</string>
     <string name="s_green_night_glowing_reds_heavy_grain">Yeşil gece, parlayan kırmızılar, yoğun gren</string>
     <string name="s_green_tinted_shadows_visible_grain">Yeşile çalan gölgeler, belirgin gren</string>
     <string name="s_grey_blue_fog_from_above">Yukarıdan inen gri mavi sis</string>
@@ -307,12 +314,14 @@
     <string name="s_hard_flash_dark_corners_coarse_grain">Sert flaş, koyu köşeler, iri gren</string>
     <string name="s_hazy_slow_tender">Puslu, ağır, şefkatli.</string>
     <string name="s_heart">Kalp</string>
+    <string name="s_highlight_colour">Vurgu rengi</string>
     <string name="s_highlights">Vurgular</string>
     <string name="s_hold_a_frame_to_see_the_original">Özgün hâli için basılı tut</string>
     <string name="s_holly">Çobanpüskülü</string>
     <string name="s_home_video_warmth">Ev videosu sıcaklığı.</string>
     <string name="s_horizon">Ufuk</string>
     <string name="s_how_do_i_cancel">Nasıl iptal ederim?</string>
+    <string name="s_hue">Renk tonu</string>
     <string name="s_i_m_a_member_but_the_app_doesn_t_know">Üyeyim ama uygulama görmüyor</string>
     <string name="s_icy_blue_frosted_at_the_edges">Buz mavisi, kenarları buğulu</string>
     <string name="s_if_i_remove_a_print_from_the_vault_is_the_photo">Baskıyı Kasa\'dan kaldırırsam fotoğraf silinir mi?</string>
@@ -342,10 +351,13 @@
     <string name="s_left">Soldan</string>
     <string name="s_lemon_yellow_light">Limon sarısı ışık</string>
     <string name="s_length">Süre</string>
+    <string name="s_lifted">Aydınlık</string>
+    <string name="s_light">Işık</string>
     <string name="s_light_leak">Işık sızıntısı</string>
     <string name="s_light_intensity">Işık yoğunluğu</string>
     <string name="s_light_leak_3ba663">Işık sızıntısı</string>
     <string name="s_light_that_lingers_on_skin_and_silk">Tende ve ipekte oyalanan ışık.</string>
+    <string name="s_lightness">Açıklık</string>
     <string name="s_lips">Dudaklar</string>
     <string name="s_lively">Hareketli</string>
     <string name="s_look">Görünüm</string>
@@ -355,6 +367,7 @@
     <string name="s_low_amber_sun_floating_dust">Alçak kehribar güneş, uçuşan toz</string>
     <string name="s_low_contrast_lifted_blacks_a_slow_afternoon">Yumuşak siyahlar, ağır akan bir öğleden sonra.</string>
     <string name="s_low_gold_sun_plum_shadows">Alçak altın güneş, erik moru gölgeler</string>
+    <string name="s_magenta">Macenta</string>
     <string name="s_magenta_glow_violet_night">Macenta ışıltı, mor gece</string>
     <string name="s_make_the_frame_larger">Çerçeveyi büyüt</string>
     <string name="s_make_the_frame_smaller">Çerçeveyi küçült</string>
@@ -370,12 +383,14 @@
     <string name="s_membership">Üyelik</string>
     <string name="s_membership_and_help">Üyelik ve yardım</string>
     <string name="s_membership_isn_t_available_right_now">Üyelik şu anda kullanılamıyor.</string>
+    <string name="s_membership_starts_and_is_charged_cancel_at_least">Üyelik başlar ve %s ödenir. En az bir gün önce iptal edersen ödeme yok.</string>
+    <string name="s_membership_starts_and_is_charged_cancel_before_t">Üyelik başlar ve %s ödenir. Öncesinde iptal edersen ödeme yok.</string>
     <string name="s_membership_starts_and_is_charged_right_away_canc">Üyelik hemen başlar ve ücreti hemen alınır. İstediğin zaman iptal edebilirsin; ödediğin sürenin sonuna kadar açık kalır.</string>
-    <string name="s_membership_starts_cancel_at_least_a_day_before_a">Üyelik başlar. En az bir gün önce iptal edersen ödeme yok.</string>
-    <string name="s_membership_starts_cancel_before_then_and_you_pay">Üyelik başlar. Öncesinde iptal edersen ödeme yok.</string>
+    <string name="s_midtones">Orta tonlar</string>
     <string name="s_mirrored_facets_around_the_middle">Ortanın çevresinde aynalı yüzeyler</string>
     <string name="s_monogram">Monogram</string>
     <string name="s_month_s_print">Ayın baskısı</string>
+    <string name="s_moonlight">Ay ışığı</string>
     <string name="s_moonlit_silver_blue_little_colour">Ay ışığında gümüş mavi, az renk</string>
     <string name="s_more_panels">Daha fazla panel</string>
     <string name="s_mosaic">Mozaik</string>
@@ -431,6 +446,7 @@
     <string name="s_open_the_app_store_with_the_button_above_and_can">Yukarıdaki düğmeyle App Store\'u aç, oradan iptal et. Üyelik, ödediğin sürenin sonuna kadar açık kalır.</string>
     <string name="s_opening_title_optional">Açılış başlığı (isteğe bağlı)</string>
     <string name="s_opening_your_photo">Fotoğrafın açılıyor…</string>
+    <string name="s_orange">Turuncu</string>
     <string name="s_orange_light_leak_golden_warmth">Turuncu ışık sızıntısı, altın sıcaklık</string>
     <string name="s_orange_street_light_dark_green_shadows">Turuncu sokak ışığı, koyu yeşil gölgeler</string>
     <string name="s_orbit">Yörünge</string>
@@ -441,6 +457,7 @@
     <string name="s_outline">Çerçeve</string>
     <string name="s_outro">Kapanış</string>
     <string name="s_oval_frame">Oval Çerçeve</string>
+    <string name="s_pairs">Hazır</string>
     <string name="s_pale_cool_blues_quiet_colour">Soluk serin maviler, sakin renkler</string>
     <string name="s_pale_pastels_milky_shadows">Soluk pasteller, sütlü gölgeler</string>
     <string name="s_panel_lld_of_lld">Panel %1$d / %2$d</string>
@@ -487,6 +504,7 @@
     <string name="s_prism_neon">Prizma ve Neon</string>
     <string name="s_privacy">Gizlilik</string>
     <string name="s_pulse">Nabız</string>
+    <string name="s_purple">Mor</string>
     <string name="s_quartet">Dörtlü</string>
     <string name="s_quick_cuts_for_a_good_weekend">Güzel bir hafta sonuna hızlı kesmeler.</string>
     <string name="s_quick_fixes_made_on_your_phone">Telefonunda yapılan hızlı düzeltmeler.</string>
@@ -495,6 +513,7 @@
     <string name="s_recent_prints">Son baskıların</string>
     <string name="s_record_video">Video kaydet</string>
     <string name="s_recording">Kaydediliyor, %s</string>
+    <string name="s_red">Kırmızı</string>
     <string name="s_red_glow_around_bright_edges">Parlak kenarların çevresinde kırmızı ışıltı</string>
     <string name="s_red_halos_cool_teal_night">Serin gecede kırmızı ışık haleleri</string>
     <string name="s_redo">Yinele</string>
@@ -506,6 +525,10 @@
     <string name="s_removed_from_the_vault_the_photo_stays_in_your_l">Kasadan kaldırıldı. Fotoğraf galerinde duruyor.</string>
     <string name="s_removed_from_the_vault_the_video_stays_in_your_l">Kasadan kaldırıldı. Video galerinde duruyor.</string>
     <string name="s_rendering_your_video">Videon hazırlanıyor…</string>
+    <string name="s_renews_every_week_cancel_anytime_in_google_play">Her hafta yenilenir. Google Play\'den istediğin zaman iptal et.</string>
+    <string name="s_renews_every_week_cancel_anytime_in_settings">Her hafta yenilenir. Ayarlar\'dan istediğin zaman iptal et.</string>
+    <string name="s_renews_every_year_cancel_anytime_in_google_play">Her yıl yenilenir. Google Play\'den istediğin zaman iptal et.</string>
+    <string name="s_renews_every_year_cancel_anytime_in_settings">Her yıl yenilenir. Ayarlar\'dan istediğin zaman iptal et.</string>
     <string name="s_replace">Değiştir</string>
     <string name="s_reset">Sıfırla</string>
     <string name="s_reset_all">Tümünü sıfırla</string>
@@ -548,8 +571,10 @@
     <string name="s_selected">Seçili</string>
     <string name="s_selects_the_effect_tap_again_to_remove_it">Efekti seçer; kaldırmak için yeniden dokun</string>
     <string name="s_self_timer">Zamanlayıcı</string>
+    <string name="s_sepia">Sepya</string>
     <string name="s_sepia_tones_dark_edges_dust">Sepya tonlar, koyu kenarlar, toz</string>
     <string name="s_shadow">Gölge</string>
+    <string name="s_shadow_colour">Gölge rengi</string>
     <string name="s_shadows">Gölgeler</string>
     <string name="s_shape">Şekil</string>
     <string name="s_share">Paylaş</string>
@@ -579,6 +604,7 @@
     <string name="s_soft_focus">Yumuşak Odak</string>
     <string name="s_soft_haze">Yumuşak Pus</string>
     <string name="s_soft_studio">Yumuşak Stüdyo</string>
+    <string name="s_soft_contrast">Yumuşak kontrast</string>
     <string name="s_some_photos_are_no_longer_on_this_phone_the_rest">Bazı fotoğraflar artık bu telefonda yok. Kolajın kalanı burada.</string>
     <string name="s_some_photos_or_clips_are_no_longer_on_this_phone">Bazı fotoğraf veya klipler artık bu telefonda yok. Videonun kalanı burada.</string>
     <string name="s_some_photos_or_clips_couldn_t_be_added">Bazı fotoğraf veya klipler eklenemedi.</string>
@@ -586,10 +612,10 @@
     <string name="s_sparkle">Işıltı</string>
     <string name="s_speed">Hız</string>
     <string name="s_split">Böl</string>
+    <string name="s_split_tone">Bölünmüş ton</string>
     <string name="s_spotlight">Sahne Işığı</string>
     <string name="s_stars_on_small_bright_lights">Küçük parlak ışıklarda yıldızlar</string>
     <string name="s_start">Başlangıç</string>
-    <string name="s_start_lld_day_free_trial">%d günlük ücretsiz denemeyi başlat</string>
     <string name="s_start_editing">Düzenlemeye başla</string>
     <string name="s_start_here">Burada başlat</string>
     <string name="s_sticker">Çıkartma</string>
@@ -599,6 +625,7 @@
     <string name="s_stop_recording">Kaydı durdur</string>
     <string name="s_straighten">Düzelt</string>
     <string name="s_straighten_883786">Ufku %s° düzelt</string>
+    <string name="s_strength">Güç</string>
     <string name="s_structure">Yapı</string>
     <string name="s_style">Stil</string>
     <string name="s_suggest_photos_from_the_same_day">Aynı günün fotoğraflarını öner</string>
@@ -616,11 +643,13 @@
     <string name="s_tap_another_photo_to_swap_or_drag_and_pinch_to_f">Yer değiştirmek için başka bir fotoğrafa dokun ya da çerçevelemek için sürükle ve sıkıştır.</string>
     <string name="s_tap_text_on_the_photo_to_edit_it_drag_pinch_and">Düzenlemek için fotoğraftaki yazıya dokun. Yerleştirmek için sürükle, sıkıştır ve döndür.</string>
     <string name="s_tap_the_heart_on_a_look_you_like">Beğendiğin görünümde kalbe dokun</string>
+    <string name="s_tap_the_photo_to_pick_its_colour">Rengini seçmek için fotoğrafa dokun</string>
     <string name="s_tap_to_enlarge_keep_the_one_you_like">Dokun, büyüsün. Beğendiğini tut.</string>
     <string name="s_tap_to_make_a_fix_tap_again_to_undo_it_it_all_ha">Dokununca uygulanır, yeniden dokununca geri alınır. Hepsi telefonunda olur.</string>
     <string name="s_tape_memories">Kaset Anıları</string>
     <string name="s_tape_start">Kaset Başı</string>
     <string name="s_tape_tracking">Bant izi</string>
+    <string name="s_teal_and_amber">Petrol ve kehribar</string>
     <string name="s_teal_shadows_amber_skin">Petrol mavisi gölgeler, kehribar tenler</string>
     <string name="s_teal_shadows_amber_skin_a_story_in_every_still">Petrol mavisi gölgeler, kehribar tenler.</string>
     <string name="s_teeth">Dişler</string>
@@ -639,6 +668,7 @@
     <string name="s_the_export_didn_t_finish_please_try_again">Dışa aktarma tamamlanamadı. Lütfen tekrar dene.</string>
     <string name="s_the_film_room">Film odası</string>
     <string name="s_the_first_clip_opens_the_video_so_it_has_no_tran">İlk klip videoyu açar, bu yüzden geçişi yoktur. Sonraki bir klibi seç.</string>
+    <string name="s_the_first_payment_is_today">İlk ödeme bugün alınır.</string>
     <string name="s_the_frame_you_left">Yarım bıraktığın kare</string>
     <string name="s_the_largest_size_this_phone_can_make_no_watermar">Bu telefonun çıkarabildiği en büyük boyut, filigransız</string>
     <string name="s_the_microphone_is_off_so_the_video_will_be_silen">Mikrofon kapalı, video sessiz olacak. Ayarlar\'dan izin verebilirsin.</string>
@@ -651,6 +681,7 @@
     <string name="s_the_whole_roll_at_once">Bütün rulo tek seferde.</string>
     <string name="s_the_whole_roll_in">Bütün rulo %s olsun.</string>
     <string name="s_the_work_you_left">Yarım bıraktığın çalışma</string>
+    <string name="s_there_s_hardly_any_colour_there_try_another_spot">Orada neredeyse hiç renk yok. Başka bir yere dokun.</string>
     <string name="s_they_are_all_in_the_aurum_album">Hepsi AURUM albümünde.</string>
     <string name="s_this_couldn_t_be_shared_please_try_again">Paylaşılamadı. Lütfen tekrar dene.</string>
     <string name="s_this_draft_could_not_be_opened">Bu taslak açılamadı.</string>
@@ -702,6 +733,7 @@
     <string name="s_video">Video</string>
     <string name="s_video_preview">Video önizlemesi</string>
     <string name="s_vignette">Vinyet</string>
+    <string name="s_violet_and_peach">Menekşe ve şeftali</string>
     <string name="s_vitrine">Vitrin</string>
     <string name="s_vivid_blue_skies_sunny_colour">Canlı mavi gökyüzü, güneşli renkler</string>
     <string name="s_volume">Ses</string>
@@ -728,6 +760,7 @@
     <string name="s_working">Çalışıyor</string>
     <string name="s_write_to_us">Bize yaz</string>
     <string name="s_yearly">Yıllık</string>
+    <string name="s_yellow">Sarı</string>
     <string name="s_yellow_green_light_deep_blue_shadows">Sarı yeşil ışık, koyu mavi gölgeler</string>
     <string name="s_you_ll_see_six_frames_pick_one_and_you_re_done">Altı kare göreceksin. Birini seç, bitti.</string>
     <string name="s_you_re_a_member">Üyesin</string>

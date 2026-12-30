@@ -124,7 +124,7 @@ class PixelRenderer(private val catalog: LookCatalog) {
 
     internal fun applyAdjustments(a: AdjustmentSet, img: ArgbImage, seed: Long) {
         if (a.isNeutral) return
-        Lut3D.build { r, g, b -> adjustColour(a, r, g, b) }.apply(img.px, img.size)
+        Lut3D.build(f = adjustColour(a)).apply(img.px, img.size)
         val scale = scaleOf(img)
         if (a.clarity > 0) unsharp(img, 20 * scale, a.clarity * 0.6)
         if (a.structure > 0) unsharp(img, 2.5 * scale, a.structure * 0.9)
@@ -133,7 +133,13 @@ class PixelRenderer(private val catalog: LookCatalog) {
         if (a.grain > 0) grain(img, a.grain, 1.0, seed)
     }
 
-    internal fun adjustColour(a: AdjustmentSet, r0: Double, g0: Double, b0: Double): DoubleArray {
+    /** The colour-only part of the adjustments, in iOS order. */
+    internal fun adjustColour(a: AdjustmentSet): (Double, Double, Double) -> DoubleArray {
+        val fine = ColorCube.transform(a)
+        return { r, g, b -> adjustColour(a, r, g, b).let { fine?.invoke(it[0], it[1], it[2]) ?: it } }
+    }
+
+    private fun adjustColour(a: AdjustmentSet, r0: Double, g0: Double, b0: Double): DoubleArray {
         var c = doubleArrayOf(r0, g0, b0)
         if (a.exposure != 0.0) c = ColorOps.exposure(c, a.exposure * 2)
         c = ColorOps.highlightsShadows(c, a.highlights, a.shadows)
@@ -143,7 +149,6 @@ class PixelRenderer(private val catalog: LookCatalog) {
         c = ColorOps.colorControls(c, a.brightness, a.contrast, a.saturation)
         if (a.vibrance != 0.0) c = ColorOps.vibrance(c, a.vibrance)
         c = ColorOps.temperature(c, a.warmth, a.tint)
-        ColorCube.transform(c[0], c[1], c[2], a)?.let { c = it }
         return c
     }
 

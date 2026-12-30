@@ -70,6 +70,14 @@ object AurumIcons {
     // Studio tools.
     val looks = icon("looks", "M12,3 a9,9 0 1,0 0.01,0 Z M12,3 V21 M12,8 C15,8 17,10 17,12")
     val adjust = icon("adjust", "M4,8 H11 M15,8 H20 M13,6 a2,2 0 1,0 0.01,0 Z M4,16 H7 M11,16 H20 M9,14 a2,2 0 1,0 0.01,0 Z")
+    val curve = icon("curve", "M4,4 V20 H20 M4,20 C13,19 11,5 20,4")
+    val curveDeep = icon("curveDeep", "M4,4 V20 H20 M7,20 C14,18 18,12 20,4")
+    val curveFaded = icon("curveFaded", "M4,4 V20 H20 M4,15 C9,14 15,9 20,8")
+    val curveLifted = icon("curveLifted", "M4,4 V20 H20 M4,20 C6,12 12,6 20,4")
+    /** Three colours that overlap. */
+    val mix = icon("mix", "M12,4 a4.5,4.5 0 1,0 0.01,0 Z M8,11 a4.5,4.5 0 1,0 0.01,0 Z M16,11 a4.5,4.5 0 1,0 0.01,0 Z")
+    /** One circle, dark below and light above. */
+    val splitTone = icon("splitTone", "M12,4 a8,8 0 1,0 0.01,0 Z M6.3,17.7 L17.7,6.3 M9.3,19.3 L19.3,9.3 M13.5,19.6 L19.6,13.5")
     val face = icon("face", "M12,3 a9,9 0 1,0 0.01,0 Z M9,10 V10.5 M15,10 V10.5 M8.5,14.5 C10,16.5 14,16.5 15.5,14.5")
     val crop = icon("crop", "M7,3 V17 H21 M3,7 H17 V21")
     val text = icon("text", "M5,6 V4 H19 V6 M12,4 V20 M9,20 H15")

@@ -34,6 +34,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -189,13 +190,13 @@ fun PaywallScreen(container: AppContainer, onClose: () -> Unit, onMember: () -> 
 
     Box(Modifier.fillMaxSize().background(p.background)) {
         AmbientGlow(intensity = 0.6f)
-        Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+        Column(Modifier.align(Alignment.TopCenter).widthIn(max = 560.dp).fillMaxSize().safeDrawingPadding()) {
             Row(Modifier.fillMaxWidth().padding(horizontal = Spacing.xs), horizontalArrangement = Arrangement.End) {
                 IconAction(AurumIcons.close, tr("Close"), onClose)
             }
             Column(
                 Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = Spacing.l),
-                verticalArrangement = Arrangement.spacedBy(20.dp),
+                verticalArrangement = Arrangement.spacedBy(Spacing.m),
             ) {
                 PaywallHeader(container, subject)
 
@@ -230,19 +231,15 @@ fun PaywallScreen(container: AppContainer, onClose: () -> Unit, onMember: () -> 
                             attempt += 1
                         })
                     } else {
-                        GoldButton(
-                            if (trial != null) tr("Start %lld-day free trial", trial) else tr("Join"),
-                            enabled = plan != null, busy = busy, sheen = true, onClick = buy,
-                        )
+                        plan?.let { BilledPrice(it, trial, container.brand.membershipName) }
+                        GoldButton(tr("Join"), enabled = plan != null, busy = busy, sheen = true, onClick = buy)
                     }
-                    if (plan != null) {
-                        val terms = when {
-                            trial != null && plan.period == PlanPeriod.yearly -> tr("Free for %lld days, then %@ per year. Cancel anytime in Google Play.", trial, plan.displayPrice)
-                            trial != null -> tr("Free for %lld days, then %@ per week. Cancel anytime in Google Play.", trial, plan.displayPrice)
-                            plan.period == PlanPeriod.yearly -> tr("%@ per year. Renews automatically. Cancel anytime in Google Play.", plan.displayPrice)
-                            else -> tr("%@ per week. Renews automatically. Cancel anytime in Google Play.", plan.displayPrice)
-                        }
-                        Text(terms, style = AurumType.caption, color = p.textSecondary, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                    // With a free way to finish on screen, that card already says it.
+                    if (plan != null && subject?.freeWay == null) {
+                        Text(
+                            tr("AURUM works without membership too: free looks, saved up to 2048 px with a small mark."),
+                            style = AurumType.caption, color = p.textSecondary, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
+                        )
                     }
                     FlowRow(horizontalArrangement = Arrangement.Center) {
                         TextAction(tr("Restore"), {
@@ -264,6 +261,43 @@ fun PaywallScreen(container: AppContainer, onClose: () -> Unit, onMember: () -> 
             // Outside the scroll, so the way out without paying never has to be looked for.
             subject?.freeWay?.let { FreeWayCard(it, enabled = !busy, Modifier.padding(horizontal = Spacing.l).padding(top = Spacing.xs, bottom = Spacing.m)) }
         }
+    }
+}
+
+/**
+ * What will be charged, when, how often and how to stop it, right above the
+ * button that agrees to it, so nobody reaches the button without passing it.
+ * Both stores want the billed amount to be the clearest price on the page, so
+ * it is the largest one and the free days are said below it, smaller.
+ */
+@Composable
+private fun BilledPrice(plan: MembershipPlan, trial: Int?, membershipName: String) {
+    val p = LocalPalette.current
+    val locale = LocalConfiguration.current.locales[0]
+    val yearly = plan.period == PlanPeriod.yearly
+    val firstPayment = remember(plan, locale) {
+        trial?.let { TrialTimeline(Instant.now(), it, ZoneId.systemDefault()).endsAt.atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("d MMMM", locale)) }
+    }
+    Column(
+        Modifier.fillMaxWidth().padding(bottom = Spacing.xs).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+        verticalArrangement = Arrangement.spacedBy(2.dp), horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            "$membershipName, ${(if (yearly) tr("Yearly") else tr("Weekly")).lowercase(locale)}",
+            style = AurumType.caption, color = p.textSecondary, textAlign = TextAlign.Center,
+        )
+        Text(
+            if (yearly) tr("%@ / year", plan.displayPrice) else tr("%@ / week", plan.displayPrice),
+            style = AurumType.headline.copy(fontSize = 30.sp, lineHeight = 38.sp), color = p.textPrimary, textAlign = TextAlign.Center,
+        )
+        Text(
+            if (trial != null && firstPayment != null) tr("First %lld days free. First payment on %@.", trial, firstPayment) else tr("The first payment is today."),
+            style = AurumType.body, color = p.textPrimary, textAlign = TextAlign.Center,
+        )
+        Text(
+            if (yearly) tr("Renews every year. Cancel anytime in Google Play.") else tr("Renews every week. Cancel anytime in Google Play."),
+            style = AurumType.caption, color = p.textSecondary, textAlign = TextAlign.Center,
+        )
     }
 }
 
@@ -334,7 +368,7 @@ private fun TrialSteps(plan: MembershipPlan, trial: Int?, reminder: TrialReminde
                 },
             )
         }
-        add(TrialStep(tr("Day %lld", timeline.days), date(timeline.endsAt), tr("Membership starts. Cancel before then and you pay nothing.")))
+        add(TrialStep(tr("Day %lld", timeline.days), date(timeline.endsAt), tr("Membership starts and %@ is charged. Cancel before then and you pay nothing.", plan.displayPrice)))
     }
 
     val run = remember(steps.size) { Animatable(if (reduce) 1f else 0f) }
@@ -360,7 +394,7 @@ private fun TrialSteps(plan: MembershipPlan, trial: Int?, reminder: TrialReminde
                         else drawCircle(p.accent, 6.dp.toPx() * dot, Offset(x, y))
                     }
                     .semantics(mergeDescendants = true) {}
-                    .padding(start = 32.dp, bottom = if (last) 0.dp else 18.dp),
+                    .padding(start = 32.dp, bottom = if (last) 0.dp else 14.dp),
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {

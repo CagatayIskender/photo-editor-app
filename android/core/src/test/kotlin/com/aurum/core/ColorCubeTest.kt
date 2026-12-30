@@ -46,8 +46,9 @@ class ColorCubeTest {
     }
 
     @Test fun bandWeightsWrapAroundRed() {
-        assertEquals(1 - 10.0 / 45, ColorCube.weight(350.0, 0.0), 1e-9)
-        assertEquals(0.0, ColorCube.weight(180.0, 0.0), 0.0)
+        assertEquals(20.0 / 27, ColorCube.weight(345.0, HSLAdjustments.Band.red), 1e-9)
+        assertEquals(0.5, ColorCube.weight(15.0, HSLAdjustments.Band.red), 1e-9)
+        assertEquals(0.0, ColorCube.weight(180.0, HSLAdjustments.Band.red), 0.0)
     }
 
     @Test fun splitToningWarmsHighlightsAndCoolsShadows() {

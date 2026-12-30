@@ -74,6 +74,7 @@ import com.aurum.app.ui.theme.AurumType
 import com.aurum.app.ui.theme.LocalPalette
 import com.aurum.app.ui.theme.LocalReduceMotion
 import com.aurum.app.ui.theme.Spacing
+import com.aurum.core.ColourTool
 import com.aurum.core.NormalizedPoint
 import com.aurum.core.Overlay
 import com.aurum.core.OverlayContent
@@ -195,8 +196,10 @@ private fun PhotoViewer(session: StudioSession, comparison: Comparison) {
                             },
                         )
                     }
+                    PickedColour(session, zoom, Modifier.fillMaxSize())
                 }
             }
+            CurveStage(session, isShown = session.openColourTool == ColourTool.curve && !comparing)
         }
 
         if (comparison.isDivided && !comparing) {
@@ -232,7 +235,8 @@ private fun PhotoViewer(session: StudioSession, comparison: Comparison) {
                     .padding(horizontal = Spacing.s, vertical = Spacing.xs),
             )
         }
-        if (isErasing) EraserSize(session) else ZoomHint(session, zoom, Modifier.align(Alignment.BottomCenter))
+        if (session.openColourTool == ColourTool.mix) PickHint(session, Modifier.align(Alignment.BottomCenter))
+        else if (isErasing) EraserSize(session) else ZoomHint(session, zoom, Modifier.align(Alignment.BottomCenter))
     }
 }
 
@@ -333,6 +337,8 @@ private suspend fun PointerInputScope.photoGestures(session: StudioSession, zoom
     var lastTap = Offset.Zero
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false)
+        // A point of the curve is in hand.
+        if (down.isConsumed) return@awaitEachGesture
         zoom.hold()
         val photo = zoom.photoSize
         val at = zoom.onPhoto(down.position)
@@ -401,6 +407,9 @@ private suspend fun PointerInputScope.photoGestures(session: StudioSession, zoom
                 val isSecond = down.uptimeMillis - lastTapMillis < viewConfiguration.doubleTapTimeoutMillis &&
                     (down.position - lastTap).getDistance() < 48.dp.toPx()
                 if (isSecond) zoom.toggle(down.position) else session.selectedOverlayID = null
+                if (!isSecond && session.openColourTool == ColourTool.mix && at.x in 0f..photo.width && at.y in 0f..photo.height) {
+                    session.pickColour(NormalizedPoint((at.x / photo.width).toDouble(), (at.y / photo.height).toDouble()))
+                }
                 lastTapMillis = if (isSecond) 0L else lifted
                 lastTap = down.position
                 return@awaitEachGesture

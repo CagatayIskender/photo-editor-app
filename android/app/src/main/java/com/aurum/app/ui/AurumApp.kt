@@ -18,7 +18,12 @@ import androidx.compose.animation.slideOutVertically
 import com.aurum.app.ui.theme.LocalReduceMotion
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Modifier
@@ -48,7 +53,10 @@ fun AurumApp(model: AppViewModel) {
 
     val fade = motion<Float>()
     val reduce = LocalReduceMotion.current
-    Box(Modifier.fillMaxSize().background(LocalPalette.current.background)) {
+    // Turned sideways, the camera cutout and the navigation buttons sit beside the
+    // content: every screen keeps clear of them here and handles top and bottom itself.
+    val sides = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)
+    Box(Modifier.fillMaxSize().background(LocalPalette.current.background).windowInsetsPadding(sides)) {
         AnimatedContent(
             targetState = model.screen,
             transitionSpec = {

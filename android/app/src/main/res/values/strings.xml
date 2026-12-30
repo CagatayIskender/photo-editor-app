@@ -8,10 +8,6 @@
     <string name="s_is_a_member_look">%s is a member look</string>
     <string name="s_is_a_member_move_preview_freely_membership_is_as">%s is a member move. Preview freely; membership is asked for when you save.</string>
     <string name="s_layout_lld_photos">%1$s layout, %2$d photos</string>
-    <string name="s_per_week_renews_automatically_cancel_anytime_in">%s per week. Renews automatically. Cancel anytime in Google Play.</string>
-    <string name="s_per_week_renews_automatically_cancel_anytime_in_980a2f">%s per week. Renews automatically. Cancel anytime in Settings.</string>
-    <string name="s_per_year_renews_automatically_cancel_anytime_in">%s per year. Renews automatically. Cancel anytime in Google Play.</string>
-    <string name="s_per_year_renews_automatically_cancel_anytime_in_bd9d10">%s per year. Renews automatically. Cancel anytime in Settings.</string>
     <string name="s_s">%s s</string>
     <string name="s_members_only">%s, members only</string>
     <string name="s_lld_couldn_t_be_opened_or_saved_the_others_are_s">%d couldn\'t be opened or saved. The others are safe.</string>
@@ -52,6 +48,7 @@
     <string name="s_aurum_may_not_see_this_one_in_settings_let_it_se">AURUM may not see this one. In Settings, let it see all photos, or open it in Photos.</string>
     <string name="s_aurum_needs_permission_to_add_photos_you_can_all">AURUM needs permission to add photos. You can allow it in Settings.</string>
     <string name="s_aurum_needs_permission_to_add_videos_you_can_all">AURUM needs permission to add videos. You can allow it in Settings.</string>
+    <string name="s_aurum_works_without_membership_too_free_looks_sa">AURUM works without membership too: free looks, saved up to 2048 px with a small mark.</string>
     <string name="s_above">Above</string>
     <string name="s_actual_size">Actual size</string>
     <string name="s_add_a_photo">Add a photo</string>
@@ -64,6 +61,7 @@
     <string name="s_after">After</string>
     <string name="s_after_hours">After Hours</string>
     <string name="s_airy_pastels_sea_glass_blues">Airy pastels, sea-glass blues</string>
+    <string name="s_all">All</string>
     <string name="s_all_lld">All %d</string>
     <string name="s_all_lld_looks_without_the_2048_px_limit_or_the_m">All %d looks, without the 2048 px limit or the mark.</string>
     <string name="s_all_faces">All faces</string>
@@ -73,14 +71,17 @@
     <string name="s_also_waiting">Also waiting</string>
     <string name="s_amber_lamps_deep_blue_shadows">Amber lamps, deep blue shadows</string>
     <string name="s_applies_a_light_natural_retouch">Applies a light, natural retouch</string>
+    <string name="s_aqua">Aqua</string>
     <string name="s_aspect">Aspect</string>
     <string name="s_atelier">Atelier</string>
     <string name="s_atelier_diary">Atelier Diary</string>
     <string name="s_automatic">Automatic</string>
     <string name="s_back">Back</string>
+    <string name="s_back_to_adjust">Back to Adjust</string>
     <string name="s_back_to_the_six_frames">Back to the six frames</string>
     <string name="s_background">Background</string>
     <string name="s_background_colour">Background colour</string>
+    <string name="s_balance">Balance</string>
     <string name="s_balance_colour">Balance colour</string>
     <string name="s_before">Before</string>
     <string name="s_before_and_after">Before and after</string>
@@ -92,7 +93,9 @@
     <string name="s_black_and_white_with_feeling">Black and white, with feeling.</string>
     <string name="s_blacks">Blacks</string>
     <string name="s_blemishes">Blemishes</string>
+    <string name="s_blue">Blue</string>
     <string name="s_blue_hour">Blue Hour</string>
+    <string name="s_blue_and_gold">Blue and gold</string>
     <string name="s_blur_amount">Blur amount</string>
     <string name="s_blur_background">Blur background</string>
     <string name="s_blush">Blush</string>
@@ -153,6 +156,7 @@
     <string name="s_colour">Colour</string>
     <string name="s_colour_f95138">Colour %s</string>
     <string name="s_colour_fringes_hard_outlines">Colour fringes, hard outlines</string>
+    <string name="s_colour_mix">Colour mix</string>
     <string name="s_coming_to_android">Coming to Android</string>
     <string name="s_compare_with_the_original">Compare with the original</string>
     <string name="s_constellation">Constellation</string>
@@ -174,12 +178,14 @@
     <string name="s_crop">Crop</string>
     <string name="s_crop_frame">Crop frame</string>
     <string name="s_curtain">Curtain</string>
+    <string name="s_curve">Curve</string>
     <string name="s_cut">Cut</string>
     <string name="s_cut_to_the_beat">Cut to the beat</string>
     <string name="s_dark_room_warm_orange_glow">Dark room, warm orange glow</string>
     <string name="s_day_lld">Day %d</string>
     <string name="s_daylight_turned_to_blue_night">Daylight turned to blue night</string>
     <string name="s_decrease">Decrease %s</string>
+    <string name="s_deep">Deep</string>
     <string name="s_deep_blacks_rich_colour">Deep blacks, rich colour</string>
     <string name="s_deep_shadows_and_cool_quiet_light">Deep shadows and cool, quiet light.</string>
     <string name="s_delete">Delete</string>
@@ -189,6 +195,7 @@
     <string name="s_dense_teal_shadows_soft_amber_light">Dense teal shadows, soft amber light</string>
     <string name="s_depth">Depth</string>
     <string name="s_depth_for_a_still">Depth for a still</string>
+    <string name="s_detail">Detail</string>
     <string name="s_dip_to_black">Dip to black</string>
     <string name="s_dismiss_message">Dismiss message</string>
     <string name="s_dissolve">Dissolve</string>
@@ -232,6 +239,7 @@
     <string name="s_eyes">Eyes</string>
     <string name="s_featured_collection">FEATURED COLLECTION</string>
     <string name="s_fade">Fade</string>
+    <string name="s_faded">Faded</string>
     <string name="s_faded_pink_warmth_specks_of_dust">Faded pink warmth, specks of dust</string>
     <string name="s_faded_pink_with_doubled_edges">Faded pink with doubled edges</string>
     <string name="s_features">Features</string>
@@ -251,6 +259,7 @@
     <string name="s_finishing_your_photo">Finishing your photo…</string>
     <string name="s_finishing_your_video">Finishing your video…</string>
     <string name="s_fireworks">Fireworks</string>
+    <string name="s_first_lld_days_free_first_payment_on">First %1$d days free. First payment on %2$s.</string>
     <string name="s_first_light">First Light</string>
     <string name="s_first_look">First Look</string>
     <string name="s_fit_to_screen">Fit to screen</string>
@@ -269,14 +278,11 @@
     <string name="s_font_214d5d">Font %s</string>
     <string name="s_for_members">For members</string>
     <string name="s_forehead">Forehead</string>
+    <string name="s_forest_and_rose">Forest and rose</string>
     <string name="s_frame_lld">Frame %d</string>
     <string name="s_frames">Frames</string>
     <string name="s_free">Free</string>
     <string name="s_free_export_up_to_lld_px_with_a_small_mark">Free export: up to %1$d px with a small %2$s mark</string>
-    <string name="s_free_for_lld_days_then_per_week_cancel_anytime_i">Free for %1$d days, then %2$s per week. Cancel anytime in Google Play.</string>
-    <string name="s_free_for_lld_days_then_per_week_cancel_anytime_i_5ead1b">Free for %1$d days, then %2$s per week. Cancel anytime in Settings.</string>
-    <string name="s_free_for_lld_days_then_per_year_cancel_anytime_i">Free for %1$d days, then %2$s per year. Cancel anytime in Google Play.</string>
-    <string name="s_free_for_lld_days_then_per_year_cancel_anytime_i_37bf7d">Free for %1$d days, then %2$s per year. Cancel anytime in Settings.</string>
     <string name="s_free_to_preview_your_photo_stays_on_your_phone">Free to preview. Your photo stays on your phone.</string>
     <string name="s_free_on_your_phone">Free · on your phone</string>
     <string name="s_from">From %s</string>
@@ -298,6 +304,7 @@
     <string name="s_grain">Grain</string>
     <string name="s_grain_soft_light_and_the_colour_of_a_real_roll_t">Grain, soft light and the colour of a real roll. Tap a frame to wear it.</string>
     <string name="s_grain_warmth_and_the_honesty_of_a_single_frame">Grain, warmth and the honesty of a single frame.</string>
+    <string name="s_green">Green</string>
     <string name="s_green_night_glowing_reds_heavy_grain">Green night, glowing reds, heavy grain</string>
     <string name="s_green_tinted_shadows_visible_grain">Green-tinted shadows, visible grain</string>
     <string name="s_grey_blue_fog_from_above">Grey-blue fog from above</string>
@@ -307,12 +314,14 @@
     <string name="s_hard_flash_dark_corners_coarse_grain">Hard flash, dark corners, coarse grain</string>
     <string name="s_hazy_slow_tender">Hazy, slow, tender.</string>
     <string name="s_heart">Heart</string>
+    <string name="s_highlight_colour">Highlight colour</string>
     <string name="s_highlights">Highlights</string>
     <string name="s_hold_a_frame_to_see_the_original">Hold a frame to see the original</string>
     <string name="s_holly">Holly</string>
     <string name="s_home_video_warmth">Home-video warmth.</string>
     <string name="s_horizon">Horizon</string>
     <string name="s_how_do_i_cancel">How do I cancel?</string>
+    <string name="s_hue">Hue</string>
     <string name="s_i_m_a_member_but_the_app_doesn_t_know">I\'m a member but the app doesn\'t know</string>
     <string name="s_icy_blue_frosted_at_the_edges">Icy blue, frosted at the edges</string>
     <string name="s_if_i_remove_a_print_from_the_vault_is_the_photo">If I remove a print from the Vault, is the photo deleted?</string>
@@ -342,10 +351,13 @@
     <string name="s_left">Left</string>
     <string name="s_lemon_yellow_light">Lemon-yellow light</string>
     <string name="s_length">Length</string>
+    <string name="s_lifted">Lifted</string>
+    <string name="s_light">Light</string>
     <string name="s_light_leak">Light Leak</string>
     <string name="s_light_intensity">Light intensity</string>
     <string name="s_light_leak_3ba663">Light leak</string>
     <string name="s_light_that_lingers_on_skin_and_silk">Light that lingers on skin and silk.</string>
+    <string name="s_lightness">Lightness</string>
     <string name="s_lips">Lips</string>
     <string name="s_lively">Lively</string>
     <string name="s_look">Look</string>
@@ -355,6 +367,7 @@
     <string name="s_low_amber_sun_floating_dust">Low amber sun, floating dust</string>
     <string name="s_low_contrast_lifted_blacks_a_slow_afternoon">Low contrast, lifted blacks, a slow afternoon.</string>
     <string name="s_low_gold_sun_plum_shadows">Low gold sun, plum shadows</string>
+    <string name="s_magenta">Magenta</string>
     <string name="s_magenta_glow_violet_night">Magenta glow, violet night</string>
     <string name="s_make_the_frame_larger">Make the frame larger</string>
     <string name="s_make_the_frame_smaller">Make the frame smaller</string>
@@ -370,12 +383,14 @@
     <string name="s_membership">Membership</string>
     <string name="s_membership_and_help">Membership and help</string>
     <string name="s_membership_isn_t_available_right_now">Membership isn\'t available right now.</string>
+    <string name="s_membership_starts_and_is_charged_cancel_at_least">Membership starts and %s is charged. Cancel at least a day before and you pay nothing.</string>
+    <string name="s_membership_starts_and_is_charged_cancel_before_t">Membership starts and %s is charged. Cancel before then and you pay nothing.</string>
     <string name="s_membership_starts_and_is_charged_right_away_canc">Membership starts and is charged right away. Cancel anytime; it stays open until the end of the paid period.</string>
-    <string name="s_membership_starts_cancel_at_least_a_day_before_a">Membership starts. Cancel at least a day before and you pay nothing.</string>
-    <string name="s_membership_starts_cancel_before_then_and_you_pay">Membership starts. Cancel before then and you pay nothing.</string>
+    <string name="s_midtones">Midtones</string>
     <string name="s_mirrored_facets_around_the_middle">Mirrored facets around the middle</string>
     <string name="s_monogram">Monogram</string>
     <string name="s_month_s_print">Month\'s print</string>
+    <string name="s_moonlight">Moonlight</string>
     <string name="s_moonlit_silver_blue_little_colour">Moonlit silver blue, little colour</string>
     <string name="s_more_panels">More panels</string>
     <string name="s_mosaic">Mosaic</string>
@@ -431,6 +446,7 @@
     <string name="s_open_the_app_store_with_the_button_above_and_can">Open the App Store with the button above and cancel there. Membership stays open until the end of the paid period.</string>
     <string name="s_opening_title_optional">Opening title (optional)</string>
     <string name="s_opening_your_photo">Opening your photo…</string>
+    <string name="s_orange">Orange</string>
     <string name="s_orange_light_leak_golden_warmth">Orange light leak, golden warmth</string>
     <string name="s_orange_street_light_dark_green_shadows">Orange street light, dark green shadows</string>
     <string name="s_orbit">Orbit</string>
@@ -441,6 +457,7 @@
     <string name="s_outline">Outline</string>
     <string name="s_outro">Outro</string>
     <string name="s_oval_frame">Oval Frame</string>
+    <string name="s_pairs">Pairs</string>
     <string name="s_pale_cool_blues_quiet_colour">Pale cool blues, quiet colour</string>
     <string name="s_pale_pastels_milky_shadows">Pale pastels, milky shadows</string>
     <string name="s_panel_lld_of_lld">Panel %1$d of %2$d</string>
@@ -487,6 +504,7 @@
     <string name="s_prism_neon">Prism &amp; Neon</string>
     <string name="s_privacy">Privacy</string>
     <string name="s_pulse">Pulse</string>
+    <string name="s_purple">Purple</string>
     <string name="s_quartet">Quartet</string>
     <string name="s_quick_cuts_for_a_good_weekend">Quick cuts for a good weekend.</string>
     <string name="s_quick_fixes_made_on_your_phone">Quick fixes, made on your phone.</string>
@@ -495,6 +513,7 @@
     <string name="s_recent_prints">Recent prints</string>
     <string name="s_record_video">Record video</string>
     <string name="s_recording">Recording, %s</string>
+    <string name="s_red">Red</string>
     <string name="s_red_glow_around_bright_edges">Red glow around bright edges</string>
     <string name="s_red_halos_cool_teal_night">Red halos, cool teal night</string>
     <string name="s_redo">Redo</string>
@@ -506,6 +525,10 @@
     <string name="s_removed_from_the_vault_the_photo_stays_in_your_l">Removed from the Vault. The photo stays in your library.</string>
     <string name="s_removed_from_the_vault_the_video_stays_in_your_l">Removed from the Vault. The video stays in your library.</string>
     <string name="s_rendering_your_video">Rendering your video…</string>
+    <string name="s_renews_every_week_cancel_anytime_in_google_play">Renews every week. Cancel anytime in Google Play.</string>
+    <string name="s_renews_every_week_cancel_anytime_in_settings">Renews every week. Cancel anytime in Settings.</string>
+    <string name="s_renews_every_year_cancel_anytime_in_google_play">Renews every year. Cancel anytime in Google Play.</string>
+    <string name="s_renews_every_year_cancel_anytime_in_settings">Renews every year. Cancel anytime in Settings.</string>
     <string name="s_replace">Replace</string>
     <string name="s_reset">Reset</string>
     <string name="s_reset_all">Reset all</string>
@@ -548,8 +571,10 @@
     <string name="s_selected">Selected</string>
     <string name="s_selects_the_effect_tap_again_to_remove_it">Selects the effect; tap again to remove it</string>
     <string name="s_self_timer">Self-timer</string>
+    <string name="s_sepia">Sepia</string>
     <string name="s_sepia_tones_dark_edges_dust">Sepia tones, dark edges, dust</string>
     <string name="s_shadow">Shadow</string>
+    <string name="s_shadow_colour">Shadow colour</string>
     <string name="s_shadows">Shadows</string>
     <string name="s_shape">Shape</string>
     <string name="s_share">Share</string>
@@ -579,6 +604,7 @@
     <string name="s_soft_focus">Soft Focus</string>
     <string name="s_soft_haze">Soft Haze</string>
     <string name="s_soft_studio">Soft Studio</string>
+    <string name="s_soft_contrast">Soft contrast</string>
     <string name="s_some_photos_are_no_longer_on_this_phone_the_rest">Some photos are no longer on this phone. The rest of the collage is here.</string>
     <string name="s_some_photos_or_clips_are_no_longer_on_this_phone">Some photos or clips are no longer on this phone. The rest of the video is here.</string>
     <string name="s_some_photos_or_clips_couldn_t_be_added">Some photos or clips couldn\'t be added.</string>
@@ -586,10 +612,10 @@
     <string name="s_sparkle">Sparkle</string>
     <string name="s_speed">Speed</string>
     <string name="s_split">Split</string>
+    <string name="s_split_tone">Split tone</string>
     <string name="s_spotlight">Spotlight</string>
     <string name="s_stars_on_small_bright_lights">Stars on small bright lights</string>
     <string name="s_start">Start</string>
-    <string name="s_start_lld_day_free_trial">Start %d-day free trial</string>
     <string name="s_start_editing">Start editing</string>
     <string name="s_start_here">Start here</string>
     <string name="s_sticker">Sticker</string>
@@ -599,6 +625,7 @@
     <string name="s_stop_recording">Stop recording</string>
     <string name="s_straighten">Straighten</string>
     <string name="s_straighten_883786">Straighten %s°</string>
+    <string name="s_strength">Strength</string>
     <string name="s_structure">Structure</string>
     <string name="s_style">Style</string>
     <string name="s_suggest_photos_from_the_same_day">Suggest photos from the same day</string>
@@ -616,11 +643,13 @@
     <string name="s_tap_another_photo_to_swap_or_drag_and_pinch_to_f">Tap another photo to swap, or drag and pinch to frame.</string>
     <string name="s_tap_text_on_the_photo_to_edit_it_drag_pinch_and">Tap text on the photo to edit it. Drag, pinch and rotate to place it.</string>
     <string name="s_tap_the_heart_on_a_look_you_like">Tap the heart on a look you like</string>
+    <string name="s_tap_the_photo_to_pick_its_colour">Tap the photo to pick its colour</string>
     <string name="s_tap_to_enlarge_keep_the_one_you_like">Tap to enlarge. Keep the one you like.</string>
     <string name="s_tap_to_make_a_fix_tap_again_to_undo_it_it_all_ha">Tap to make a fix, tap again to undo it. It all happens on your phone.</string>
     <string name="s_tape_memories">Tape Memories</string>
     <string name="s_tape_start">Tape Start</string>
     <string name="s_tape_tracking">Tape Tracking</string>
+    <string name="s_teal_and_amber">Teal and amber</string>
     <string name="s_teal_shadows_amber_skin">Teal shadows, amber skin</string>
     <string name="s_teal_shadows_amber_skin_a_story_in_every_still">Teal shadows, amber skin, a story in every still.</string>
     <string name="s_teeth">Teeth</string>
@@ -639,6 +668,7 @@
     <string name="s_the_export_didn_t_finish_please_try_again">The export didn\'t finish. Please try again.</string>
     <string name="s_the_film_room">The film room</string>
     <string name="s_the_first_clip_opens_the_video_so_it_has_no_tran">The first clip opens the video, so it has no transition. Select a later clip.</string>
+    <string name="s_the_first_payment_is_today">The first payment is today.</string>
     <string name="s_the_frame_you_left">The frame you left</string>
     <string name="s_the_largest_size_this_phone_can_make_no_watermar">The largest size this phone can make, no watermark</string>
     <string name="s_the_microphone_is_off_so_the_video_will_be_silen">The microphone is off, so the video will be silent. You can allow it in Settings.</string>
@@ -651,6 +681,7 @@
     <string name="s_the_whole_roll_at_once">The whole roll at once.</string>
     <string name="s_the_whole_roll_in">The whole roll in %s.</string>
     <string name="s_the_work_you_left">The work you left</string>
+    <string name="s_there_s_hardly_any_colour_there_try_another_spot">There\'s hardly any colour there. Try another spot.</string>
     <string name="s_they_are_all_in_the_aurum_album">They are all in the AURUM album.</string>
     <string name="s_this_couldn_t_be_shared_please_try_again">This couldn\'t be shared. Please try again.</string>
     <string name="s_this_draft_could_not_be_opened">This draft could not be opened.</string>
@@ -702,6 +733,7 @@
     <string name="s_video">Video</string>
     <string name="s_video_preview">Video preview</string>
     <string name="s_vignette">Vignette</string>
+    <string name="s_violet_and_peach">Violet and peach</string>
     <string name="s_vitrine">Vitrine</string>
     <string name="s_vivid_blue_skies_sunny_colour">Vivid blue skies, sunny colour</string>
     <string name="s_volume">Volume</string>
@@ -728,6 +760,7 @@
     <string name="s_working">Working</string>
     <string name="s_write_to_us">Write to us</string>
     <string name="s_yearly">Yearly</string>
+    <string name="s_yellow">Yellow</string>
     <string name="s_yellow_green_light_deep_blue_shadows">Yellow-green light, deep blue shadows</string>
     <string name="s_you_ll_see_six_frames_pick_one_and_you_re_done">You\'ll see six frames. Pick one and you\'re done.</string>
     <string name="s_you_re_a_member">You\'re a member</string>
