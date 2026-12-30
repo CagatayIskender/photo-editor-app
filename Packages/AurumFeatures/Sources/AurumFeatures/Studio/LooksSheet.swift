@@ -19,6 +19,8 @@ extension StudioViewModel {
 struct LooksSheet: View {
     @ObservedObject var model: StudioViewModel
     @State private var isSearching = false
+    /// The collections give their row to what the look is made of, so the photo keeps its size.
+    @State private var wantsRefine = false
     @State private var control = LookControl.intensity
     @State private var isNamingPreset = false
     @State private var presetName = ""
@@ -27,14 +29,18 @@ struct LooksSheet: View {
     @ScaledMetric(relativeTo: .caption2) private var nameLine: CGFloat = 13
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Spacing.s) {
-            collectionBar
+        VStack(alignment: .leading, spacing: 4) {
+            if isRefining, let look = model.activeLook {
+                refineBar(look).transition(.opacity)
+            } else {
+                collectionBar.transition(.opacity)
+            }
             thumbnails
             if let look = model.activeLook {
                 dial(look)
             }
         }
-        .padding(.bottom, Spacing.s)
+        .animation(Motion.respectingReduceMotion(Motion.velvet), value: isRefining)
         .alert("Save preset", isPresented: $isNamingPreset) {
             TextField("Name", text: $presetName)
             Button("Cancel", role: .cancel) {}
@@ -112,17 +118,22 @@ struct LooksSheet: View {
         !isShowingResults && model.selectedCollectionID == StudioViewModel.favouritesID && model.visibleLooks.isEmpty
     }
 
-    /// Upright like a frame of film; square on a short screen, where the photo
-    /// and the dial need the room. Search results are wide enough for their line.
+    private var isShort: Bool { UIScreen.main.bounds.height < 700 }
+
+    /// A little upright; low on a short screen. Big enough to tell looks apart,
+    /// and no bigger: the room is the photo's. Search results are wide enough for their line.
     private var frame: CGSize {
         if isShowingResults { return CGSize(width: 112, height: 76) }
-        return UIScreen.main.bounds.height < 700 ? CGSize(width: 76, height: 76) : CGSize(width: 84, height: 112)
+        return isShort ? CGSize(width: 84, height: 64) : CGSize(width: 84, height: 92)
     }
+
+    /// Room above and below the frames for the holes in the film.
+    private var edge: CGFloat { isShort ? 9 : 15 }
 
     /// As tall with film as without, so the photo above holds still between collections.
     private var stripHeight: CGFloat {
         let name = nameLine + 4
-        return 15 + frame.height + 4 + (isShowingResults ? 4 * name + 8 : name) + 15
+        return edge + frame.height + 4 + (isShowingResults ? 4 * name + 8 : name) + edge
     }
 
     private var thumbnails: some View {
@@ -159,11 +170,11 @@ struct LooksSheet: View {
                     }
                 }
                 .padding(.horizontal, Spacing.m)
-                .padding(.vertical, 15)
+                .padding(.vertical, edge)
                 .frame(height: stripHeight, alignment: .top)
                 .background {
                     if showsFilm {
-                        FilmBase(margin: 11).transition(.opacity)
+                        FilmBase(margin: isShort ? 8 : 11).transition(.opacity)
                     }
                 }
             }
@@ -238,31 +249,72 @@ struct LooksSheet: View {
         return LookControl.allCases.filter { isFilm || !$0.isFilmOnly }
     }
 
-    private func dial(_ look: LookApplication) -> some View {
-        let shown = controls.contains(control) ? control : .intensity
-        return VStack(spacing: 0) {
-            HStack(spacing: 0) {
-                if let recipe = model.activeLookRecipe {
-                    SaveLookButton(look: recipe, isSaved: model.favouriteLookIDs.contains(recipe.id)) { model.toggleFavourite(recipe.id) }
-                    Rectangle().fill(AurumColor.hairline).frame(width: 1, height: 16).accessibilityHidden(true)
-                }
-                ControlNames(
-                    items: controls.map { c in
-                        ControlNames.Item(id: c, name: c.name, isChanged: c.refineKey.map { look.refine[keyPath: $0] != nil } ?? false)
-                    },
-                    selection: $control
-                )
+    private var isRefining: Bool { wantsRefine && model.activeLookRecipe != nil }
+
+    private var shownControl: LookControl { isRefining && controls.contains(control) ? control : .intensity }
+
+    private func isChanged(_ control: LookControl, in look: LookApplication) -> Bool {
+        control.refineKey.map { look.refine[keyPath: $0] != nil } ?? false
+    }
+
+    /// What the look is made of, by name, with the way back to the collections.
+    private func refineBar(_ look: LookApplication) -> some View {
+        HStack(spacing: 0) {
+            Button {
+                wantsRefine = false
+                Haptics.detent()
+            } label: {
+                IconView(.back, size: 20).foregroundColor(AurumColor.textPrimary).reachable()
             }
-            FilmDial(
-                shown.name,
-                value: model.binding({ value(of: shown) }, { set($0, for: shown) }),
-                in: 0...1,
-                onEditingChanged: model.sliderEditing
-            ) {
-                presetMenu
-            }
-            .id(shown)
+            .buttonStyle(.plain)
+            .accessibilityLabel(String(localized: "Back to the looks"))
+            ControlNames(
+                items: controls.map { ControlNames.Item(id: $0, name: $0.name, isChanged: isChanged($0, in: look)) },
+                selection: $control
+            )
+            presetMenu
         }
+        .padding(.horizontal, Spacing.xs)
+    }
+
+    private func dial(_ look: LookApplication) -> some View {
+        let shown = shownControl
+        // How strong the look is needs no word but its name.
+        let title = isRefining ? shown.name : model.activeLookRecipe?.name ?? shown.name
+        let saveButton = model.activeLookRecipe.map { recipe in
+            AnyView(SaveLookButton(look: recipe, isSaved: model.favouriteLookIDs.contains(recipe.id)) { model.toggleFavourite(recipe.id) })
+        }
+        return FilmDial(
+            shown.name,
+            value: model.binding({ value(of: shown) }, { set($0, for: shown) }),
+            in: 0...1,
+            title: title,
+            leading: saveButton,
+            onEditingChanged: model.sliderEditing
+        ) {
+            refineButton(hasChanges: controls.contains { isChanged($0, in: look) })
+        }
+        .id(shown)
+    }
+
+    /// Opens what the look is made of. A dot says that something in there has been changed.
+    private func refineButton(hasChanges: Bool) -> some View {
+        Button {
+            wantsRefine.toggle()
+            Haptics.detent()
+        } label: {
+            IconView(.adjust, size: 20)
+                .foregroundColor(isRefining ? AurumColor.accent : AurumColor.textPrimary)
+                .frame(width: Size.touch, height: Size.touch)
+                .overlay(alignment: .top) {
+                    if hasChanges { Circle().fill(AurumColor.accent).frame(width: 4, height: 4).padding(.top, 4) }
+                }
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(String(localized: "Refine"))
+        .accessibilityValue(hasChanges ? String(localized: "Changed") : "")
+        .accessibilityAddTraits(isRefining ? .isSelected : [])
     }
 
     private func value(of control: LookControl) -> Double {
@@ -294,7 +346,7 @@ struct LooksSheet: View {
     }
 }
 
-/// The look on the photo by name, and the heart that keeps it.
+/// The heart that keeps the look on the photo.
 private struct SaveLookButton: View {
     let look: LookRecipe
     let isSaved: Bool
@@ -310,16 +362,11 @@ private struct SaveLookButton: View {
             beat = 0.7
             withAnimation(.spring(response: 0.36, dampingFraction: 0.45)) { beat = 1 }
         } label: {
-            HStack(spacing: Spacing.xs) {
-                IconView(.heart, size: 22, isFilled: isSaved)
-                    .foregroundColor(isSaved ? AurumColor.accent : AurumColor.textPrimary)
-                    .scaleEffect(beat)
-                Text(look.name).aurumText(.caption, color: AurumColor.textPrimary).lineLimit(1).frame(maxWidth: 112, alignment: .leading).fixedSize(horizontal: true, vertical: false)
-            }
-            .padding(.leading, Spacing.m)
-            .padding(.trailing, Spacing.s)
-            .frame(minHeight: Size.touch)
-            .contentShape(Rectangle())
+            IconView(.heart, size: 22, isFilled: isSaved)
+                .foregroundColor(isSaved ? AurumColor.accent : AurumColor.textPrimary)
+                .scaleEffect(beat)
+                .frame(width: Size.touch, height: Size.touch)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(look.name)

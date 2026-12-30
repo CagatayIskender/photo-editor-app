@@ -6741,6 +6741,16 @@
         }
       }
     },
+    "Back to the looks" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Görünümlere dön"
+          }
+        }
+      }
+    },
     "Tap the photo to pick its colour" : {
       "localizations" : {
         "tr" : {
@@ -7451,22 +7461,22 @@
         }
       }
     },
-    "Low amber sun, floating dust" : {
+    "Low gold sun, violet dusk" : {
       "localizations" : {
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Alçak kehribar güneş, uçuşan toz"
+            "value" : "Alçak altın güneş, mor alacakaranlık"
           }
         }
       }
     },
-    "Pine greens under mist" : {
+    "Silver mist over deep pines" : {
       "localizations" : {
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sis altında çam yeşilleri"
+            "value" : "Koyu çamların üstünde gümüş sis"
           }
         }
       }

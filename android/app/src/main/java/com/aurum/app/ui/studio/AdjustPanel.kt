@@ -15,6 +15,7 @@ import androidx.compose.foundation.gestures.horizontalDrag
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -67,6 +68,7 @@ import com.aurum.app.ui.common.FilmDial
 import com.aurum.app.ui.common.IconAction
 import com.aurum.app.ui.common.TextAction
 import com.aurum.app.ui.common.aurumRiseIn
+import com.aurum.app.ui.common.isSideBySide
 import com.aurum.app.ui.common.motion
 import com.aurum.app.ui.common.rememberTouch
 import com.aurum.app.ui.theme.AurumType
@@ -174,8 +176,10 @@ private fun PlainControls(session: StudioSession) {
                 GroupName(trDynamic(g.displayName), g == group, g.controls.any(::changed) || g.tools.any { it.isChanged(adjustments) }) { fine.group = g }
             }
         }
-        TextAction(
-            tr("Reset all"), { session.commitAdjustments { AdjustmentSet() } },
+        // Beside the photo the row is narrow: there it is shorter, and only when there is something to reset.
+        val isNarrow = isSideBySide()
+        if (!isNarrow || !adjustments.isNeutral) TextAction(
+            if (isNarrow) tr("Reset") else tr("Reset all"), { session.commitAdjustments { AdjustmentSet() } },
             enabled = !adjustments.isNeutral, color = p.textSecondary, maxLines = 1,
         )
     }
@@ -252,8 +256,10 @@ private fun MixControls(session: StudioSession) {
     val p = LocalPalette.current
     val touch = rememberTouch()
     val changedLabel = tr("Changed")
-    Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
-        for (band in Band.entries) {
+    BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
+        // Two rows where eight in one would be too narrow for a finger.
+        val inRow = if (maxWidth / Band.entries.size < 39.dp) Band.entries.size / 2 else Band.entries.size
+        Column { for (row in Band.entries.chunked(inRow)) Row { for (band in row) {
             val isSelected = band == fine.band
             val changed = band.name in hsl.shifts
             val name = trDynamic(band.displayName)
@@ -275,7 +281,7 @@ private fun MixControls(session: StudioSession) {
                 if (ring > 0f) drawCircle(p.accent.copy(alpha = ring), 11.dp.toPx() + 4.dp.toPx() * ring, style = Stroke(1.5.dp.toPx()))
                 if (changed) drawCircle(p.accent, 2.dp.toPx(), Offset(center.x, 3.dp.toPx()))
             }
-        }
+        } } }
     }
     val property = fine.property
     val band = fine.band

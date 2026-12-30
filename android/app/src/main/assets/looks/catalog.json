@@ -4768,12 +4768,12 @@
     {
       "collection": "seasons",
       "id": "seasons.harvest",
-      "line": "Low amber sun, floating dust",
+      "line": "Low gold sun, violet dusk",
       "lut": null,
       "name": "Harvest",
-      "nearestFree": "glow.gilt",
+      "nearestFree": "glow.candlelight",
       "params": {
-        "exposure": 0.02,
+        "exposure": 0.14,
         "film": {
           "black": [
             0.012,
@@ -4802,9 +4802,9 @@
           "halation": 0.0,
           "halationSize": 1.0,
           "mid": [
-            1.08,
-            0.78,
-            0.42
+            1.02,
+            0.8,
+            0.52
           ],
           "skin": 0.3,
           "softness": 0.0,
@@ -4824,20 +4824,31 @@
             0.66,
             0.26
           ],
-          "veil": 0.1,
+          "gel": 1.0,
+          "gelLeft": [
+            1.85,
+            1.1,
+            0.34
+          ],
+          "gelRight": [
+            0.52,
+            0.4,
+            0.86
+          ],
+          "veil": 0.17,
           "veilShape": 2,
           "veilTint": [
             1.0,
-            0.56,
-            0.14
+            0.6,
+            0.18
           ]
         },
         "vignette": 0.2,
         "warmth": 0.2
       },
       "swatch": [
-        "#D08A30",
-        "#4A3014"
+        "#D9A23E",
+        "#5A3E5C"
       ],
       "tags": [
         "seasonal",
@@ -4847,17 +4858,18 @@
         "brown",
         "gold",
         "leaves",
-        "low sun"
+        "low sun",
+        "dusk"
       ],
       "tier": "member"
     },
     {
       "collection": "seasons",
       "id": "seasons.evergreen",
-      "line": "Pine greens under mist",
+      "line": "Silver mist over deep pines",
       "lut": null,
       "name": "Evergreen",
-      "nearestFree": "film-analog.corner-store",
+      "nearestFree": "haze.velours",
       "params": {
         "exposure": 0.04,
         "film": {
@@ -4867,20 +4879,20 @@
             0.007
           ],
           "contrast": [
-            1.66,
-            1.42,
-            1.48
+            1.9,
+            1.7,
+            1.76
           ],
           "couplers": [
-            1.1,
-            -0.05,
-            -0.05,
-            -0.05,
-            1.1,
-            -0.05,
-            -0.05,
-            0.05,
-            1.0
+            1.14,
+            -0.07,
+            -0.07,
+            -0.07,
+            0.88,
+            0.19,
+            -0.07,
+            -0.01,
+            1.08
           ],
           "density": 0.4,
           "dust": 0.0,
@@ -4888,11 +4900,11 @@
           "halation": 0.0,
           "halationSize": 1.0,
           "mid": [
+            0.68,
             0.8,
-            0.88,
-            0.7
+            0.6
           ],
-          "skin": 0.5,
+          "skin": 0.7,
           "softness": 0.0,
           "white": [
             0.96,
@@ -4901,23 +4913,23 @@
           ]
         },
         "optics": {
-          "mist": 0.12,
+          "mist": 0.18,
           "mistSize": 1.6,
-          "veil": 0.07,
+          "veil": 0.32,
           "veilShape": 1,
           "veilTint": [
-            0.34,
-            0.5,
-            0.42
+            0.56,
+            0.63,
+            0.6
           ]
         },
         "tint": -0.14,
-        "vignette": 0.24,
+        "vignette": 0.12,
         "warmth": 0.02
       },
       "swatch": [
-        "#4E7A5A",
-        "#0C2418"
+        "#8FA99A",
+        "#0F3A2C"
       ],
       "tags": [
         "seasonal",
@@ -4926,7 +4938,8 @@
         "green",
         "forest",
         "pine",
-        "mist"
+        "mist",
+        "fog"
       ],
       "tier": "member"
     },
