@@ -54,7 +54,7 @@ It does not cover:
 - **Android screens**: `-App` proves that the app builds, not that a screen works. That takes an emulator or a phone.
 - **Generated files**: with Python, run `python3 tools/generate_catalog.py --check` and `python3 android/tools/sync_android_assets.py --check`.
 
-Fonts: download Playfair Display and Inter (both SIL Open Font License) from Google Fonts and place the `.ttf` files in `App/Resources/Fonts/`. The app falls back to system serif and SF Pro if they are missing.
+Fonts: The iOS font files are already committed in `App/Fonts/` and listed under `UIAppFonts` in `project.yml`. No download is needed.
 
 ## Conventions
 
