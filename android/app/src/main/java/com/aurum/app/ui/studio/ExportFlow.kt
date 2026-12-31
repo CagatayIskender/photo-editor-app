@@ -200,10 +200,14 @@ fun ExportFlow(export: ExportSession, onDismiss: () -> Unit) {
                     SaveArea(export, allowed(decision), Modifier.padding(horizontal = Spacing.l).padding(top = Spacing.s, bottom = Spacing.s)) { save(export.document) }
                 }
                 else -> Column(Modifier.padding(start = Spacing.l, end = Spacing.l, bottom = Spacing.l), verticalArrangement = Arrangement.spacedBy(Spacing.m)) {
-                    val problem = if (state == ExportSession.State.PermissionDenied) tr("AURUM needs permission to add photos. You can allow it in Settings.")
-                    else tr("The export didn't finish. Please try again.")
+                    val problem = when (state) {
+                        ExportSession.State.PermissionDenied -> tr("AURUM needs permission to add photos. You can allow it in Settings.")
+                        ExportSession.State.MissingBackground -> tr("The background photo is no longer available. Choose another one.")
+                        else -> tr("The export didn't finish. Please try again.")
+                    }
                     Text(problem, style = AurumType.body, color = p.textSecondary)
-                    GoldButton(tr("Try again"), onClick = export::tryAgain)
+                    if (state == ExportSession.State.MissingBackground) GoldButton(tr("Close"), onClick = onDismiss)
+                    else GoldButton(tr("Try again"), onClick = export::tryAgain)
                 }
             }
         }

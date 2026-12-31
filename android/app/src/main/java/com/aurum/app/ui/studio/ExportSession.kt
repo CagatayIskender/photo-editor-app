@@ -17,6 +17,7 @@ import com.aurum.core.FilmFrame
 import com.aurum.core.FreeAlternative
 import com.aurum.core.PrintFinish
 import com.aurum.core.freeAlternative
+import com.aurum.core.render.RenderPurpose
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -39,6 +40,7 @@ class ExportSession(
         /** The print, and the rest of the roll that may follow it. */
         class Saved(val print: PhotoExporter.FinishedPrint, val roll: RollSession) : State
         data object Failed : State
+        data object MissingBackground : State
         data object PermissionDenied : State
     }
 
@@ -152,7 +154,10 @@ class ExportSession(
                 studio.didPrint(print, edit)
                 State.Saved(print, RollSession(edit, studio.sourceUri, exporter, container, scope, finishing))
             } catch (e: CancellationException) {
+                state = State.Ready
                 throw e
+            } catch (_: RenderPurpose.MissingBackground) {
+                State.MissingBackground
             } catch (_: Exception) {
                 State.Failed
             }

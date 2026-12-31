@@ -9,6 +9,8 @@ import AurumCore
 /// over the photo at whatever size is wanted, so a saved photo shows what the
 /// screen showed. Light and backgrounds are drawn at the size asked for.
 public actor PhotoTouching {
+    public enum BackgroundError: Error { case unavailable, noPerson }
+
     public typealias Loader = @Sendable (_ photoID: String, _ maxPixelSize: CGFloat) async throws -> CIImage
 
     /// Longest side of the working copy.
@@ -79,10 +81,15 @@ public actor PhotoTouching {
 
     /// Lays `touches` over `photo`, this photo at any size. Removals are
     /// worked out here; the rest is drawn when the picture is.
-    public func apply(_ touches: [PhotoTouch], to photo: CIImage) async throws -> CIImage {
+    public func apply(_ touches: [PhotoTouch], to photo: CIImage, forPreview: Bool = false) async throws -> CIImage {
         var image = photo
         for (i, touch) in touches.enumerated() {
-            image = try await apply(touch, after: Array(touches[..<i]), to: image)
+            do {
+                image = try await apply(touch, after: Array(touches[..<i]), to: image)
+            } catch is BackgroundError where forPreview {
+                // Keep the other touches on screen and the missing choice in the draft.
+                continue
+            }
         }
         trim(keeping: touches)
         return image
@@ -103,7 +110,11 @@ public actor PhotoTouching {
             guard let person = try await matte() else { return image }
             return try OnDeviceImaging.portraitBlur(image, amount: touch.amount, mask: Self.fitted(person, to: image))
         case .background:
-            guard let person = try await matte(), let background = try await background(of: touch) else { return image }
+            guard let background = try await background(of: touch) else { return image }
+            guard let person = try await matte() else {
+                if touch.requiresBackgroundPhoto { throw BackgroundError.noPerson }
+                return image
+            }
             return try OnDeviceImaging.replaceBackground(image, background: background, mask: Self.fitted(person, to: image))
         }
     }
@@ -136,11 +147,19 @@ public actor PhotoTouching {
     }
 
     private func background(of touch: PhotoTouch) async throws -> OnDeviceImaging.Background? {
-        guard touch.background == PhotoTouch.photoBackground, let id = touch.photo else {
+        guard touch.requiresBackgroundPhoto else {
             return touch.background.flatMap(Backdrop.init(rawValue:))?.background
         }
+        guard let id = touch.photo, !id.isEmpty else { throw BackgroundError.unavailable }
         if let behind, behind.id == id { return .image(behind.image) }
-        let image = Self.drawn(try await load(id, Self.workingPixelSize), context: context)
+        let image: CIImage
+        do {
+            image = Self.drawn(try await load(id, Self.workingPixelSize), context: context)
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch {
+            throw BackgroundError.unavailable
+        }
         behind = (id, image)
         return .image(image)
     }

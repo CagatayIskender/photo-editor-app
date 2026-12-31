@@ -282,6 +282,21 @@ final class ExportViewModelTests: XCTestCase {
         XCTAssertEqual(model.decision, .allowed(watermark: false, maxPixelSize: nil))
     }
 
+    func testMissingBackgroundStopsThePrint() async throws {
+        let catalog = try StudioViewModelTests.catalog()
+        let deps = AppDependencies.sample(catalog: catalog)
+        let free = try XCTUnwrap(catalog.looks.first { $0.tier == .free })
+        var doc = document(with: free.id)
+        doc.addTouch(PhotoTouch(.background, background: PhotoTouch.photoBackground, photo: "gone"))
+        let touching = PhotoTouching(photoID: doc.source.localIdentifier) { _, _ in throw PhotoLibraryError.notFound }
+        let model = ExportViewModel(document: doc, deps: deps, entitlement: .free, touching: touching)
+        await model.loadProof()
+        XCTAssertNotNil(model.proof)
+        await model.export(toPhotos: true)
+        XCTAssertEqual(model.phase, .failed(String(localized: "The background photo is no longer available. Choose another one.")))
+        XCTAssertEqual((deps.photos as? SamplePhotoLibrary)?.saved.count, 0)
+    }
+
     func testSaveToPhotosWritesData() async throws {
         let catalog = try StudioViewModelTests.catalog()
         let deps = AppDependencies.sample(catalog: catalog)

@@ -18,6 +18,7 @@ import com.aurum.core.PixelSize
 import com.aurum.core.PrintFinish
 import com.aurum.core.photoTouches
 import com.aurum.core.render.PixelRenderer
+import com.aurum.core.render.RenderPurpose
 import com.aurum.app.data.PrintStore
 import com.aurum.app.ondevice.FaceCache
 import kotlinx.coroutines.Dispatchers
@@ -73,6 +74,7 @@ class PhotoExporter(
             val full = ImageLoader.size(context, source) ?: throw ExportFailed("unreadable source")
             var limit = decodeLongEdge(full.width, full.height, document, decision.maxPixelSize)
             while (true) {
+                currentCoroutineContext().ensureActive()
                 try {
                     return@withContext exportAt(limit, document, source, decision, suffix, finishing)
                 } catch (e: OutOfMemoryError) {
@@ -87,10 +89,12 @@ class PhotoExporter(
     private suspend fun exportAt(limit: Int, document: EditDocument, source: Uri, decision: ExportDecision.Allowed, suffix: String, finishing: Finishing): FinishedPrint {
         var held: Bitmap? = null
         try {
-            val photo = ImageLoader.decode(context, source, limit) ?: throw ExportFailed("decode failed")
+            val photo = ImageLoader.decode(context, source, limit, RenderPurpose.export) ?: throw ExportFailed("decode failed")
             held = photo
             val touches = document.photoTouches
-            val touched = if (touches.isEmpty()) photo else PhotoTouching(context, source).touching(photo, touches).also { photo.recycle() }
+            val touched = if (touches.isEmpty()) photo else {
+                PhotoTouching(context, source, RenderPurpose.export).touching(photo, touches).also { photo.recycle() }
+            }
             held = touched
             val faces = if (EditRendering.needsFaces(document)) FaceCache.faces(source.toString(), touched) else emptyList()
             var image = EditRendering.render(renderer, document, touched, faces = faces)

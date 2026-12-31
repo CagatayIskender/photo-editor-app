@@ -9,6 +9,13 @@ final class PhotoTouchTests: XCTestCase {
         BrushMask(strokes: [BrushMask.Stroke(points: [NormalizedPoint(x: x, y: y)], radius: radius)])
     }
 
+    func testBackgroundPhotoIsRequiredEvenIfItsIdentifierIsMissing() {
+        XCTAssertTrue(PhotoTouch(.background, background: PhotoTouch.photoBackground, photo: "picked").requiresBackgroundPhoto)
+        XCTAssertTrue(PhotoTouch(.background, background: PhotoTouch.photoBackground).requiresBackgroundPhoto)
+        XCTAssertFalse(PhotoTouch(.background, background: "ivory").requiresBackgroundPhoto)
+        XCTAssertFalse(PhotoTouch(.blur).requiresBackgroundPhoto)
+    }
+
     func testTouchesAreCarriedOutInAFixedOrderAndOnlyRemovalsAddUp() {
         var doc = document
         doc.addTouch(PhotoTouch(.blur, amount: 0.4))

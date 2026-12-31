@@ -53,6 +53,28 @@ class VideoRenderingTest {
         assertFalse(VideoRenderPlan.isBookend(project(), 3.0))
     }
 
+    @Test fun outgoingFramesBelongToTheirSourceEvenWithBookendsAndCuts() {
+        val p = project()
+        val items = VideoRenderPlan.items(p)
+        val windows = VideoRenderPlan.transitions(p)
+        assertEquals(listOf(null, windows[0], windows[1], null, null), items.map { it.outgoing })
+
+        val photos = List(100) { i ->
+            Clip.photo(src, 2.0).copy(transitionIn = if (i % 3 == 0) Transition.Cut else Transition.Dissolve(1.5))
+        }
+        val sequence = VideoRenderPlan.items(VideoProject(clips = photos))
+        assertEquals(photos.size, sequence.size)
+        sequence.forEachIndexed { i, item ->
+            if (i == photos.lastIndex || (i + 1) % 3 == 0) {
+                assertNull(item.outgoing)
+            } else {
+                val window = requireNotNull(item.outgoing)
+                assertEquals(i + 1, window.clipIndex)
+                assertEquals(1.0, window.outgoingLocal, 1e-9)
+            }
+        }
+    }
+
     @Test fun renderSizeIsEven() {
         assertEquals(PixelSize(540, 960), VideoRenderPlan.renderSize(AspectPreset.story, 960))
         assertEquals(PixelSize(1920, 1080), VideoRenderPlan.renderSize(AspectPreset.landscape, 1920))

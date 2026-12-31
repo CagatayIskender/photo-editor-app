@@ -23,6 +23,7 @@ import com.aurum.core.ExportDecision
 import com.aurum.core.PrintRecord
 import com.aurum.core.ExportGate
 import com.aurum.core.Tier
+import com.aurum.core.render.RenderPurpose
 import com.aurum.core.wholeSeconds
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -86,7 +87,7 @@ class CollageSession(
     fun setLayout(layout: CollageLayout) {
         project = project.withLayout(layout)
         selectedCell = null
-        phase = Phase.Editing
+        resetPhase()
         keeper.keep()
     }
 
@@ -107,7 +108,7 @@ class CollageSession(
                 project = next
                 loadThumbnail(source.localIdentifier)
             }
-            phase = Phase.Editing
+            resetPhase()
             keeper.keep()
         }
     }
@@ -215,7 +216,10 @@ class CollageSession(
                 val uri = withContext(Dispatchers.Default) { renderAndSave(snapshot, allowed, startedAt) }
                 Phase.Saved(uri)
             } catch (e: CancellationException) {
+                phase = Phase.Editing
                 throw e
+            } catch (e: RenderPurpose.MissingCellPhoto) {
+                Phase.Failed(app.tr("Photo %lld couldn't be opened. Replace it or remove it.", e.index + 1))
             } catch (e: Exception) {
                 Phase.Failed(app.tr("The export didn't finish. Please try again."))
             } catch (e: OutOfMemoryError) {
@@ -230,7 +234,7 @@ class CollageSession(
     private suspend fun renderAndSave(snapshot: CollageProject, allowed: ExportDecision.Allowed, startedAt: Instant): Uri {
         val longest = allowed.maxPixelSize ?: MEMBER_LONGEST_SIDE
         val (width, height) = CollageRenderer.canvasSize(snapshot.layout, longest)
-        val bitmap = CollageRenderer.render(app, snapshot, width, height)
+        val bitmap = CollageRenderer.render(app, snapshot, width, height, RenderPurpose.export)
         try {
             if (allowed.watermark) {
                 painter.drawWatermark(Canvas(bitmap), container.brand.watermarkText, width.toFloat(), height.toFloat())
