@@ -1871,6 +1871,56 @@
         }
       }
     },
+    "Changes not saved" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Değişiklikler kaydedilmedi"
+          }
+        }
+      }
+    },
+    "Your latest changes couldn't be saved. Try again before closing." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Son değişikliklerin kaydedilemedi. Kapatmadan önce tekrar dene."
+          }
+        }
+      }
+    },
+    "Close without saving changes?" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Değişiklikleri kaydetmeden kapatılsın mı?"
+          }
+        }
+      }
+    },
+    "Your latest changes will be lost." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Son değişikliklerin kaybolacak."
+          }
+        }
+      }
+    },
+    "Close without saving" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kaydetmeden kapat"
+          }
+        }
+      }
+    },
     "Try again" : {
       "localizations" : {
         "tr" : {

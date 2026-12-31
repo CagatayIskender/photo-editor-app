@@ -127,6 +127,7 @@
     <string name="s_champagne">Champagne</string>
     <string name="s_change_photo">Change photo</string>
     <string name="s_changed">Changed</string>
+    <string name="s_changes_not_saved">Changes not saved</string>
     <string name="s_cheeks">Cheeks</string>
     <string name="s_choose_a_background">Choose a background</string>
     <string name="s_choose_a_photo">Choose a photo</string>
@@ -151,6 +152,8 @@
     <string name="s_clips_and_photos">Clips and photos</string>
     <string name="s_close">Close</string>
     <string name="s_close_search">Close search</string>
+    <string name="s_close_without_saving">Close without saving</string>
+    <string name="s_close_without_saving_changes">Close without saving changes?</string>
     <string name="s_closest_free_look">Closest free look</string>
     <string name="s_closing_title_optional">Closing title (optional)</string>
     <string name="s_coarse_warm_grain_softened_detail">Coarse warm grain, softened detail</string>
@@ -794,6 +797,8 @@
     <string name="s_your_free_trial_ends_on_it_is_cancelled_so_you_w">Your free trial ends on %s. It is cancelled, so you won\'t be charged.</string>
     <string name="s_your_free_trial_ends_on_membership_starts_then_u">Your free trial ends on %s. Membership starts then unless you cancel at least a day before.</string>
     <string name="s_your_free_trial_ends_on_membership_starts_then_u_e863a7">Your free trial ends on %s. Membership starts then unless you cancel.</string>
+    <string name="s_your_latest_changes_couldn_t_be_saved_try_again">Your latest changes couldn\'t be saved. Try again before closing.</string>
+    <string name="s_your_latest_changes_will_be_lost">Your latest changes will be lost.</string>
     <string name="s_your_latest_print">Your latest print</string>
     <string name="s_your_membership_is_back">Your membership is back.</string>
     <string name="s_your_photo">Your photo</string>

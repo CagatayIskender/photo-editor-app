@@ -31,10 +31,10 @@ import com.aurum.core.ColorCube
 import com.aurum.core.ColourTool
 import com.aurum.core.CropFrame
 import com.aurum.core.CropSpec
+import com.aurum.core.DraftWriteState
 import com.aurum.core.EditDocument
 import com.aurum.core.EditHistory
 import com.aurum.core.EditOperation
-import com.aurum.core.ExportGate
 import com.aurum.core.FaceGeometry
 import com.aurum.core.LookApplication
 import com.aurum.core.LookCovers
@@ -51,6 +51,7 @@ import com.aurum.core.RetouchSettings
 import com.aurum.core.SceneAnalysis
 import com.aurum.core.TextOverlay
 import com.aurum.core.photoTouches
+import com.aurum.core.studioImageOrNull
 import com.aurum.core.withTouch
 import com.aurum.core.render.PixelRenderer
 import com.aurum.core.wholeSeconds
@@ -60,12 +61,16 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.Instant
@@ -89,9 +94,11 @@ class StudioSession(
     initial: EditDocument,
     /** False when a draft is opened again. */
     private val isNew: Boolean,
-    private val scope: CoroutineScope,
+    private val owner: CoroutineScope,
     private val isOnlyCopy: Boolean = false,
 ) {
+    /** Rendering ends with this visit. Accepted saves and exports belong to the app. */
+    private val scope = CoroutineScope(owner.coroutineContext + SupervisorJob(owner.coroutineContext[Job]))
     private val history = EditHistory(initial)
     internal val appContext: Context = context.applicationContext
     val painter = OverlayPainter(context)
@@ -202,6 +209,7 @@ class StudioSession(
             val partPixels = IntArray(part.width * part.height).also { part.getPixels(it, 0, part.width, 0, 0, part.width, part.height) }
             val developed = mutableSetOf<String>()
             suspend fun develop(look: LookRecipe, isPart: Boolean) {
+                ensureActive()
                 if (!developed.add(look.id)) return
                 val size = if (isPart) part else full
                 val out = renderer.renderLook(LookApplication.of(look.id, LookPicks.startingIntensity(look)), if (isPart) partPixels else fullPixels, size.width, size.height)
@@ -286,6 +294,7 @@ class StudioSession(
         isChoosingLook = chooseLook && queued == null
         scope.launch {
             val bitmap = withContext(Dispatchers.IO) { ImageLoader.decode(context, sourceUri, PREVIEW_SIZE) }
+            ensureActive()
             if (bitmap == null) {
                 loadFailed = true
                 isLoading = false
@@ -312,7 +321,7 @@ class StudioSession(
     }
 
     private fun startRendering() {
-        if (renderJob?.isActive == true || base == null) return
+        if (!scope.isActive || renderJob?.isActive == true || base == null) return
         renderRequests.value = request(document)
         renderJob = scope.launch {
             launch { renderDetail() }
@@ -427,15 +436,20 @@ class StudioSession(
     fun analyse() {
         if (analysisJob != null) return
         analysisJob = scope.launch {
-            val found = runCatching { touching.analysis() }.getOrElse { if (it is CancellationException) throw it else SceneAnalysis() }
-            hasPerson = runCatching { touching.hasPerson() }.getOrDefault(false)
+            val found = studioImageOrNull { touching.analysis() } ?: SceneAnalysis()
+            ensureActive()
+            val person = studioImageOrNull { touching.hasPerson() } ?: false
+            ensureActive()
+            hasPerson = person
             analysis = found
             val kinds = AutoSuggestions.rank(found).map { it.kind } + listOfNotNull(
                 AutoSuggestion.Kind.brightenFaces.takeIf { found.faces.isNotEmpty() },
                 AutoSuggestion.Kind.blurBackground.takeIf { hasPerson },
             )
             for (kind in kinds.distinct()) {
-                val picture = runCatching { touching.miniature(kind, document, renderer, FIX_SIZE) }.getOrNull() ?: continue
+                ensureActive()
+                val picture = studioImageOrNull { touching.miniature(kind, document, renderer, FIX_SIZE) } ?: continue
+                ensureActive()
                 fixPictures[kind] = picture.asImageBitmap()
             }
         }
@@ -559,6 +573,7 @@ class StudioSession(
             // Those on screen first, also when another collection is opened meanwhile.
             val waiting = catalog.looks.toMutableList()
             while (waiting.isNotEmpty()) {
+                ensureActive()
                 val open = collectionID
                 val look = waiting.removeAt(waiting.indexOfFirst { it.collection == open }.coerceAtLeast(0))
                 val out = renderer.renderLook(LookApplication.of(look.id, LookPicks.startingIntensity(look)), px, width, height)
@@ -713,7 +728,7 @@ class StudioSession(
 
     fun saveAsPreset(name: String, onSaved: (Boolean) -> Unit) {
         val preset = Preset.from(name, document)
-        scope.launch { onSaved(container.presets.add(preset)) }
+        owner.launch { onSaved(container.presets.add(preset)) }
     }
 
     // ---------------------------------------------------------------- export
@@ -723,17 +738,17 @@ class StudioSession(
         private set
 
     fun openExport() {
-        if (export != null || opening?.isActive == true) return
+        if (isClosed || closing || export != null || opening?.isActive == true) return
         dropPendingText()
         val photo = base
         val key = sourceUri.toString()
         if (photo == null || !EditRendering.needsFaces(document)) {
-            export = ExportSession(this, document, scope)
+            export = ExportSession(this, document, owner)
             return
         }
         // A retouch counts, and asks for membership, only where there is a face for it.
         fun open(faces: List<FaceGeometry>) {
-            export = ExportSession(this, if (faces.isEmpty()) document.withRetouch(RetouchSettings()) else document, scope)
+            export = ExportSession(this, if (faces.isEmpty()) document.withRetouch(RetouchSettings()) else document, owner)
         }
         FaceCache.known(key)?.let { return open(it) }
         opening = scope.launch { open(withContext(Dispatchers.Default) { FaceCache.faces(key, photo) }) }
@@ -777,11 +792,10 @@ class StudioSession(
             documentID = document.id, lookID = saved.lookApplications.lastOrNull()?.lookID,
             assetID = print.uri.toString(), width = print.width, height = print.height, window = print.window,
         )
-        val draft = document.copy(modifiedAt = record.createdAt)
         printed = document to record.createdAt
-        restJob?.cancel()
+        keep()
         withContext(NonCancellable) {
-            hasDraft = container.drafts.saveForPrint(draft)
+            writing?.join()
             container.prints.record(record, print.thumbnail)
         }
     }
@@ -790,46 +804,51 @@ class StudioSession(
 
     /** When the edit last changed. Undo brings back an older document, but is itself a change. */
     private var changedAt: Instant = initial.modifiedAt
-    /** The Vault holds this edit. */
-    private var hasDraft = !isNew || isOnlyCopy
+    private val drafts = DraftWriteState(initial.takeUnless { isNew })
+    private var writing: Job? = null
+    var saveFailed by mutableStateOf(false)
+        private set
+    var confirmExit by mutableStateOf(false)
+        private set
+    private var closing = false
     private var restJob: Job? = null
     private var movedAt = 0L
     private var isClosed = false
-    /** What [preview] shows in full, null while it is a draft, and the one whose picture the draft has. */
+    /** What [preview] shows in full, null while it is a draft. */
     private var previewed: EditDocument? = null
-    private var pictured: EditDocument? = null
 
     /**
-     * Hands the edit to the Vault as it is now, which writes it in the
-     * background. Called for every change, so nothing is lost when the app is
-     * closed or crashes. Only copies and printed photos stay even after undo.
-     * [withPicture] also pictures the draft.
+     * Only copies and printed photos stay even after undo. A picture is
+     * optional and never determines whether the edit is safe to leave.
      */
     fun keep(withPicture: Boolean = false) {
         restJob?.cancel()
-        if (loadFailed || isClosed) return
+        restJob = null
+        if (isClosed) return
         val document = document
         val finished = printed
-        val isAsOpened = document == baseline
-        if (!document.needsDraft(baseline, isNew, isOnlyCopy, hasPrint = finished != null)) {
-            if (hasDraft) container.drafts.discard(document.id)
-            hasDraft = false
-            pictured = null
-            return
-        }
         val modifiedAt = when {
             // Unchanged since the last save to the library: that is when it was last modified, not now.
             finished?.first == document -> finished.second
-            isAsOpened -> baseline.modifiedAt
+            document == baseline -> baseline.modifiedAt
             else -> changedAt
         }
-        container.drafts.save(document.copy(modifiedAt = modifiedAt))
-        hasDraft = true
-        if (!withPicture || pictured == document) return
+        val draft = if (document.needsDraft(baseline, isNew, isOnlyCopy, hasPrint = finished != null)) {
+            document.copy(modifiedAt = modifiedAt)
+        } else null
+        drafts.request(draft)?.let { revision ->
+            saveFailed = false
+            confirmExit = false
+            val result = container.drafts.save(document.id, revision)
+            writing = owner.launch {
+                drafts.complete(revision, result.await())
+                if (revision === drafts.requested) saveFailed = drafts.failed
+            }
+        }
+        if (!withPicture || draft == null) return
         val picture = preview?.asAndroidBitmap() ?: return
         val isCurrent = previewed == request(document).document
-        container.drafts.setPicture(document.id, picture, isCurrent)
-        if (isCurrent) pictured = document
+        container.drafts.setPicture(draft, picture, isCurrent)
     }
 
     /** Also keeps a change still in progress, such as words being typed, once it pauses. One job waits however often it moves. */
@@ -846,12 +865,34 @@ class StudioSession(
         }
     }
 
-    /** Called when the Studio closes. */
+    /** Flush a live gesture too. A newer edit can arrive while a write suspends. */
+    fun requestClose(onSaved: () -> Unit, retry: Boolean = false) {
+        if (isClosed || closing || export != null) return
+        if (saveFailed && !retry && restJob == null) {
+            confirmExit = true
+            return
+        }
+        closing = true
+        opening?.cancel()
+        scope.launch {
+            keep(withPicture = true)
+            val saved = drafts.canLeaveAfter {
+                writing?.join()
+                if (restJob != null) keep(withPicture = true)
+            }
+            closing = false
+            if (saved) onSaved() else confirmExit = true
+        }
+    }
+
+    fun cancelExit() { confirmExit = false }
+
+    /** Navigation has committed, either after saving or by explicit choice. */
     fun close() {
-        renderJob?.cancel()
-        lookSheet?.stop()
-        keep(withPicture = true)
+        if (isClosed) return
         isClosed = true
+        confirmExit = false
+        scope.cancel()
         container.drafts.relist()
     }
 

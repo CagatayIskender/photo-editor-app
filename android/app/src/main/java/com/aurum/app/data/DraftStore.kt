@@ -10,22 +10,27 @@ import com.aurum.app.imaging.ImageLoader
 import com.aurum.app.imaging.PhotoTouching
 import com.aurum.app.video.MediaKeeper
 import com.aurum.core.render.PixelRenderer
+import com.aurum.core.DraftWriteState
 import com.aurum.core.EditDocument
 import com.aurum.core.LookCatalog
 import com.aurum.core.PendingCapture
 import com.aurum.core.SourceAsset
 import com.aurum.core.photoTouches
 import com.aurum.core.replaceSafely
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
+import java.nio.file.Files
 import java.time.Instant
 import java.util.UUID
 
@@ -44,8 +49,8 @@ data class DraftSummary(
  * `<id>.jpg` thumbnail in app storage. The document's source identifier is
  * the photo's content URI, kept readable with a persisted URI permission.
  *
- * The Studio hands over every change as it is made, so an edit survives the
- * app being closed by the system or crashing.
+ * The Studio hands over changes as they are made. Only completed writes
+ * can be recovered after the system ends the process.
  */
 class DraftStore(private val context: Context, private val catalog: LookCatalog, private val renderer: PixelRenderer) {
     private val dir = File(context.filesDir, "drafts").apply { mkdirs() }
@@ -57,8 +62,6 @@ class DraftStore(private val context: Context, private val catalog: LookCatalog,
     private val _drafts = MutableStateFlow<List<DraftSummary>>(emptyList())
     val drafts: StateFlow<List<DraftSummary>> = _drafts
 
-    /** The state handed over last; an older one of the same edit still waiting its turn is not worth writing. */
-    @Volatile private var newest: EditDocument? = null
     /** What the file of the edit in hand holds. Touched on [disk] only. */
     private var stored: EditDocument? = null
 
@@ -81,7 +84,16 @@ class DraftStore(private val context: Context, private val catalog: LookCatalog,
         val uri = Uri.fromFile(shot.file)
         val size = ImageLoader.size(context, uri) ?: return null
         val doc = EditDocument(id = shot.id, source = SourceAsset(uri.toString(), size))
-        if (isOnlyCopy && write(doc)) shot.finish()
+        if (isOnlyCopy) {
+            try {
+                write(doc)
+                shot.finish()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w("AURUM", "capture not written", e)
+            }
+        }
         return doc
     }
 
@@ -91,45 +103,42 @@ class DraftStore(private val context: Context, private val catalog: LookCatalog,
     }
 
     /**
-     * Writes [document] in the background; goes on after the Studio has closed.
+     * The store owns the write even if the Studio stops awaiting its result.
      * [drafts] changes with [relist], so the Salon stays still behind the Studio.
      */
-    fun save(document: EditDocument) {
-        newest = document
-        scope.launch(disk) {
-            val isOutdated = newest?.id == document.id && newest !== document
-            if (!isOutdated) write(document)
+    fun save(id: UUID, revision: DraftWriteState.Revision): Deferred<DraftWriteState.Result> =
+        scope.async(disk) {
+            revision.write(stored, { Log.w("AURUM", "draft not written", it) }) {
+                val document = revision.document
+                if (document != null) write(document) else discard(id)
+            }
         }
-    }
 
-    /** A print must not reach the Vault before the edit that opens it. */
-    suspend fun saveForPrint(document: EditDocument): Boolean = withContext(disk) { write(document) }
-
-    private fun write(document: EditDocument): Boolean {
-        if (stored == document) return true
-        return try {
-            json(document.id).replaceSafely { it.write(document.encoded().toByteArray()) }
-            stored = document
-            true
-        } catch (e: IOException) {
-            Log.w("AURUM", "draft not written", e)
-            false
-        }
+    private fun write(document: EditDocument) {
+        json(document.id).replaceSafely { it.write(document.encoded().toByteArray()) }
+        stored = document
     }
 
     /**
-     * Pictures the draft [id], when it has been saved. A picture that is behind the
+     * Pictures only the saved revision. A picture that is behind the
      * edit ([isCurrent] false) stands in until [sharpen] makes it again.
      */
-    fun setPicture(id: UUID, picture: Bitmap, isCurrent: Boolean) {
+    fun setPicture(document: EditDocument, picture: Bitmap, isCurrent: Boolean) {
         scope.launch(disk) {
-            val doc = stored?.takeIf { it.id == id } ?: read(json(id)) ?: return@launch
-            writePicture(doc, EditRendering.scaledCopy(picture, THUMBNAIL_SIZE), isCurrent)
+            val doc = stored?.takeIf { it.id == document.id } ?: read(json(document.id)) ?: return@launch
+            if (doc != document) return@launch
+            try {
+                writePicture(doc, EditRendering.scaledCopy(picture, THUMBNAIL_SIZE), isCurrent)
+            } catch (e: OutOfMemoryError) {
+                Log.w("AURUM", "draft not pictured", e)
+            }
         }
     }
 
     private fun writePicture(doc: EditDocument, picture: Bitmap, isCurrent: Boolean) = try {
-        picture(doc.id).replaceSafely { picture.compress(Bitmap.CompressFormat.JPEG, 85, it) }
+        picture(doc.id).replaceSafely {
+            if (!picture.compress(Bitmap.CompressFormat.JPEG, 85, it)) throw IOException("JPEG compression failed")
+        }
         // Older than the edit, which is how [sharpen] knows.
         if (!isCurrent) picture(doc.id).setLastModified(json(doc.id).lastModified() - 1000)
         true
@@ -148,9 +157,10 @@ class DraftStore(private val context: Context, private val catalog: LookCatalog,
     }
 
     /** Takes back a draft whose edit was undone altogether. */
-    fun discard(id: UUID) {
-        newest = null
-        scope.launch(disk) { remove(id) }
+    private fun discard(id: UUID) {
+        Files.deleteIfExists(json(id).toPath())
+        if (stored?.id == id) stored = null
+        picture(id).delete()
     }
 
     private fun json(id: UUID) = File(dir, "$id.json")
