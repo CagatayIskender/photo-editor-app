@@ -12,6 +12,8 @@ import com.aurum.app.video.MediaKeeper
 import com.aurum.core.render.PixelRenderer
 import com.aurum.core.EditDocument
 import com.aurum.core.LookCatalog
+import com.aurum.core.PendingCapture
+import com.aurum.core.SourceAsset
 import com.aurum.core.photoTouches
 import com.aurum.core.replaceSafely
 import kotlinx.coroutines.CoroutineScope
@@ -47,6 +49,7 @@ data class DraftSummary(
  */
 class DraftStore(private val context: Context, private val catalog: LookCatalog, private val renderer: PixelRenderer) {
     private val dir = File(context.filesDir, "drafts").apply { mkdirs() }
+    private val captures = File(context.filesDir, "captures")
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     /** Reads and writes happen one at a time, in the order they were asked for, so an older state never lands last. */
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -59,7 +62,28 @@ class DraftStore(private val context: Context, private val catalog: LookCatalog,
     /** What the file of the edit in hand holds. Touched on [disk] only. */
     private var stored: EditDocument? = null
 
+    init {
+        // Once per process, before refresh. A later Vault refresh must not pick up a live capture.
+        scope.launch(disk) {
+            for (shot in PendingCapture.pending(captures)) {
+                shot.recover(json(shot.id)) { captureDocument(shot, isOnlyCopy = true) }
+            }
+        }
+    }
+
     suspend fun refresh() = withContext(disk) { publish() }
+
+    suspend fun openCapture(shot: PendingCapture, isOnlyCopy: Boolean): EditDocument? =
+        withContext(disk) { captureDocument(shot, isOnlyCopy) }
+
+    /** The camera and launch recovery both wait for the draft before retiring the marker. */
+    private fun captureDocument(shot: PendingCapture, isOnlyCopy: Boolean): EditDocument? {
+        val uri = Uri.fromFile(shot.file)
+        val size = ImageLoader.size(context, uri) ?: return null
+        val doc = EditDocument(id = shot.id, source = SourceAsset(uri.toString(), size))
+        if (isOnlyCopy && write(doc)) shot.finish()
+        return doc
+    }
 
     /** Lists the drafts again once everything handed over so far is written. */
     fun relist() {
@@ -74,13 +98,22 @@ class DraftStore(private val context: Context, private val catalog: LookCatalog,
         newest = document
         scope.launch(disk) {
             val isOutdated = newest?.id == document.id && newest !== document
-            if (isOutdated || stored == document) return@launch
-            try {
-                json(document.id).replaceSafely { it.write(document.encoded().toByteArray()) }
-                stored = document
-            } catch (e: IOException) {
-                Log.w("AURUM", "draft not written", e)
-            }
+            if (!isOutdated) write(document)
+        }
+    }
+
+    /** A print must not reach the Vault before the edit that opens it. */
+    suspend fun saveForPrint(document: EditDocument): Boolean = withContext(disk) { write(document) }
+
+    private fun write(document: EditDocument): Boolean {
+        if (stored == document) return true
+        return try {
+            json(document.id).replaceSafely { it.write(document.encoded().toByteArray()) }
+            stored = document
+            true
+        } catch (e: IOException) {
+            Log.w("AURUM", "draft not written", e)
+            false
         }
     }
 
@@ -108,6 +141,7 @@ class DraftStore(private val context: Context, private val catalog: LookCatalog,
     suspend fun load(id: UUID): EditDocument? = withContext(disk) { read(json(id))?.also { stored = it } }
 
     suspend fun delete(id: UUID) = withContext(disk) {
+        PendingCapture.forget(captures, id)
         remove(id)
         publish()
         removeUnusedCopies()

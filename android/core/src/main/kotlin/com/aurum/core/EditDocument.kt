@@ -274,6 +274,10 @@ data class EditDocument(
             }
         } && crop.isIdentity && overlays.isEmpty() && touches.isNullOrEmpty()
 
+    /** A print needs its edit to reopen, and a private capture may be the only original. */
+    fun needsDraft(baseline: EditDocument, isNew: Boolean, isOnlyCopy: Boolean, hasPrint: Boolean): Boolean =
+        !isNew || isOnlyCopy || hasPrint || (this != baseline && !isPristine)
+
     // MARK: Serialisation
 
     /** Sorted-key JSON, byte-compatible with iOS. */

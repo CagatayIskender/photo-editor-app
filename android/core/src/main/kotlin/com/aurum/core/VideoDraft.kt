@@ -28,5 +28,12 @@ data class VideoDraft(
 
     companion object {
         fun decode(json: String): VideoDraft = AurumJson.format.decodeFromString(serializer(), json)
+
+        /** Null means a draft may need any of the copies, so none can be removed. */
+        fun mediaInUse(drafts: List<VideoDraft?>): Set<String>? {
+            val used = mutableSetOf<String>()
+            for (draft in drafts) used.addAll(draft?.mediaIdentifiers ?: return null)
+            return used
+        }
     }
 }

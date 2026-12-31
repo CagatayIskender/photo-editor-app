@@ -114,9 +114,10 @@ import com.aurum.app.ui.theme.Spacing
 import com.aurum.core.LookApplication
 import com.aurum.core.Tier
 import com.aurum.core.render.LiveLut
-import java.io.File
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -349,22 +350,25 @@ private fun CameraContent(model: AppViewModel) {
                     shutterPulse.animateTo(1f, spring(dampingRatio = 0.45f, stiffness = Spring.StiffnessMedium))
                 }
             }
-            val file: File? = camera.takePhoto()
-            if (file == null) {
-                busy = false
-                message = couldntTake
-                return@launch
+            val look = lookID
+            // Rotation or Back can dispose this screen while the original is being saved.
+            withContext(NonCancellable) {
+                val shot = camera.takePhoto()
+                if (shot == null) {
+                    message = couldntTake
+                    return@withContext
+                }
+                if (scope.isActive) {
+                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    if (!reduce) scope.launch {
+                        flashAlpha.snapTo(0.7f)
+                        flashAlpha.animateTo(0f, tween(350))
+                    }
+                }
+                val inGallery = withContext(Dispatchers.IO) { camera.addToGallery(shot) }
+                model.openCameraShot(shot, look, inGallery)
             }
-            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-            if (!reduce) {
-                flashAlpha.snapTo(0.7f)
-                flashAlpha.animateTo(0f, tween(350))
-            }
-            withContext(Dispatchers.IO) { camera.addToGallery(file) }
-            camera.unbind()
             busy = false
-            // The look is kept as an edit, not burned in: the Studio opens the original wearing it.
-            model.openCapturedPhoto(Uri.fromFile(file), lookID)
         }
     }
 

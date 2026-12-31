@@ -80,6 +80,33 @@ final class AurumServicesTests: XCTestCase {
         XCTAssertEqual(all.map(\.name), ["Gallery"])
     }
 
+    func testPresetChangesReadTheLatestFile() async throws {
+        let url = tempDir.appendingPathComponent("presets.json")
+        let store = PresetStore(fileURL: url)
+        let other = PresetStore(fileURL: url)
+        let first = Preset(name: "First", from: document())
+        let second = Preset(name: "Second", from: document())
+        try await store.add(first)
+        try await other.add(second)
+        try await store.remove(id: first.id)
+        let remaining = await other.all()
+        XCTAssertEqual(remaining.map(\.id), [second.id])
+    }
+
+    func testUnreadablePresetsAreKeptBeforeAdding() async throws {
+        let url = tempDir.appendingPathComponent("presets.json")
+        let store = PresetStore(fileURL: url)
+        let broken = Data("[{".utf8)
+        try broken.write(to: url)
+        _ = await store.all()
+        try await store.add(Preset(name: "Gallery", from: document()))
+        let files = try FileManager.default.contentsOfDirectory(at: tempDir, includingPropertiesForKeys: nil)
+        let backup = try XCTUnwrap(files.first { $0.pathExtension == "bak" })
+        XCTAssertEqual(try Data(contentsOf: backup), broken)
+        let reopened = await PresetStore(fileURL: url).all()
+        XCTAssertEqual(reopened.map(\.name), ["Gallery"])
+    }
+
     func testPreferences() {
         let defaults = UserDefaults(suiteName: "aurum.tests.\(UUID().uuidString)")!
         let prefs = Preferences(defaults: defaults)

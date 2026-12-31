@@ -6,6 +6,30 @@ final class EditDocumentTests: XCTestCase {
         XCTAssertTrue(TestSupport.document().isPristine)
     }
 
+    func testOnlyCopiesAndPrintsSurviveUndoAndReopening() throws {
+        let original = TestSupport.document()
+        var history = EditHistory(initial: original)
+        var edited = original
+        edited.applyLook("film.a")
+        history.commit(edited)
+        XCTAssertTrue(edited.needsDraft(baseline: original, isNew: true, isOnlyCopy: false, hasPrint: false))
+        XCTAssertFalse(edited.needsDraft(baseline: edited, isNew: true, isOnlyCopy: false, hasPrint: false))
+        let undone = try XCTUnwrap(history.undo())
+        XCTAssertFalse(undone.needsDraft(baseline: original, isNew: true, isOnlyCopy: false, hasPrint: false))
+        edited.setActiveLookIntensity(0)
+        XCTAssertFalse(edited.needsDraft(baseline: original, isNew: true, isOnlyCopy: false, hasPrint: false))
+        XCTAssertTrue(undone.needsDraft(baseline: original, isNew: true, isOnlyCopy: true, hasPrint: false))
+        XCTAssertTrue(undone.needsDraft(baseline: original, isNew: true, isOnlyCopy: false, hasPrint: true))
+        let print = PrintRecord(documentID: undone.id, width: 4000, height: 3000)
+        var draft = undone
+        draft.modifiedAt = print.createdAt
+        let reopened = try EditDocument.decode(from: draft.encoded())
+        let record = try EditDocument.makeDecoder().decode(PrintRecord.self, from: EditDocument.makeEncoder().encode(print))
+        XCTAssertEqual(record.documentID, reopened.id)
+        XCTAssertEqual(record.createdAt, reopened.modifiedAt)
+        XCTAssertTrue(reopened.needsDraft(baseline: reopened, isNew: false, isOnlyCopy: false, hasPrint: false))
+    }
+
     func testApplyLookReplacesTheActiveLook() {
         var doc = TestSupport.document()
         doc.applyLook("film.a")

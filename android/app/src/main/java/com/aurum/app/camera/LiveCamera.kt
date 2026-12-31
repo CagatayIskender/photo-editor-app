@@ -4,7 +4,6 @@ import android.util.Log
 import android.content.ContentValues
 import android.content.Context
 import android.graphics.Bitmap
-import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -30,13 +29,16 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.LifecycleOwner
+import com.aurum.core.PendingCapture
 import com.aurum.core.render.LiveLut
 import java.io.File
-import java.util.UUID
+import java.io.IOException
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import kotlin.coroutines.resume
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
 
 /**
  * The camera behind the AURUM camera screen (the counterpart of the iOS
@@ -183,40 +185,53 @@ class LiveCamera(context: Context) {
         runCatching { cam.cameraControl.startFocusAndMetering(FocusMeteringAction.Builder(point).build()) }
     }
 
-    /**
-     * Takes a full-resolution JPEG into the app's own storage and returns its
-     * file, or null on failure. The shot is also copied to Pictures/AURUM
-     * (best effort, no permission needed on Android 10 and later).
-     */
-    suspend fun takePhoto(): File? {
-        val dir = File(app.filesDir, "captures").apply { mkdirs() }
-        val file = File(dir, "AURUM-${UUID.randomUUID().toString().take(8)}.jpg")
-        val options = ImageCapture.OutputFileOptions.Builder(file).build()
+    /** Marks the shot for recovery before CameraX can write the only copy. */
+    suspend fun takePhoto(): PendingCapture? {
+        val shot = try {
+            withContext(Dispatchers.IO) { PendingCapture.start(File(app.filesDir, "captures")) }
+        } catch (e: IOException) {
+            Log.w(TAG, "Cannot start capture", e)
+            return null
+        }
+        val options = ImageCapture.OutputFileOptions.Builder(shot.file).build()
         val saved = suspendCancellableCoroutine { cont ->
             capture.takePicture(options, mainExecutor, object : ImageCapture.OnImageSavedCallback {
                 override fun onImageSaved(output: ImageCapture.OutputFileResults) { if (cont.isActive) cont.resume(true) }
                 override fun onError(exception: ImageCaptureException) { if (cont.isActive) cont.resume(false) }
             })
         }
-        return if (saved && file.length() > 0) file else null
+        return withContext(Dispatchers.IO) {
+            if (saved && shot.file.length() > 0) shot else {
+                shot.finish()
+                null
+            }
+        }
     }
 
-    /** Adds [file] to the photo library under Pictures/AURUM. Android 10 and later; quietly does nothing elsewhere. */
-    fun addToGallery(file: File) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return
-        runCatching {
+    /** A gallery copy counts only once the entire JPEG has been published. */
+    fun addToGallery(shot: PendingCapture): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return false
+        val resolver = app.contentResolver
+        try {
             val values = ContentValues().apply {
-                put(MediaStore.Images.Media.DISPLAY_NAME, file.name)
+                put(MediaStore.Images.Media.DISPLAY_NAME, shot.file.name)
                 put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
                 put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/AURUM")
                 put(MediaStore.Images.Media.IS_PENDING, 1)
             }
-            val resolver = app.contentResolver
-            val uri: Uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) ?: return
-            resolver.openOutputStream(uri)?.use { out -> file.inputStream().use { it.copyTo(out) } }
-            values.clear()
-            values.put(MediaStore.Images.Media.IS_PENDING, 0)
-            resolver.update(uri, values, null, null)
+            val uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) ?: return false
+            return shot.fillGalleryEntry(
+                open = { resolver.openOutputStream(uri) },
+                publish = {
+                    values.clear()
+                    values.put(MediaStore.Images.Media.IS_PENDING, 0)
+                    resolver.update(uri, values, null, null) > 0
+                },
+                remove = { resolver.delete(uri, null, null) },
+            )
+        } catch (e: Exception) {
+            Log.w(TAG, "Capture not added to gallery", e)
+            return false
         }
     }
 
