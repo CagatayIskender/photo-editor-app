@@ -86,7 +86,7 @@ public final class ExportViewModel: ObservableObject {
     /// Renders the pictures for the gate and the membership page: overlays
     /// included, and the mark on the free one, exactly as they would be saved.
     public func loadPictures() async {
-        guard picture == nil, phase != .saved, let source = try? await photo(maxPixelSize: Self.picturePixelSize).image else { return }
+        guard picture == nil, phase != .saved, let source = try? await photo(maxPixelSize: Self.picturePixelSize, forPreview: true).image else { return }
         picture = await render(original, source: source, watermark: nil)
         if let alternative { alternativePicture = await render(alternative.document, source: source, watermark: deps.brand.watermarkText) }
     }
@@ -101,7 +101,7 @@ public final class ExportViewModel: ObservableObject {
     /// Renders what the sheet shows, as it would be saved now, and reads the photo's date.
     public func loadProof() async {
         await readDay()
-        guard case .allowed = decision, let source = try? await photo(maxPixelSize: Self.picturePixelSize).image else { return }
+        guard case .allowed = decision, let source = try? await photo(maxPixelSize: Self.picturePixelSize, forPreview: true).image else { return }
         proof = await render(document, source: source, watermark: isMarked ? deps.brand.watermarkText : nil)
     }
 
@@ -125,9 +125,9 @@ public final class ExportViewModel: ObservableObject {
     }
 
     /// The photo with the edit's touches made to it, and the colour space it came in.
-    private func photo(maxPixelSize: CGFloat?) async throws -> (image: CIImage, colorSpace: CGColorSpace?) {
+    private func photo(maxPixelSize: CGFloat?, forPreview: Bool = false) async throws -> (image: CIImage, colorSpace: CGColorSpace?) {
         let photo = try await deps.photos.image(for: original.source.localIdentifier, maxPixelSize: maxPixelSize)
-        return (try await touching.apply(original.photoTouches, to: photo), photo.colorSpace)
+        return (try await touching.apply(original.photoTouches, to: photo, forPreview: forPreview), photo.colorSpace)
     }
 
     private func render(_ document: EditDocument, source: CIImage, watermark: String?) async -> CGImage? {
@@ -221,6 +221,8 @@ public final class ExportViewModel: ObservableObject {
                 phase = .shareReady(url)
             }
             deps.analytics.track(.exportCompleted(format: format.rawValue, watermark: options.watermark != nil, seconds: Date().timeIntervalSince(started)))
+        } catch PhotoTouching.BackgroundError.unavailable {
+            phase = .failed(String(localized: "The background photo is no longer available. Choose another one."))
         } catch PhotoLibraryError.notAuthorized {
             phase = .failed(String(localized: "AURUM needs permission to add photos. You can allow it in Settings."))
         } catch {

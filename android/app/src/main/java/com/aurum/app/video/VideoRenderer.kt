@@ -102,6 +102,7 @@ class VideoRenderer(private val context: Context, private val catalog: LookCatal
         } catch (e: Throwable) {
             // Stopped or failed: half a video is of no use to anyone.
             output.delete()
+            if (e is OutOfMemoryError) throw RenderFailed("out of memory", e)
             throw e
         } finally {
             withContext(NonCancellable + Dispatchers.IO) { work.deleteRecursively() }
@@ -113,16 +114,37 @@ class VideoRenderer(private val context: Context, private val catalog: LookCatal
     private suspend fun buildComposition(project: VideoProject, settings: Settings, work: File): Composition {
         val size = VideoRenderPlan.renderSize(project.aspect, settings.maxPixelSize)
         val items = VideoRenderPlan.items(project)
-        val stills = HashMap<Int, Bitmap>()
+        val outgoing = HashMap<Int, File>()
         val edited = ArrayList<EditedMediaItem>()
         var black: File? = null
+
+        // The shader looks up the held frame by the incoming clip index.
+        suspend fun writeOutgoing(clip: Clip, window: VideoRenderPlan.TransitionWindow?, still: Bitmap? = null) {
+            if (window == null) return
+            currentCoroutineContext().ensureActive()
+            val file = File(work, "out-${window.clipIndex}.jpg")
+            if (still != null) {
+                val scale = StillMotion.pushIn.transform(window.outgoingLocal / max(clip.duration, 0.01)).first
+                writeZoomed(still, scale, file)
+            } else {
+                val frame = MediaProbe.frame(
+                    context, Uri.parse(clip.source.localIdentifier), clip.sourceTime(window.outgoingLocal),
+                    max(size.width, size.height), exact = true,
+                ) ?: throw RenderFailed("transition frame unreadable")
+                fill(frame, size).useFrame { writeJpeg(it, file) }
+            }
+            outgoing[window.clipIndex] = file
+        }
 
         for (item in items) {
             currentCoroutineContext().ensureActive()
             when (item.kind) {
                 VideoRenderPlan.Item.Kind.intro, VideoRenderPlan.Item.Kind.outro -> {
                     val file = black ?: File(work, "black.jpg").also {
-                        writeJpeg(Bitmap.createBitmap(16, 16, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.BLACK) }, it)
+                        Bitmap.createBitmap(16, 16, Bitmap.Config.ARGB_8888).useFrame { bitmap ->
+                            bitmap.eraseColor(Color.BLACK)
+                            writeJpeg(bitmap, it)
+                        }
                         black = it
                     }
                     edited.add(imageItem(file, item.duration, settings.frameRate))
@@ -131,35 +153,24 @@ class VideoRenderer(private val context: Context, private val catalog: LookCatal
                     val clip = project.clips[item.clipIndex]
                     when (clip.kind) {
                         Clip.Kind.photo -> {
-                            val still = still(clip, size) ?: throw RenderFailed("photo unreadable")
-                            stills[item.clipIndex] = still
                             val file = File(work, "still-${item.clipIndex}.jpg")
-                            writeJpeg(still, file, recycle = false)
+                            val picture = still(clip, size) ?: throw RenderFailed("photo unreadable")
+                            picture.useFrame {
+                                currentCoroutineContext().ensureActive()
+                                writeJpeg(it, file)
+                                writeOutgoing(clip, item.outgoing, it)
+                            }
                             edited.add(imageItem(file, item.duration, settings.frameRate))
                         }
-                        Clip.Kind.video -> edited.add(videoItem(project, clip, item))
+                        Clip.Kind.video -> {
+                            edited.add(videoItem(project, clip, item))
+                            writeOutgoing(clip, item.outgoing)
+                        }
                     }
                 }
             }
         }
-
-        // The outgoing clip's last frame for each transition.
-        val outgoing = HashMap<Int, File>()
-        for (w in VideoRenderPlan.transitions(project)) {
-            currentCoroutineContext().ensureActive()
-            val previous = project.clips[w.clipIndex - 1]
-            val frame: Bitmap? = when (previous.kind) {
-                Clip.Kind.photo -> stills[w.clipIndex - 1]?.let { zoomed(it, StillMotion.pushIn.transform(w.outgoingLocal / max(previous.duration, 0.01)).first) }
-                Clip.Kind.video -> MediaProbe.frame(context, Uri.parse(previous.source.localIdentifier), previous.sourceTime(w.outgoingLocal), max(size.width, size.height), exact = true)
-                    ?.let { fill(it, size, recycleSource = true) }
-            }
-            if (frame != null) {
-                val file = File(work, "out-${w.clipIndex}.jpg")
-                writeJpeg(frame, file)
-                outgoing[w.clipIndex] = file
-            }
-        }
-        stills.values.forEach { it.recycle() }
+        currentCoroutineContext().ensureActive()
 
         val sequences = mutableListOf(EditedMediaItemSequence(edited))
         musicSequence(project)?.let { sequences.add(it) }
@@ -263,34 +274,47 @@ class VideoRenderer(private val context: Context, private val catalog: LookCatal
     /** The photo filling the frame (aspect fill), upright. */
     private fun still(clip: Clip, size: PixelSize): Bitmap? {
         val decoded = ImageLoader.decode(context, Uri.parse(clip.source.localIdentifier), (max(size.width, size.height) * 1.15).toInt()) ?: return null
-        return fill(decoded, size, recycleSource = true)
+        return fill(decoded, size)
     }
 
-    private fun fill(source: Bitmap, size: PixelSize, recycleSource: Boolean): Bitmap {
+    /** Release even when drawing, encoding or a cancellation check fails. */
+    private inline fun <T> Bitmap.useFrame(block: (Bitmap) -> T): T = try {
+        block(this)
+    } finally {
+        recycle()
+    }
+
+    private fun fill(source: Bitmap, size: PixelSize): Bitmap = source.useFrame {
         val out = Bitmap.createBitmap(size.width, size.height, Bitmap.Config.ARGB_8888)
-        val s = max(size.width.toFloat() / source.width, size.height.toFloat() / source.height)
-        val w = source.width * s
-        val h = source.height * s
-        Canvas(out).apply {
-            drawColor(Color.BLACK)
-            drawBitmap(source, null, RectF((size.width - w) / 2, (size.height - h) / 2, (size.width + w) / 2, (size.height + h) / 2), Paint(Paint.FILTER_BITMAP_FLAG))
+        try {
+            val s = max(size.width.toFloat() / source.width, size.height.toFloat() / source.height)
+            val w = source.width * s
+            val h = source.height * s
+            Canvas(out).apply {
+                drawColor(Color.BLACK)
+                drawBitmap(source, null, RectF((size.width - w) / 2, (size.height - h) / 2, (size.width + w) / 2, (size.height + h) / 2), Paint(Paint.FILTER_BITMAP_FLAG))
+            }
+            out
+        } catch (e: Throwable) {
+            out.recycle()
+            throw e
         }
-        if (recycleSource && source !== out) source.recycle()
-        return out
     }
 
-    /** [still] zoomed about its centre by [scale] (the push-in at a moment). */
-    private fun zoomed(still: Bitmap, scale: Double): Bitmap {
-        val out = Bitmap.createBitmap(still.width, still.height, Bitmap.Config.ARGB_8888)
-        val w = (still.width * scale).toFloat()
-        val h = (still.height * scale).toFloat()
-        Canvas(out).drawBitmap(still, null, RectF((still.width - w) / 2, (still.height - h) / 2, (still.width + w) / 2, (still.height + h) / 2), Paint(Paint.FILTER_BITMAP_FLAG))
-        return out
+    /** Zoom the uncompressed still so the transition never passes through JPEG twice. */
+    private fun writeZoomed(still: Bitmap, scale: Double, file: File) {
+        Bitmap.createBitmap(still.width, still.height, Bitmap.Config.ARGB_8888).useFrame { out ->
+            val w = (still.width * scale).toFloat()
+            val h = (still.height * scale).toFloat()
+            Canvas(out).drawBitmap(still, null, RectF((still.width - w) / 2, (still.height - h) / 2, (still.width + w) / 2, (still.height + h) / 2), Paint(Paint.FILTER_BITMAP_FLAG))
+            writeJpeg(out, file)
+        }
     }
 
-    private fun writeJpeg(bitmap: Bitmap, file: File, recycle: Boolean = true) {
-        file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, 92, it) }
-        if (recycle) bitmap.recycle()
+    private fun writeJpeg(bitmap: Bitmap, file: File) {
+        file.outputStream().use {
+            if (!bitmap.compress(Bitmap.CompressFormat.JPEG, 92, it)) throw RenderFailed("frame encode failed")
+        }
     }
 
     // ---------------------------------------------------------------- export

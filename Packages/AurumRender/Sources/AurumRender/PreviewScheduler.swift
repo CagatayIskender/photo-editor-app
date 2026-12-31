@@ -104,7 +104,7 @@ public final class PreviewScheduler: ObservableObject {
         if !next.isLive { isTouching = true }
         defer { if isTouching { isTouching = false } }
         do {
-            let photo = try await touching.apply(touches, to: proxy)
+            let photo = try await touching.apply(touches, to: proxy, forPreview: true)
             if next.isLive { return photo }
             guard let drawn = await engine.image(of: photo) else { throw OnDeviceImaging.ImagingError.renderFailed }
             let kept = CIImage(cgImage: drawn)

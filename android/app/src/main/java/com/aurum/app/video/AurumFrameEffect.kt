@@ -117,9 +117,8 @@ internal class AurumFrameShaderProgram(
                 val clip = project.clips[index]
                 if (clip.kind == Clip.Kind.photo) motion = pushIn(local, clip).toFloat()
                 val w = windows.firstOrNull { it.clipIndex == index && local < it.duration }
-                val tex = w?.let { outgoing(index) }
-                if (w != null && tex != null) {
-                    outgoingTex = tex
+                if (w != null) {
+                    outgoingTex = outgoing(index)
                     progress = (local / w.duration).coerceIn(0.0, 1.0).toFloat()
                     transition = when (w.transition) {
                         is Transition.Dissolve -> 1f
@@ -159,6 +158,9 @@ internal class AurumFrameShaderProgram(
             program.bindAttributesAndUniforms()
             GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
         } catch (e: GlUtil.GlException) {
+            throw VideoFrameProcessingException(e, presentationTimeUs)
+        } catch (e: OutOfMemoryError) {
+            // Media3 owns this thread, outside the renderer coroutine.
             throw VideoFrameProcessingException(e, presentationTimeUs)
         }
     }
@@ -292,15 +294,21 @@ internal class AurumFrameShaderProgram(
     }
 
     /** The outgoing frame for the transition into [index], uploaded once per transition. */
-    private fun outgoing(index: Int): Int? {
+    private fun outgoing(index: Int): Int {
         if (outgoingIndex == index && outgoingTexture != 0) return outgoingTexture
-        val file = outgoingFrames[index] ?: return null
-        val bitmap = BitmapFactory.decodeFile(file.absolutePath) ?: return null
-        if (outgoingTexture != 0) GlUtil.deleteTexture(outgoingTexture)
-        outgoingTexture = GlUtil.createTexture(bitmap)
-        outgoingIndex = index
-        bitmap.recycle()
-        return outgoingTexture
+        val bitmap = outgoingFrames[index]?.let { BitmapFactory.decodeFile(it.absolutePath) }
+            ?: throw VideoFrameProcessingException(IllegalStateException("transition frame unreadable"))
+        try {
+            if (outgoingTexture != 0) {
+                GlUtil.deleteTexture(outgoingTexture)
+                outgoingTexture = 0
+            }
+            outgoingTexture = GlUtil.createTexture(bitmap)
+            outgoingIndex = index
+            return outgoingTexture
+        } finally {
+            bitmap.recycle()
+        }
     }
 
     override fun release() {

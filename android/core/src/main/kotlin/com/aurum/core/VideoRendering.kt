@@ -34,6 +34,8 @@ object VideoRenderPlan {
         val sourceStart: Seconds = 0.0,
         val sourceEnd: Seconds = 0.0,
         val speed: Double = 1.0,
+        /** Prepare the next clip's transition while this clip's picture is in hand. */
+        val outgoing: TransitionWindow? = null,
     ) {
         enum class Kind { intro, clip, outro }
     }
@@ -56,12 +58,13 @@ object VideoRenderPlan {
             val start = starts[i]
             val end = if (i + 1 < starts.size) starts[i + 1] else start + clip.duration
             val length = max(end - start, MIN_ITEM)
+            val outgoing = transitionInto(project, i + 1, end)
             val item = when (clip.kind) {
-                Clip.Kind.photo -> Item(Item.Kind.clip, i, start, length)
+                Clip.Kind.photo -> Item(Item.Kind.clip, i, start, length, outgoing = outgoing)
                 Clip.Kind.video -> {
                     val sourceLength = min(length * clip.speed, clip.trimEnd - clip.trimStart)
                     val s = if (clip.isReversed) clip.sourceDuration - clip.trimEnd else clip.trimStart
-                    Item(Item.Kind.clip, i, start, length, s, s + sourceLength, clip.speed)
+                    Item(Item.Kind.clip, i, start, length, s, s + sourceLength, clip.speed, outgoing)
                 }
             }
             result.add(item)
@@ -74,16 +77,16 @@ object VideoRenderPlan {
 
     fun transitions(project: VideoProject): List<TransitionWindow> {
         val starts = project.clipStartTimes
-        val result = mutableListOf<TransitionWindow>()
-        for (i in 1 until project.clips.size) {
-            val clip = project.clips[i]
-            val previous = project.clips[i - 1]
-            if (clip.transitionIn == Transition.Cut) continue
-            val overlap = minOf(clip.transitionIn.duration, clip.duration / 2, previous.duration / 2)
-            if (overlap <= 0) continue
-            result.add(TransitionWindow(i, clip.transitionIn, starts[i], overlap, previous.duration - overlap))
-        }
-        return result
+        return (1 until project.clips.size).mapNotNull { i -> transitionInto(project, i, starts[i]) }
+    }
+
+    private fun transitionInto(project: VideoProject, index: Int, start: Seconds): TransitionWindow? {
+        val clip = project.clips.getOrNull(index) ?: return null
+        if (clip.transitionIn == Transition.Cut) return null
+        val previous = project.clips[index - 1]
+        val overlap = minOf(clip.transitionIn.duration, clip.duration / 2, previous.duration / 2)
+        if (overlap <= 0) return null
+        return TransitionWindow(index, clip.transitionIn, start, overlap, previous.duration - overlap)
     }
 
     /** True when [t] is inside the intro or outro card, which the grade and effects skip. */
