@@ -431,6 +431,7 @@
     <string name="s_nocturne">Nocturne</string>
     <string name="s_noir">Noir</string>
     <string name="s_none">None</string>
+    <string name="s_none_of_the_selected_items_could_be_opened">None of the selected items could be opened.</string>
     <string name="s_nose">Nose</string>
     <string name="s_not_now">Not now</string>
     <string name="s_not_saved">Not saved</string>

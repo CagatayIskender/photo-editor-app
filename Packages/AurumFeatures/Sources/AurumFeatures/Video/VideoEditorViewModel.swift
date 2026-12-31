@@ -100,8 +100,7 @@ public final class VideoEditorViewModel: ObservableObject, Identifiable {
     @Published public var selectedEffectID: UUID?
     @Published public private(set) var playhead: Seconds = 0
     @Published public private(set) var isPlaying = false
-    @Published public private(set) var isBuilding = false
-    @Published public private(set) var previewFailed = false
+    @Published public private(set) var preview = VideoPreview()
     @Published public var isExportPresented = false
     /// Something about this video to tell above it, until it is dismissed.
     @Published public var notice: String?
@@ -123,8 +122,6 @@ public final class VideoEditorViewModel: ObservableObject, Identifiable {
     private var timeObserver: Any?
     private var endObserver: NSObjectProtocol?
     private var isClosed = false
-    /// What the player shows: the project it was built from, without its text.
-    private var builtKey: VideoProject?
 
     /// When the edit last changed. Undo brings back an older project, but is itself a change.
     private var changedAt: Date
@@ -687,11 +684,12 @@ public final class VideoEditorViewModel: ObservableObject, Identifiable {
     // MARK: Playback
 
     public func togglePlay() {
-        guard buildsPreview else { return }
+        guard !isClosed, preview.canPlay else { return }
         if isPlaying {
             pause()
         } else {
             if isSelectedTextBlank { putDownText() } else { endInteraction() }
+            guard preview.canPlay else { return }
             if playhead >= duration - 0.05 { seek(to: 0) }
             player.play()
             isPlaying = true
@@ -708,7 +706,7 @@ public final class VideoEditorViewModel: ObservableObject, Identifiable {
     public func seek(to t: Seconds) {
         let clamped = min(max(0, t), max(0, duration - 0.01))
         playhead = clamped
-        guard buildsPreview else { return }
+        guard preview.canPlay else { return }
         pause()
         player.seek(to: VideoCompositionBuilder.time(clamped), toleranceBefore: .zero, toleranceAfter: .zero)
     }
@@ -739,17 +737,19 @@ public final class VideoEditorViewModel: ObservableObject, Identifiable {
 
     // MARK: Preview
 
+    func retryPreview() {
+        if preview.failed { scheduleRebuild(immediately: true) }
+    }
+
     func scheduleRebuild(immediately: Bool = false) {
         guard buildsPreview, !isClosed else { return }
+        let next = preview.request(project, retry: immediately)
+        guard next != preview else { return }
         rebuildTask?.cancel()
-        // Text is drawn over the player, so a change to it needs no new video.
-        var key = project
-        key.layers = []
-        key.modifiedAt = key.createdAt
-        if key == builtKey && !previewFailed {
-            isBuilding = false
-            return
-        }
+        pause()
+        preview = next
+        if next.canPlay { seek(to: playhead) }
+        guard next.isBuilding, let key = next.key else { return }
         rebuildTask = Task { [weak self] in
             if !immediately {
                 try? await Task.sleep(nanoseconds: Self.rebuildDelay)
@@ -760,23 +760,16 @@ public final class VideoEditorViewModel: ObservableObject, Identifiable {
     }
 
     private func rebuild(_ key: VideoProject) async {
-        guard !key.clips.isEmpty else { return }
-        isBuilding = true
         do {
             let built = try await VideoCompositionBuilder.build(key, media: media, catalog: catalog, maxPixelSize: Self.previewPixelSize)
             guard !Task.isCancelled, !isClosed else { return }
-            let wasPlaying = isPlaying
             player.replaceCurrentItem(with: built.playerItem())
-            builtKey = key
-            previewFailed = false
-            _ = await player.seek(to: VideoCompositionBuilder.time(playhead), toleranceBefore: .zero, toleranceAfter: .zero)
-            if wasPlaying { player.play() }
+            preview = preview.succeeded()
+            seek(to: playhead)
         } catch {
-            guard !Task.isCancelled else { return }
-            previewFailed = true
+            guard !Task.isCancelled, !isClosed else { return }
+            preview = preview.failedBuild()
         }
-        // A newer change has a rebuild of its own.
-        if !Task.isCancelled { isBuilding = false }
     }
 
     /// Stops playback and releases the player. Call when the editor closes.

@@ -1,6 +1,7 @@
 package com.aurum.core
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -13,6 +14,43 @@ import kotlin.math.min
 class VideoProjectTest {
     private val asset = SourceAsset("v", PixelSize(1920, 1080))
     private fun video(length: Double) = Clip.of(Clip.Kind.video, asset, length)
+
+    @Test fun failedUpdateHidesTheOldPictureUntilRetrySucceedsOrUndoRestoresIt() {
+        val original = VideoProject(clips = listOf(video(5.0)))
+        val edit = original.copy(aspect = AspectPreset.square)
+        val ready = VideoPreview().request(original).succeeded()
+        val updating = ready.request(edit)
+        assertTrue(updating.isBuilding && updating.showsPicture)
+        assertFalse(updating.canPlay)
+        assertTrue(updating.request(original).canPlay)
+
+        val failed = updating.failedBuild()
+        assertTrue(failed.failed)
+        assertFalse(failed.canPlay || failed.showsPicture || failed.isBuilding)
+        val undo = failed.request(original)
+        assertTrue(undo.canPlay && undo.showsPicture)
+        assertFalse(undo.failed || undo.isBuilding)
+
+        val retry = failed.request(edit, retry = true)
+        assertTrue(retry.isBuilding)
+        assertFalse(retry.canPlay || retry.showsPicture || retry.failed)
+        assertTrue(retry.succeeded().canPlay)
+        assertTrue(failed.request(edit.copy(aspect = AspectPreset.landscape)).succeeded().canPlay)
+        assertFalse(ready.lostPicture().request(original, retry = true).canPlay)
+        assertTrue(updating.failedBuild(keepBuilt = false).request(original).isBuilding)
+    }
+
+    @Test fun liveTextDoesNotInterruptOrReviveAPreview() {
+        val original = VideoProject(clips = listOf(video(5.0)))
+        val layer = TimedLayer.of(Overlay(content = OverlayContent.Text(TextOverlay("Hi"))), 1.0, 3.0)
+        val typed = original.copy(layers = listOf(layer), modifiedAt = original.createdAt.plusSeconds(5))
+        val first = VideoPreview().request(original)
+        assertFalse(first.showsPicture || first.canPlay)
+        assertTrue(first.request(typed) === first)
+        assertTrue(first.succeeded().request(typed).canPlay)
+        assertTrue(first.failedBuild().request(typed).failed)
+        assertTrue(first.failedBuild().request(typed, retry = true).succeeded().canPlay)
+    }
 
     @Test fun durationAccountsForTrimSpeedAndTransitions() {
         val a = video(10.0).trimmed(2.0, 6.0)

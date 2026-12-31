@@ -31,7 +31,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -102,7 +101,7 @@ private val GAP = 4.dp
  */
 @androidx.annotation.OptIn(UnstableApi::class)
 @Composable
-fun Timeline(model: VideoEditorModel, onUnreadable: (String) -> Unit) {
+fun Timeline(model: VideoEditorModel, isAdding: Boolean, onAdd: () -> Unit) {
     val p = LocalPalette.current
     val density = LocalDensity.current
     val context = LocalContext.current
@@ -115,7 +114,6 @@ fun Timeline(model: VideoEditorModel, onUnreadable: (String) -> Unit) {
     val reduce = LocalReduceMotion.current
     val gutter = with(density) { Spacing.m.toPx() }
     val rulerHeight = 36.dp * max(1f, density.fontScale * 0.9f)
-    var isAdding by remember { mutableStateOf(false) }
 
     // Follows the playhead while playing.
     val second = model.playhead.toInt()
@@ -125,12 +123,6 @@ fun Timeline(model: VideoEditorModel, onUnreadable: (String) -> Unit) {
         if (reduce) scroll.scrollTo(target) else scroll.animateScrollTo(target)
     }
 
-    val someUnreadable = tr("Some photos or clips couldn't be added.")
-    val pick = rememberClipPicker(onStart = { isAdding = true }) { asked, picked ->
-        isAdding = false
-        if (picked.size < asked) onUnreadable(someUnreadable)
-        model.addClips(picked)
-    }
     // What was just added comes into view.
     var count by remember { mutableIntStateOf(project.clips.size) }
     LaunchedEffect(project.clips.size) {
@@ -184,7 +176,7 @@ fun Timeline(model: VideoEditorModel, onUnreadable: (String) -> Unit) {
             Modifier
                 .padding(start = Spacing.xs, end = Spacing.s, top = GAP + rulerHeight + GAP)
                 .size(TOUCH, CLIP_HEIGHT)
-                .pressClickable(enabled = !isAdding) { model.pause(); pick() }
+                .pressClickable(enabled = !isAdding) { model.pause(); onAdd() }
                 .clip(RoundedCornerShape(8.dp))
                 .background(p.surfaceRaised)
                 .border(1.dp, p.accent.copy(alpha = 0.6f), RoundedCornerShape(8.dp))
