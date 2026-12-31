@@ -117,6 +117,32 @@ final class LookCatalogTests: XCTestCase {
         }
     }
 
+    func testTurkishSpellingsFindTheSameLooksInOrder() throws {
+        let catalog = try TestSupport.shippedCatalog()
+        for forms in [
+            ["sıcak", "SICAK", "sicak", "SİCAK", "SI\u{0307}CAK"],
+            ["ışıltı", "Işıltı", "isilti", "IS\u{0327}ILTI"],
+            ["kış", "KIŞ", "kis"]
+        ] {
+            let expected = catalog.search(forms[0]).map(\.id)
+            XCTAssertFalse(expected.isEmpty)
+            for form in forms.dropFirst() { XCTAssertEqual(catalog.search(form).map(\.id), expected, form) }
+        }
+    }
+
+    func testSearchFoldsBothSidesAndKeepsEnglishRanking() {
+        let catalog = TestSupport.smallCatalog
+        var local = catalog
+        local.collections[0].name = "GÖĞÜS"
+        local.looks = [catalog.looks[0]]
+        local.looks[0].name = "Çığ"
+        local.looks[0].tags = ["Tu\u{0308}lu\u{0308}"]
+        for word in ["cig", "gogus", "tulu", "TÜLÜ"] { XCTAssertEqual(local.search(word).map(\.id), ["film.a"]) }
+        XCTAssertEqual(catalog.search("warm FILM").map(\.id), ["film.b", "film.a", "film.c"])
+        local.looks[0].tags = ["SICAK"]
+        XCTAssertEqual(local.search("warm").map(\.id), ["film.a"])
+    }
+
     func testSearchFindsRealLooks() throws {
         let catalog = try TestSupport.shippedCatalog()
         XCTAssertFalse(catalog.search("warm film").isEmpty)

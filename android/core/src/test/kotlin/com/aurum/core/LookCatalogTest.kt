@@ -107,6 +107,31 @@ class LookCatalogTest {
         for (word in listOf("Sıcak", "siyah beyaz", "sinematik", "gece")) assertTrue(word, c.search(word).isNotEmpty())
     }
 
+    @Test fun turkishSpellingsFindTheSameLooksInOrder() {
+        val catalog = TestSupport.shippedCatalog()
+        for (forms in listOf(
+            listOf("sıcak", "SICAK", "sicak", "SİCAK", "SI\u0307CAK"),
+            listOf("ışıltı", "Işıltı", "isilti", "IS\u0327ILTI"),
+            listOf("kış", "KIŞ", "kis"),
+        )) {
+            val expected = catalog.search(forms.first()).map { it.id }
+            assertTrue(expected.isNotEmpty())
+            for (form in forms.drop(1)) assertEquals(form, expected, catalog.search(form).map { it.id })
+        }
+    }
+
+    @Test fun searchFoldsBothSidesAndKeepsEnglishRanking() {
+        val c = TestSupport.smallCatalog
+        val local = c.copy(
+            collections = listOf(c.collections.first().copy(name = "GÖĞÜS")),
+            looks = listOf(c.looks.first().copy(name = "Çığ", tags = listOf("Tu\u0308lu\u0308"))),
+        )
+        for (word in listOf("cig", "gogus", "tulu", "TÜLÜ")) assertEquals(listOf("film.a"), local.search(word).map { it.id })
+        assertEquals(listOf("film.b", "film.a", "film.c"), c.search("warm FILM").map { it.id })
+        val tagged = local.copy(looks = listOf(local.looks.first().copy(tags = listOf("SICAK"))))
+        assertEquals(listOf("film.a"), tagged.search("warm").map { it.id })
+    }
+
     @Test fun searchFindsRealLooks() {
         val c = TestSupport.shippedCatalog()
         assertTrue(c.search("warm film").isNotEmpty())

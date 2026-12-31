@@ -1,5 +1,6 @@
 package com.aurum.app.ui.video
 
+import android.content.Context
 import android.view.TextureView
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -46,6 +47,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -76,6 +78,7 @@ import androidx.media3.common.util.UnstableApi
 import com.aurum.app.imaging.OverlayPainter
 import com.aurum.app.l10n.tr
 import com.aurum.app.ui.AppViewModel
+import com.aurum.app.ui.Screen
 import com.aurum.app.ui.common.AurumIcons
 import com.aurum.app.ui.common.BusyVeil
 import com.aurum.app.ui.common.FlowHeader
@@ -95,9 +98,9 @@ import com.aurum.app.ui.theme.LocalPalette
 import com.aurum.app.ui.theme.Spacing
 import com.aurum.app.video.MediaProbe
 import com.aurum.app.video.PickedMedia
+import com.aurum.core.MediaSelection
 import com.aurum.core.Seconds
 import com.aurum.core.VideoDraft
-import com.aurum.core.VideoProject
 import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
@@ -114,41 +117,59 @@ import kotlinx.coroutines.withContext
 @androidx.annotation.OptIn(UnstableApi::class)
 @Composable
 fun VideoEditorScreen(model: AppViewModel, draft: VideoDraft?) {
-    if (draft == null) PickMedia(model, onPicked = model::openVideo) else Editor(model, draft)
+    if (draft == null) PickMedia(model) else Editor(model, draft)
+}
+
+internal fun Context.selectionNotice(selection: MediaSelection<*>): String? = when {
+    selection.skipped == 0 -> null
+    selection.unreadable -> this.tr("None of the selected items could be opened.")
+    selection.skipped == 1 -> this.tr("One item couldn't be opened")
+    else -> this.tr("%lld items couldn't be opened", selection.skipped)
 }
 
 /** Opens the system picker for photos and clips and reads what is picked, in picking order. */
 @Composable
-fun rememberClipPicker(onStart: () -> Unit = {}, onPicked: (asked: Int, picked: List<PickedMedia>) -> Unit): () -> Unit {
+private fun rememberClipPicker(onStart: () -> Unit, onPicked: (MediaSelection<PickedMedia>) -> Unit): () -> Unit {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia()) { uris ->
-        if (uris.isEmpty()) return@rememberLauncherForActivityResult onPicked(0, emptyList())
-        onStart()
-        scope.launch { onPicked(uris.size, withContext(Dispatchers.IO) { MediaProbe.probeAll(context, uris) }) }
+        if (uris.isNotEmpty()) onStart()
+        scope.launch { onPicked(withContext(Dispatchers.IO) { MediaProbe.probeAll(context, uris) }) }
     }
     return { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)) }
 }
 
 /** Asks for photos and clips, in picking order, and builds a plain timeline from them. */
 @Composable
-private fun PickMedia(model: AppViewModel, onPicked: (VideoProject) -> Unit) {
+private fun PickMedia(model: AppViewModel) {
     val p = LocalPalette.current
+    val context = LocalContext.current
     var probing by remember { mutableStateOf(false) }
-    var failed by remember { mutableStateOf(false) }
-    val launch = rememberClipPicker(onStart = { probing = true }) { asked, picked ->
+    var failed by rememberSaveable { mutableStateOf(false) }
+    var waiting by rememberSaveable { mutableStateOf(false) }
+    val launch = rememberClipPicker(onStart = {
+        waiting = false
+        probing = true
+    }) { picked ->
         probing = false
+        if (model.screen != Screen.Video(null)) return@rememberClipPicker
         when {
-            asked == 0 -> model.closeFlow()
-            picked.isEmpty() -> failed = true
-            else -> onPicked(MediaProbe.project(picked))
+            picked.cancelled -> model.closeFlow()
+            picked.unreadable -> failed = true
+            else -> model.openVideo(MediaProbe.project(picked.items), context.selectionNotice(picked))
         }
     }
-    LaunchedEffect(Unit) { launch() }
+    fun choose() {
+        failed = false
+        waiting = true
+        launch()
+    }
+    // The system picker may still be open when the activity is recreated.
+    LaunchedEffect(Unit) { if (!waiting && !failed && !probing) choose() }
     Box(Modifier.fillMaxSize().background(p.background).statusBarsPadding(), contentAlignment = Alignment.Center) {
         if (failed) {
-            QuietState(tr("Couldn't build the video"), tr("Pick at least one photo or clip."), Modifier.aurumEntrance()) {
-                GoldButton(tr("Choose photos and clips"), onClick = { failed = false; launch() }, compact = true)
+            QuietState(tr("Couldn't build the video"), tr("None of the selected items could be opened."), Modifier.aurumEntrance()) {
+                GoldButton(tr("Choose photos and clips"), onClick = ::choose, compact = true)
             }
         }
         IconAction(AurumIcons.close, tr("Close"), { model.closeFlow() }, Modifier.align(Alignment.TopStart).padding(Spacing.xs))
@@ -167,6 +188,15 @@ private fun Editor(app: AppViewModel, draft: VideoDraft) {
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { model.keep(withPoster = true) }
     // Every change is kept, so leaving asks nothing.
     BackHandler(enabled = !model.isExportPresented) { app.closeFlow() }
+
+    // Keep reading even if the keyboard hides the timeline. Ignore a result after leaving this edit.
+    var isAdding by remember { mutableStateOf(false) }
+    val addClips = rememberClipPicker(onStart = { isAdding = true }) { picked ->
+        isAdding = false
+        if ((app.screen as? Screen.Video)?.draft?.id != draft.id) return@rememberClipPicker
+        context.selectionNotice(picked)?.let { app.videoNotice = it }
+        model.addClips(picked.items)
+    }
 
     // The keyboard needs the room; what is being written stays in sight above it.
     val keyboard = WindowInsets.ime
@@ -190,7 +220,7 @@ private fun Editor(app: AppViewModel, draft: VideoDraft) {
             PlayerArea(model, Modifier.weight(1f).fillMaxWidth())
             if (!isWriting) {
                 Transport(model, withHistory = isLarge)
-                Timeline(model, onUnreadable = { app.videoNotice = it })
+                Timeline(model, isAdding, onAdd = addClips)
             }
             val tool = model.activeTool
             AnimatedVisibility(tool != null && !tool.isAction, enter = aurumSheetIn(), exit = aurumSheetOut()) {
@@ -255,6 +285,23 @@ private fun NoticeBanner(text: String, onClose: () -> Unit) {
 @Composable
 private fun PlayerArea(model: VideoEditorModel, modifier: Modifier) {
     val p = LocalPalette.current
+    val preview = model.preview
+    if (preview.failed) {
+        Box(modifier, contentAlignment = Alignment.Center) {
+            Column(
+                Modifier.verticalScroll(rememberScrollState()).padding(horizontal = Spacing.m),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(Spacing.s),
+            ) {
+                Text(
+                    tr("This video couldn't be previewed."), style = AurumType.body, color = p.textSecondary,
+                    textAlign = TextAlign.Center, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                )
+                GoldButton(tr("Try again"), onClick = model::retryPreview, compact = true)
+            }
+        }
+        return
+    }
     val context = LocalContext.current
     val density = LocalDensity.current
     val painter = remember { OverlayPainter(context) }
@@ -284,10 +331,10 @@ private fun PlayerArea(model: VideoEditorModel, modifier: Modifier) {
                 .background(Color.Black)
                 .semantics {
                     contentDescription = previewLabel
-                    onClick(label = playLabel) { model.togglePlay(); true }
+                    if (preview.canPlay) onClick(label = playLabel) { model.togglePlay(); true }
                 },
         ) {
-            if (model.hasPreview) {
+            if (preview.showsPicture) {
                 AndroidView(
                     factory = { TextureView(it).also { view -> model.player.setVideoTextureView(view) } },
                     modifier = Modifier.fillMaxSize(),
@@ -296,10 +343,7 @@ private fun PlayerArea(model: VideoEditorModel, modifier: Modifier) {
             }
             VideoTextStage(model, painter, Modifier.fillMaxSize())
         }
-        when {
-            model.previewFailed -> Text(tr("This video couldn't be previewed."), style = AurumType.body, color = p.textTertiary, textAlign = TextAlign.Center)
-            model.isBuilding && !model.hasPreview -> GoldProgressRing(null, size = 36.dp)
-        }
+        if (preview.isBuilding && !preview.showsPicture) GoldProgressRing(null, size = 36.dp)
     }
 }
 
@@ -310,10 +354,10 @@ private fun PlayerArea(model: VideoEditorModel, modifier: Modifier) {
 private fun Transport(model: VideoEditorModel, withHistory: Boolean) {
     val p = LocalPalette.current
     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = Spacing.s), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
-        IconAction(if (model.isPlaying) VideoIcons.pause else VideoIcons.play, if (model.isPlaying) tr("Pause") else tr("Play"), model::togglePlay, enabled = model.hasPreview)
+        IconAction(if (model.isPlaying) VideoIcons.pause else VideoIcons.play, if (model.isPlaying) tr("Pause") else tr("Play"), model::togglePlay, enabled = model.preview.canPlay)
         Text("${timecode(model.playhead)} / ${timecode(model.duration)}", style = AurumType.caption, color = p.textSecondary)
         Spacer(Modifier.weight(1f))
-        AnimatedVisibility(model.isBuilding, enter = fadeIn(motion()), exit = fadeOut(motion())) {
+        AnimatedVisibility(model.preview.isBuilding, enter = fadeIn(motion()), exit = fadeOut(motion())) {
             val label = tr("Updating preview")
             GoldProgressRing(null, size = 20.dp, modifier = Modifier.semantics { contentDescription = label })
         }

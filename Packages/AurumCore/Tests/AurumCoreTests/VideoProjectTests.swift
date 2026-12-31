@@ -8,6 +8,44 @@ final class VideoProjectTests: XCTestCase {
         Clip(kind: .video, source: asset, sourceDuration: length)
     }
 
+    func testFailedUpdateHidesTheOldPictureUntilRetrySucceedsOrUndoRestoresIt() {
+        let original = VideoProject(clips: [video(5)])
+        var edit = original
+        edit.aspect = .square
+        let ready = VideoPreview().request(original).succeeded()
+        let updating = ready.request(edit)
+        XCTAssertTrue(updating.isBuilding && updating.showsPicture)
+        XCTAssertFalse(updating.canPlay)
+        XCTAssertTrue(updating.request(original).canPlay)
+
+        let failed = updating.failedBuild()
+        XCTAssertTrue(failed.failed)
+        XCTAssertFalse(failed.canPlay || failed.showsPicture || failed.isBuilding)
+        let undo = failed.request(original)
+        XCTAssertTrue(undo.canPlay && undo.showsPicture)
+        XCTAssertFalse(undo.failed || undo.isBuilding)
+
+        let retry = failed.request(edit, retry: true)
+        XCTAssertTrue(retry.isBuilding)
+        XCTAssertFalse(retry.canPlay || retry.showsPicture || retry.failed)
+        XCTAssertTrue(retry.succeeded().canPlay)
+        edit.aspect = .landscape
+        XCTAssertTrue(failed.request(edit).succeeded().canPlay)
+    }
+
+    func testLiveTextDoesNotInterruptOrReviveAPreview() {
+        let original = VideoProject(clips: [video(5)])
+        var typed = original
+        typed.layers = [TimedLayer(overlay: Overlay(content: .text(TextOverlay(text: "Hi"))), start: 1, end: 3)]
+        typed.modifiedAt = original.createdAt.addingTimeInterval(5)
+        let first = VideoPreview().request(original)
+        XCTAssertFalse(first.showsPicture || first.canPlay)
+        XCTAssertEqual(first.request(typed), first)
+        XCTAssertTrue(first.succeeded().request(typed).canPlay)
+        XCTAssertTrue(first.failedBuild().request(typed).failed)
+        XCTAssertTrue(first.failedBuild().request(typed, retry: true).succeeded().canPlay)
+    }
+
     func testDurationAccountsForTrimSpeedAndTransitions() {
         var project = VideoProject()
         var a = video(10)

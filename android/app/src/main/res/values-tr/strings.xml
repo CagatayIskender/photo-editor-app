@@ -431,6 +431,7 @@
     <string name="s_nocturne">Noktürn</string>
     <string name="s_noir">Noir</string>
     <string name="s_none">Yok</string>
+    <string name="s_none_of_the_selected_items_could_be_opened">Seçilen öğelerin hiçbiri açılamadı.</string>
     <string name="s_nose">Burun</string>
     <string name="s_not_now">Şimdi değil</string>
     <string name="s_not_saved">Kaydedilemedi</string>

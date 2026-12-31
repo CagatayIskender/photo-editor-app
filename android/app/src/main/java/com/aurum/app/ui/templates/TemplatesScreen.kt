@@ -38,6 +38,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -58,6 +59,7 @@ import androidx.compose.ui.unit.dp
 import com.aurum.app.l10n.tr
 import com.aurum.app.l10n.trDynamic
 import com.aurum.app.ui.AppViewModel
+import com.aurum.app.ui.Screen
 import com.aurum.app.ui.common.AurumIcons
 import com.aurum.app.ui.common.BusyVeil
 import com.aurum.app.ui.common.CrownBadge
@@ -73,6 +75,7 @@ import com.aurum.app.ui.paywall.PaywallScreen
 import com.aurum.app.ui.theme.AurumType
 import com.aurum.app.ui.theme.LocalPalette
 import com.aurum.app.ui.theme.Spacing
+import com.aurum.app.ui.video.selectionNotice
 import com.aurum.app.ui.video.timecode
 import com.aurum.app.video.MediaProbe
 import com.aurum.app.video.VideoContent
@@ -100,12 +103,12 @@ fun TemplatesScreen(model: AppViewModel) {
     val content = remember { VideoContent.get(context) }
     val catalog = model.container.catalog
     val templates = content.templates
-    var chosen by remember { mutableStateOf<TemplateDefinition?>(null) }
+    var chosenID by rememberSaveable { mutableStateOf<String?>(null) }
+    val chosen = templates.firstOrNull { it.id == chosenID }
     var pickRequest by remember { mutableStateOf(0) }
     var building by remember { mutableStateOf(false) }
     var failure by remember { mutableStateOf<String?>(null) }
     val clock = rememberPreviewClock()
-    val pickAtLeastOne = tr("Pick at least one photo or clip.")
 
     val entitlement by model.container.membership.entitlement.collectAsState()
     /** A members' template a free user has opened, until they choose how to go on. */
@@ -133,9 +136,19 @@ fun TemplatesScreen(model: AppViewModel) {
         building = true
         scope.launch {
             val picked = withContext(Dispatchers.IO) { MediaProbe.probeAll(context, uris) }
-            val project = runCatching { TemplateBuilder.build(template, picked.map { it.templateMedia }, music(template)) }.getOrNull()
             building = false
-            if (project == null) failure = pickAtLeastOne else model.openVideo(project)
+            if (model.screen != Screen.Templates) return@launch
+            val notice = context.selectionNotice(picked)
+            if (picked.unreadable) {
+                failure = notice
+                return@launch
+            }
+            val project = runCatching { TemplateBuilder.build(template, picked.items.map { it.templateMedia }, music(template)) }
+                .getOrElse {
+                    failure = context.tr("Try again")
+                    return@launch
+                }
+            model.openVideo(project, notice)
         }
     }
 
@@ -153,7 +166,7 @@ fun TemplatesScreen(model: AppViewModel) {
 
     fun pickMedia(template: TemplateDefinition) {
         offered = null
-        chosen = template
+        chosenID = template.id
         pickRequest++
     }
 

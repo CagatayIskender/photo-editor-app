@@ -440,6 +440,7 @@ internal object L10nKeys {
         "Nocturne" to R.string.s_nocturne,
         "Noir" to R.string.s_noir,
         "None" to R.string.s_none,
+        "None of the selected items could be opened." to R.string.s_none_of_the_selected_items_could_be_opened,
         "Nose" to R.string.s_nose,
         "Not now" to R.string.s_not_now,
         "Not saved" to R.string.s_not_saved,

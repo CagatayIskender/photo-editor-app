@@ -122,11 +122,11 @@ public struct LookCatalog: Codable, Equatable, Sendable {
     public func search(_ query: String) -> [LookRecipe] {
         let terms = Self.expand(query)
         guard !terms.isEmpty else { return looks }
-        let names = Dictionary(collections.map { ($0.id, $0.name.lowercased()) }, uniquingKeysWith: { first, _ in first })
+        let names = Dictionary(collections.map { ($0.id, Self.folded($0.name)) }, uniquingKeysWith: { first, _ in first })
         let scored: [(LookRecipe, Int)] = looks.compactMap { look -> (LookRecipe, Int)? in
-            let name = look.name.lowercased()
-            let collection = names[look.collection] ?? look.collection
-            let tags = look.tags.map { $0.lowercased() }
+            let name = Self.folded(look.name)
+            let collection = names[look.collection] ?? Self.folded(look.collection)
+            let tags = look.tags.map(Self.folded)
             var score = 0
             for term in terms {
                 if name.contains(term) { score += 3 }
@@ -140,15 +140,30 @@ public struct LookCatalog: Codable, Equatable, Sendable {
             .map(\.0)
     }
 
+    /// Fold before splitting words so the dot in İ never cuts a word in two.
+    private static func folded(_ text: String) -> String {
+        let lower = text.lowercased()
+        if lower.utf8.allSatisfy({ $0 < 128 }) { return lower }
+        var result = ""
+        for scalar in lower.decomposedStringWithCanonicalMapping.unicodeScalars where !CharacterSet.nonBaseCharacters.contains(scalar) {
+            result.unicodeScalars.append(scalar == "ı" ? "i" : scalar)
+        }
+        return result
+    }
+
+    // Different spellings can fold to the same key. Keep all their synonyms.
+    private static let searchWords = synonyms.map { (folded($0.key), $0.value.map(folded)) }
+
     static func expand(_ query: String) -> [String] {
-        let base = query
-            .lowercased()
+        let base = folded(query)
             .components(separatedBy: CharacterSet.alphanumerics.inverted)
             .filter { !$0.isEmpty }
         var out = base
         for word in base {
-            if let more = synonyms[word] { out.append(contentsOf: more) }
-            for (key, values) in synonyms where values.contains(word) { out.append(key) }
+            for (key, values) in searchWords {
+                if key == word { out.append(contentsOf: values) }
+                if values.contains(word) { out.append(key) }
+            }
         }
         var seen = Set<String>()
         return out.filter { seen.insert($0).inserted }
