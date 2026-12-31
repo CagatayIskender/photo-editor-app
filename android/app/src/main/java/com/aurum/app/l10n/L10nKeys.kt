@@ -692,6 +692,7 @@ internal object L10nKeys {
         "The microphone is off, so the video will be silent. You can allow it in Settings." to R.string.s_the_microphone_is_off_so_the_video_will_be_silen,
         "The photo couldn't be saved. Free up some space and try again." to R.string.s_the_photo_couldn_t_be_saved_free_up_some_space_a,
         "The photo couldn't be taken. Please try again." to R.string.s_the_photo_couldn_t_be_taken_please_try_again,
+        "The preset couldn't be saved. Please try again." to R.string.s_the_preset_couldn_t_be_saved_please_try_again,
         "The purchase didn't go through. You haven't been charged." to R.string.s_the_purchase_didn_t_go_through_you_haven_t_been,
         "The video couldn't be saved. Please try again." to R.string.s_the_video_couldn_t_be_saved_please_try_again,
         "The video you left" to R.string.s_the_video_you_left,

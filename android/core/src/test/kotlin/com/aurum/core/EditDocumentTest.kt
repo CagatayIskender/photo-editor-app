@@ -10,6 +10,26 @@ import org.junit.Test
 class EditDocumentTest {
     @Test fun newDocumentIsPristine() = assertTrue(TestSupport.document().isPristine)
 
+    @Test fun onlyCopiesAndPrintsSurviveUndoAndReopening() {
+        val original = TestSupport.document()
+        val history = EditHistory(original)
+        history.commit(original.applyLook("film.a"))
+        val edited = history.current
+        assertTrue(edited.needsDraft(original, isNew = true, isOnlyCopy = false, hasPrint = false))
+        assertFalse(edited.needsDraft(edited, isNew = true, isOnlyCopy = false, hasPrint = false))
+        val undone = history.undo()!!
+        assertFalse(undone.needsDraft(original, isNew = true, isOnlyCopy = false, hasPrint = false))
+        assertFalse(edited.setActiveLookIntensity(0.0).needsDraft(original, true, false, false))
+        assertTrue(undone.needsDraft(original, isNew = true, isOnlyCopy = true, hasPrint = false))
+        assertTrue(undone.needsDraft(original, isNew = true, isOnlyCopy = false, hasPrint = true))
+        val print = PrintRecord(documentID = undone.id, width = 4000, height = 3000)
+        val reopened = EditDocument.decode(undone.copy(modifiedAt = print.createdAt).encoded())
+        val record = AurumJson.decode<PrintRecord>(AurumJson.encodeCanonical(print))
+        assertEquals(record.documentID, reopened.id)
+        assertEquals(record.createdAt, reopened.modifiedAt)
+        assertTrue(reopened.needsDraft(reopened, isNew = false, isOnlyCopy = false, hasPrint = false))
+    }
+
     @Test fun applyLookReplacesTheActiveLook() {
         val doc = TestSupport.document().applyLook("film.a").applyLook("film.b")
         assertEquals(listOf("film.b"), doc.lookApplications.map { it.lookID })

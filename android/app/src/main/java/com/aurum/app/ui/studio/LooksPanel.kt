@@ -393,8 +393,10 @@ fun LooksPanel(session: StudioSession) {
     if (savingPreset) {
         val defaultName = tr("My preset")
         var name by remember { mutableStateOf("") }
+        var writing by remember { mutableStateOf(false) }
+        var failed by remember { mutableStateOf(false) }
         AlertDialog(
-            onDismissRequest = { savingPreset = false },
+            onDismissRequest = { if (!writing) savingPreset = false },
             containerColor = p.surfaceRaised,
             title = { Text(tr("Save preset"), style = AurumType.title, color = p.textPrimary) },
             text = {
@@ -402,6 +404,7 @@ fun LooksPanel(session: StudioSession) {
                     Text(tr("Saves this edit's looks and adjustments so you can use them on any photo."), style = AurumType.body, color = p.textSecondary)
                     OutlinedTextField(
                         value = name,
+                        enabled = !writing,
                         onValueChange = { name = it.take(60) },
                         label = { Text(tr("Name")) },
                         placeholder = { Text(defaultName) },
@@ -412,15 +415,20 @@ fun LooksPanel(session: StudioSession) {
                             focusedLabelColor = p.accent,
                         ),
                     )
+                    if (failed) Text(tr("The preset couldn't be saved. Please try again."), style = AurumType.body, color = p.textPrimary)
                 }
             },
             confirmButton = {
                 TextAction(tr("Save"), {
-                    session.saveAsPreset(name.ifBlank { defaultName })
-                    savingPreset = false
-                })
+                    writing = true
+                    session.saveAsPreset(name.ifBlank { defaultName }) { saved ->
+                        writing = false
+                        failed = !saved
+                        if (saved) savingPreset = false
+                    }
+                }, enabled = !writing)
             },
-            dismissButton = { TextAction(tr("Cancel"), { savingPreset = false }, color = p.textSecondary) },
+            dismissButton = { TextAction(tr("Cancel"), { savingPreset = false }, enabled = !writing, color = p.textSecondary) },
         )
     }
 }

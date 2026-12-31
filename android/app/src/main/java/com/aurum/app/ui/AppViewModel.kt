@@ -23,6 +23,7 @@ import com.aurum.app.ui.shell.unfinishedWork
 import com.aurum.app.ui.studio.StudioSession
 import com.aurum.core.AtelierDraft
 import com.aurum.core.EditDocument
+import com.aurum.core.PendingCapture
 import com.aurum.core.Preset
 import com.aurum.core.PresetLinkCodec
 import com.aurum.core.PrintRecord
@@ -182,9 +183,19 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    /**
-     * Opens a photo AURUM made or captured (camera shot, collage) in the Studio. [lookID] is applied first, as on iOS.
-     */
+    /** A shot that never reached the gallery needs a draft even before the Studio loads. */
+    suspend fun openCameraShot(shot: PendingCapture, lookID: String?, inGallery: Boolean) {
+        val doc = container.drafts.openCapture(shot, isOnlyCopy = !inGallery)
+        if (doc == null) {
+            notice = getApplication<Application>().tr("This photo couldn't be opened.")
+        } else if (screen == Screen.Camera) {
+            openStudio(doc, Uri.fromFile(shot.file), isNew = true, chooseLook = lookID == null, queuedLook = lookID, isOnlyCopy = !inGallery)
+        } else if (!inGallery) {
+            container.drafts.relist()
+        }
+    }
+
+    /** Opens a photo already saved to the gallery, such as a collage. */
     fun openCapturedPhoto(uri: Uri, lookID: String? = null) {
         queuedPreset = null
         queuedLookID = lookID
@@ -330,13 +341,15 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         undoable = emptyList()
         viewModelScope.launch {
             for (removal in going) {
+                // A preset link may have cancelled this deletion while an earlier one was on disk.
+                if (pending.none { it === removal }) continue
                 try {
                     delete(removal)
                 } catch (e: IOException) {
                     // It comes back into the lists, which is the truth.
                     Log.w("AURUM", "not deleted", e)
                 }
-                keepPending(pending - removal)
+                keepPending(pending.filterNot { it === removal })
             }
         }
     }
@@ -385,8 +398,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     fun closeMonth() { openMonth = null }
 
-    private fun openStudio(doc: EditDocument, uri: Uri, isNew: Boolean, chooseLook: Boolean, queuedLook: String?) {
-        val session = StudioSession(getApplication(), container, uri, doc, isNew, viewModelScope)
+    private fun openStudio(doc: EditDocument, uri: Uri, isNew: Boolean, chooseLook: Boolean, queuedLook: String?, isOnlyCopy: Boolean = false) {
+        val session = StudioSession(getApplication(), container, uri, doc, isNew, viewModelScope, isOnlyCopy)
         session.load(chooseLook = chooseLook, queuedLookID = queuedLook)
         container.prefs.hasCompletedOnboarding = true
         closeAtelier()
@@ -419,11 +432,14 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         // The same preset deleted a moment ago is wanted again.
         undoable = undoable.filter { it.id != preset.id }
         keepPending(pending.filter { it.id != preset.id })
-        viewModelScope.launch { container.presets.add(preset) }
         if (screen == Screen.Onboarding) completeOnboarding()
-        if (screen !is Screen.Studio) {
-            showVault(VaultSection.presets)
-            notice = app.tr("“%@” is ready. Pick a photo to use it.", preset.name)
+        if (screen !is Screen.Studio) showVault(VaultSection.presets)
+        viewModelScope.launch {
+            if (!container.presets.add(preset)) {
+                notice = app.tr("The preset couldn't be saved. Please try again.")
+            } else if (screen !is Screen.Studio) {
+                notice = app.tr("“%@” is ready. Pick a photo to use it.", preset.name)
+            }
         }
     }
 }

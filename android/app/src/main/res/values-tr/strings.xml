@@ -683,6 +683,7 @@
     <string name="s_the_microphone_is_off_so_the_video_will_be_silen">Mikrofon kapalı, video sessiz olacak. Ayarlar\'dan izin verebilirsin.</string>
     <string name="s_the_photo_couldn_t_be_saved_free_up_some_space_a">Fotoğraf kaydedilemedi. Biraz yer açıp tekrar dene.</string>
     <string name="s_the_photo_couldn_t_be_taken_please_try_again">Fotoğraf çekilemedi. Lütfen tekrar dene.</string>
+    <string name="s_the_preset_couldn_t_be_saved_please_try_again">Ön ayar kaydedilemedi. Lütfen tekrar dene.</string>
     <string name="s_the_purchase_didn_t_go_through_you_haven_t_been">Satın alma tamamlanamadı. Hesabından ücret alınmadı.</string>
     <string name="s_the_video_couldn_t_be_saved_please_try_again">Video kaydedilemedi. Lütfen tekrar dene.</string>
     <string name="s_the_video_you_left">Yarım bıraktığın video</string>

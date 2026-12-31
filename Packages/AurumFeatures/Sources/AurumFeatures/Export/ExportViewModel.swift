@@ -61,7 +61,7 @@ public final class ExportViewModel: ObservableObject {
     let deps: AppDependencies
     private let touching: PhotoTouching
     /// Told when the edit was saved to the library.
-    var onPrinted: ((Date) -> Void)?
+    var onPrinted: (@MainActor (Date) async -> Void)?
 
     /// `touching` carries over what the Studio has already worked out for this photo.
     public init(document: EditDocument, deps: AppDependencies, entitlement: Entitlement, touching: PhotoTouching? = nil) {
@@ -206,8 +206,10 @@ public final class ExportViewModel: ObservableObject {
             let (data, window) = try await deps.engine.exportPrint(document, source: source.image, options: options, colorSpace: source.colorSpace)
             if toPhotos {
                 let asset = try await deps.photos.save(data, fileExtension: format.fileExtension)
-                let print = await deps.prints.record(documentID: original.id, lookID: document.lookApplications.last?.lookID, assetID: asset, window: window, picture: data)
-                onPrinted?(print?.record.createdAt ?? Date())
+                // The edit must be on disk before the print can point to it.
+                let printedAt = Date(timeIntervalSince1970: Date().timeIntervalSince1970.rounded(.down))
+                await onPrinted?(printedAt)
+                let print = await deps.prints.record(documentID: original.id, lookID: document.lookApplications.last?.lookID, assetID: asset, window: window, createdAt: printedAt, picture: data)
                 savedPicture = print?.thumbnail
                 savedWindow = window
                 savedFile = Self.shareFile(data, id: document.id, format: format, appName: deps.brand.appName)
