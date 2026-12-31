@@ -1891,6 +1891,26 @@
         }
       }
     },
+    "The background photo is no longer available. Choose another one." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arka plan fotoğrafına artık erişilemiyor. Başka bir fotoğraf seç."
+          }
+        }
+      }
+    },
+    "Photo %lld couldn't be opened. Replace it or remove it." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld. fotoğraf açılamadı. Değiştir veya kaldır."
+          }
+        }
+      }
+    },
     "The export didn't finish. Please try again." : {
       "localizations" : {
         "tr" : {

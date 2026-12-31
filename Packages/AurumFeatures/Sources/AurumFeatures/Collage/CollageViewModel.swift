@@ -224,6 +224,7 @@ public final class CollageViewModel: ObservableObject {
 
     /// Membership is asked for here and only here, when the layout is a member's.
     public func export() async {
+        guard canExport else { return }
         guard case .allowed(let watermark, let maxPixelSize) = decision else {
             isPaywallPresented = true
             deps.analytics.track(.paywallViewed(trigger: "collage"))
@@ -239,9 +240,17 @@ public final class CollageViewModel: ObservableObject {
         let canvas = CollageRenderer.canvasSize(for: project.layout, longestSide: longest)
         do {
             var images: [CIImage?] = []
-            for cell in project.cells {
+            for (index, cell) in project.cells.enumerated() {
                 if let cell {
-                    images.append(try await deps.photos.image(for: cell.source.localIdentifier, maxPixelSize: longest))
+                    do {
+                        images.append(try await deps.photos.image(for: cell.source.localIdentifier, maxPixelSize: longest))
+                    } catch is CancellationError {
+                        phase = .editing
+                        return
+                    } catch {
+                        phase = .failed(String(localized: "Photo \(index + 1) couldn't be opened. Replace it or remove it."))
+                        return
+                    }
                 } else {
                     images.append(nil)
                 }

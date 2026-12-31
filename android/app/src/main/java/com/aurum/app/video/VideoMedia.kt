@@ -132,20 +132,26 @@ object MediaProbe {
 
     /** A video frame at [seconds], rotated upright by the retriever, longest side about [maxSide]. */
     fun frame(context: Context, uri: Uri, seconds: Double, maxSide: Int, exact: Boolean = false): Bitmap? = runCatching {
-        val r = MediaMetadataRetriever()
+        var held: Bitmap? = null
         try {
-            r.setDataSource(context, uri)
-            val us = (seconds * 1_000_000).toLong().coerceAtLeast(0)
-            val option = if (exact) MediaMetadataRetriever.OPTION_CLOSEST else MediaMetadataRetriever.OPTION_CLOSEST_SYNC
-            val frame = r.getFrameAtTime(us, option) ?: return null
+            val r = MediaMetadataRetriever()
+            val frame = try {
+                r.setDataSource(context, uri)
+                val us = (seconds * 1_000_000).toLong().coerceAtLeast(0)
+                val option = if (exact) MediaMetadataRetriever.OPTION_CLOSEST else MediaMetadataRetriever.OPTION_CLOSEST_SYNC
+                r.getFrameAtTime(us, option)?.also { held = it } ?: return null
+            } finally {
+                r.release()
+            }
             val longest = maxOf(frame.width, frame.height)
-            if (longest <= maxSide) frame else {
+            val result = if (longest <= maxSide) frame else {
                 val s = maxSide.toFloat() / longest
                 Bitmap.createScaledBitmap(frame, (frame.width * s).toInt().coerceAtLeast(1), (frame.height * s).toInt().coerceAtLeast(1), true)
-                    .also { if (it !== frame) frame.recycle() }
             }
+            if (result === frame) held = null
+            result
         } finally {
-            r.release()
+            held?.recycle()
         }
     }.getOrNull()
 }

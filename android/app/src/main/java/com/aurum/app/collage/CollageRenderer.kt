@@ -17,6 +17,7 @@ import com.aurum.core.CollageCellGeometry
 import com.aurum.core.CollageLayout
 import com.aurum.core.CollageProject
 import com.aurum.core.NormalizedRect
+import com.aurum.core.render.RenderPurpose
 import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.min
@@ -54,10 +55,10 @@ object CollageRenderer {
         Math.round(((r.y + r.height) * height).toFloat()),
     )
 
-    /** The collage at [width] x [height], reading its photos one at a time. A photo that can't be read leaves the background showing. */
-    fun render(context: Context, project: CollageProject, width: Int, height: Int): Bitmap {
+    /** Read one cell at a time. Only a preview may show the paper through a missing photo. */
+    fun render(context: Context, project: CollageProject, width: Int, height: Int, purpose: RenderPurpose = RenderPurpose.preview): Bitmap {
         val frames = project.frames
-        return render(project, width, height) { index ->
+        return render(project, width, height, purpose) { index ->
             project.cells.getOrNull(index)?.let { cell ->
                 // Decode only as many pixels as this cell can show at its zoom.
                 val rect = pixelRect(frames[index], width, height)
@@ -65,18 +66,30 @@ object CollageRenderer {
                 val ih = cell.source.pixelSize.height.toDouble()
                 val s = CollageCellGeometry.scale(rect.width().toDouble(), rect.height().toDouble(), iw, ih, cell.zoom)
                 val needed = max(64, ceil(max(iw, ih) * s).toInt())
-                ImageLoader.decode(context, Uri.parse(cell.source.localIdentifier), needed)
+                ImageLoader.decode(context, Uri.parse(cell.source.localIdentifier), needed, purpose)
             }
         }
     }
 
     /**
      * The collage at [width] x [height]. [imageFor] returns the decoded photo
-     * for a cell index (or null to leave the background showing); each bitmap is
+     * for a cell index (or null on failure); each bitmap is
      * recycled as soon as it has been drawn so only one photo is in memory at a time.
      */
-    fun render(project: CollageProject, width: Int, height: Int, imageFor: (Int) -> Bitmap?): Bitmap {
+    fun render(project: CollageProject, width: Int, height: Int, purpose: RenderPurpose = RenderPurpose.preview, imageFor: (Int) -> Bitmap?): Bitmap {
         val output = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        try {
+            draw(project, output, purpose, imageFor)
+            return output
+        } catch (e: Throwable) {
+            output.recycle()
+            throw e
+        }
+    }
+
+    private fun draw(project: CollageProject, output: Bitmap, purpose: RenderPurpose, imageFor: (Int) -> Bitmap?) {
+        val width = output.width
+        val height = output.height
         val canvas = Canvas(output)
         canvas.drawColor(color(project.backgroundHex))
         val radius = (project.cornerRadius * min(width, height)).toFloat()
@@ -89,7 +102,7 @@ object CollageRenderer {
             val cell = project.cells.getOrNull(index) ?: return@forEachIndexed
             val rect = pixelRect(frame, width, height)
             if (rect.width() < 1 || rect.height() < 1) return@forEachIndexed
-            val image = imageFor(index) ?: return@forEachIndexed
+            val image = purpose.cellPhoto(project, index, imageFor) ?: return@forEachIndexed
             try {
                 val place = CollageCellGeometry.imageFrame(
                     rect.width().toDouble(), rect.height().toDouble(),
@@ -118,7 +131,6 @@ object CollageRenderer {
                 image.recycle()
             }
         }
-        return output
     }
 }
 
