@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -111,6 +112,32 @@ fun ShellScreen(model: AppViewModel) {
     ShellPage(if (model.isHelpOpen) Unit else null, onBack = { model.isHelpOpen = false }) {
         MembershipHelpScreen(model.container, onClose = { model.isHelpOpen = false })
     }
+    model.recovery?.let { RecoveryDialog(model, it.missingCount) }
+}
+
+@Composable
+private fun RecoveryDialog(model: AppViewModel, count: Int?) {
+    val p = LocalPalette.current
+    val title = when (count) {
+        null -> tr("This draft can't be opened right now")
+        1 -> tr("1 item is unavailable")
+        else -> tr("%lld items are unavailable", count)
+    }
+    val message = if (count == null) tr("Your draft is unchanged. Try again when the media is available.")
+        else tr("You can open a copy with the available items. Your original draft will stay unchanged.")
+    AlertDialog(
+        onDismissRequest = model::dismissRecovery,
+        containerColor = p.surface,
+        title = { Text(title, style = AurumType.headline, color = p.textPrimary) },
+        text = { Text(message, style = AurumType.body, color = p.textSecondary) },
+        confirmButton = {
+            Column(horizontalAlignment = Alignment.End) {
+                if (count != null) TextAction(tr("Open a copy"), model::acceptRecovery)
+                TextAction(tr("Try again"), model::retryRecovery)
+                TextAction(tr("Cancel"), model::dismissRecovery)
+            }
+        },
+    )
 }
 
 /** Quiet lines for links and errors, and for things that can be taken back. They leave by themselves or with a tap. */
@@ -134,7 +161,7 @@ fun NoticeLine(model: AppViewModel, modifier: Modifier = Modifier) {
 /** What was just deleted, with the way back. It waits while the app is in the background or something lies over the tabs. */
 @Composable
 private fun UndoLine(model: AppViewModel) {
-    val covered = model.openPrint != null || model.openMonth != null || model.isHelpOpen
+    val covered = model.recovery != null || model.openPrint != null || model.openMonth != null || model.isHelpOpen
     PassingLine(model.undoable.ifEmpty { null }, 8000, onGone = model::finishRemoving, waits = covered) { removals ->
         val text = remember(removals) { model.removedText(removals) }
         LineWithAction(text, tr("Undo"), model::undoRemoving)

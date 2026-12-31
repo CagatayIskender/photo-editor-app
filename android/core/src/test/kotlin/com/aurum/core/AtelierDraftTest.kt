@@ -1,6 +1,7 @@
 package com.aurum.core
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertThrows
@@ -53,5 +54,25 @@ class AtelierDraftTest {
         val middle = Carousel.panels(3.0, 3, 0.8)
         assertEquals(middle, Carousel.panels(3.0, 3, 0.8, position = 0.5))
         assertTrue(middle.zipWithNext().all { (a, b) -> a.x + a.width == b.x || kotlin.math.abs(a.x + a.width - b.x) < 1e-12 })
+    }
+
+    @Test fun recoveryKeepsEmptyCellsAndTransforms() {
+        val layout = CollageLayout.layout("collage.salon")!!
+        val kept = CollageProject.Cell.of(photo("b"), 1.7, NormalizedPoint(0.3, 0.6))
+        val collage = CollageProject.of(layout, listOf(CollageProject.Cell.of(photo("a")), null, kept), spacing = 0.03)
+        val original = AtelierDraft(collage = collage)
+        val bytes = original.encoded()
+        val partial = original.recovery(setOf("a")) as DraftRecovery.Partial<AtelierDraft>
+        assertEquals(1, partial.missingCount)
+        assertNull(partial.saveCopy { false })
+        val copy = partial.saveCopy { true }!!
+        assertNotEquals(original.id, copy.id)
+        assertEquals(collage.copy(cells = listOf(null, null, kept)), copy.collage)
+        assertEquals(copy, AtelierDraft.decode(copy.encoded()))
+        assertEquals(bytes, original.encoded())
+        for (draft in listOf(original, AtelierDraft(carousel = CarouselCut(photo("a"))), AtelierDraft(depthMotion = DepthScene(photo("b"))))) {
+            assertSame(DraftRecovery.Unavailable, draft.recovery(draft.mediaIdentifiers))
+            assertSame(draft, (draft.recovery(emptySet()) as DraftRecovery.Complete<AtelierDraft>).draft)
+        }
     }
 }

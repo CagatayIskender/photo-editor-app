@@ -176,7 +176,7 @@ final class AtelierDraftFlowTests: XCTestCase {
         XCTAssertEqual((model.deps.photos as? SamplePhotoLibrary)?.saved.count, 1)
     }
 
-    func testACollageGoesOnWithoutAPhotoThatIsGone() async throws {
+    func testACollageNeedsConsentAndASavedCopyWhenAPhotoIsGone() async throws {
         let folder = newFolder()
         let app = try await launch(folder)
         let gone = MediaFiles.identifier(for: folder.appendingPathComponent("Captures/gone.jpg"))
@@ -185,11 +185,28 @@ final class AtelierDraftFlowTests: XCTestCase {
         model.add(picked("sample-1", gone))
         app.closeFlow()
         await model.keeper.isWritten()
+        let before = try Data(contentsOf: file(model.id, in: folder))
         await app.openAtelierDraft(id: model.id)
+        XCTAssertNil(app.flow)
+        XCTAssertEqual(app.recovery?.missingCount, 1)
+        app.recovery = nil
+        let afterCancel = await app.deps.atelierDrafts.list()
+        XCTAssertEqual(afterCancel.map(\.id), [model.id])
+        await app.openAtelierDraft(id: model.id)
+        let prompt = try XCTUnwrap(app.recovery)
+        await app.acceptRecovery(prompt)
         let again = try collage(app)
+        XCTAssertNotEqual(again.id, model.id)
         XCTAssertEqual(again.project.cells.compactMap { $0?.source.localIdentifier }, ["sample-1"])
-        guard case .failed = again.phase else { return XCTFail("the user is not told") }
+        XCTAssertEqual(again.phase, .editing)
+        let saved = try await app.deps.atelierDrafts.load(id: again.id)
+        XCTAssertEqual(saved.work, .collage(again.project))
+        await again.export()
+        XCTAssertEqual(again.phase, .saved)
         app.closeFlow()
+        await app.refreshVault()
+        XCTAssertEqual(app.prints.first?.record.documentID, again.id)
+        XCTAssertEqual(try Data(contentsOf: file(model.id, in: folder)), before)
 
         app.openCarousel()
         guard case .carousel(let carousel)? = app.flow else { return XCTFail("no carousel") }
@@ -198,7 +215,10 @@ final class AtelierDraftFlowTests: XCTestCase {
         await carousel.keeper.isWritten()
         await app.openAtelierDraft(id: carousel.id)
         XCTAssertNil(app.flow)
-        XCTAssertNotNil(app.notice)
+        XCTAssertEqual(app.recovery?.id, carousel.id)
+        XCTAssertNil(app.recovery?.openCopy)
+        let kept = await app.deps.atelierDrafts.contains(id: carousel.id)
+        XCTAssertTrue(kept)
     }
 
     func testDeletingHidesThenDeletesAndLetsGoOfItsFiles() async throws {

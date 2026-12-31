@@ -13,6 +13,7 @@
     <string name="s_lld_couldn_t_be_opened_or_saved_the_others_are_s">%d couldn\'t be opened or saved. The others are safe.</string>
     <string name="s_lld_days_in_a_row">%d days in a row</string>
     <string name="s_lld_frames_free_no_limit_with_membership">%d frames free, no limit with membership</string>
+    <string name="s_lld_items_are_unavailable">%d items are unavailable</string>
     <string name="s_lld_items_couldn_t_be_opened">%d items couldn\'t be opened</string>
     <string name="s_lld_items_deleted">%d items deleted</string>
     <string name="s_lld_looks">%d looks</string>
@@ -30,6 +31,7 @@
     <string name="s_lld_templates">%d templates</string>
     <string name="s_lld_day_free_trial">%d-day free trial</string>
     <string name="s_1_day_of_creating">1 day of creating</string>
+    <string name="s_1_item_is_unavailable">1 item is unavailable</string>
     <string name="s_1_look">1 look</string>
     <string name="s_1_member_item_in_this_edit">1 member item in this edit</string>
     <string name="s_1_member_item_in_this_video">1 member item in this video</string>
@@ -427,7 +429,7 @@
     <string name="s_no_presets_yet">No presets yet</string>
     <string name="s_no_prints_yet">No prints yet</string>
     <string name="s_no_templates_yet">No templates yet.</string>
-    <string name="s_no_the_photo_stays_in_your_gallery_only_its_plac">No. The photo stays in your gallery; only its place in the Vault goes.</string>
+    <string name="s_no_saved_photos_and_videos_stay_in_your_gallery">No. Saved photos and videos stay in your gallery. If removing a print will also delete its editable project, AURUM asks first. You can undo the removal for a short time.</string>
     <string name="s_nocturne">Nocturne</string>
     <string name="s_noir">Noir</string>
     <string name="s_none">None</string>
@@ -448,6 +450,7 @@
     <string name="s_onyx">Onyx</string>
     <string name="s_open_google_play_with_the_button_above_and_cance">Open Google Play with the button above and cancel there. Membership stays open until the end of the paid period.</string>
     <string name="s_open_settings">Open Settings</string>
+    <string name="s_open_a_copy">Open a copy</string>
     <string name="s_open_a_photo_and_aurum_looks_for_faces_people_th">Open a photo and AURUM looks for faces, people, the horizon and the light, then suggests fixes. Everything runs on your phone with classic photo processing; nothing is uploaded.</string>
     <string name="s_open_in_studio">Open in Studio</string>
     <string name="s_open_the_app_store_with_the_button_above_and_can">Open the App Store with the button above and cancel there. Membership stays open until the end of the paid period.</string>
@@ -531,6 +534,7 @@
     <string name="s_remove_from_saved">Remove from Saved</string>
     <string name="s_remove_from_the_vault">Remove from the Vault</string>
     <string name="s_remove_mark">Remove mark</string>
+    <string name="s_remove_the_print_and_its_edit">Remove the print and its edit?</string>
     <string name="s_removed_from_the_vault_the_photo_stays_in_your_l">Removed from the Vault. The photo stays in your library.</string>
     <string name="s_removed_from_the_vault_the_video_stays_in_your_l">Removed from the Vault. The video stays in your library.</string>
     <string name="s_rendering_your_video">Rendering your video…</string>
@@ -677,6 +681,7 @@
     <string name="s_the_background_photo_is_no_longer_available_choo">The background photo is no longer available. Choose another one.</string>
     <string name="s_the_camera_couldn_t_start">The camera couldn\'t start.</string>
     <string name="s_the_closest_free_look">The closest free look</string>
+    <string name="s_the_copy_couldn_t_be_saved_your_original_draft_i">The copy couldn\'t be saved. Your original draft is unchanged.</string>
     <string name="s_the_export_didn_t_finish_please_try_again">The export didn\'t finish. Please try again.</string>
     <string name="s_the_film_room">The film room</string>
     <string name="s_the_first_clip_opens_the_video_so_it_has_no_tran">The first clip opens the video, so it has no transition. Select a later clip.</string>
@@ -688,6 +693,8 @@
     <string name="s_the_photo_couldn_t_be_taken_please_try_again">The photo couldn\'t be taken. Please try again.</string>
     <string name="s_the_preset_couldn_t_be_saved_please_try_again">The preset couldn\'t be saved. Please try again.</string>
     <string name="s_the_purchase_didn_t_go_through_you_haven_t_been">The purchase didn\'t go through. You haven\'t been charged.</string>
+    <string name="s_the_saved_photo_stays_in_your_gallery_you_will_l">The saved photo stays in your gallery. You will lose the editable project after Undo expires.</string>
+    <string name="s_the_saved_video_stays_in_your_gallery_you_will_l">The saved video stays in your gallery. You will lose the editable project after Undo expires.</string>
     <string name="s_the_video_couldn_t_be_saved_please_try_again">The video couldn\'t be saved. Please try again.</string>
     <string name="s_the_video_you_left">The video you left</string>
     <string name="s_the_whole_atelier_unlocked">The whole atelier, unlocked.</string>
@@ -697,6 +704,7 @@
     <string name="s_there_s_hardly_any_colour_there_try_another_spot">There\'s hardly any colour there. Try another spot.</string>
     <string name="s_they_are_all_in_the_aurum_album">They are all in the AURUM album.</string>
     <string name="s_this_couldn_t_be_shared_please_try_again">This couldn\'t be shared. Please try again.</string>
+    <string name="s_this_draft_can_t_be_opened_right_now">This draft can\'t be opened right now</string>
     <string name="s_this_draft_could_not_be_opened">This draft could not be opened.</string>
     <string name="s_this_edit_uses_member_items">This edit uses member items</string>
     <string name="s_this_image_couldn_t_be_opened">This image couldn\'t be opened.</string>
@@ -776,10 +784,12 @@
     <string name="s_yearly">Yearly</string>
     <string name="s_yellow">Yellow</string>
     <string name="s_yellow_green_light_deep_blue_shadows">Yellow-green light, deep blue shadows</string>
+    <string name="s_you_can_open_a_copy_with_the_available_items_you">You can open a copy with the available items. Your original draft will stay unchanged.</string>
     <string name="s_you_ll_see_six_frames_pick_one_and_you_re_done">You\'ll see six frames. Pick one and you\'re done.</string>
     <string name="s_you_re_a_member">You\'re a member</string>
     <string name="s_you_re_not_a_member">You\'re not a member</string>
     <string name="s_your_print_is_ready">Your %s print is ready</string>
+    <string name="s_your_draft_is_unchanged_try_again_when_the_media">Your draft is unchanged. Try again when the media is available.</string>
     <string name="s_your_free_trial_ends_on">Your free trial ends on %s</string>
     <string name="s_your_free_trial_ends_on_it_is_cancelled_so_you_w">Your free trial ends on %s. It is cancelled, so you won\'t be charged.</string>
     <string name="s_your_free_trial_ends_on_membership_starts_then_u">Your free trial ends on %s. Membership starts then unless you cancel at least a day before.</string>

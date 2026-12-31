@@ -1,7 +1,17 @@
 package com.aurum.core
 
 import kotlinx.serialization.Serializable
+import java.time.Instant
 import java.util.UUID
+
+/** An incomplete edit may only enter the editor as a separately saved draft. */
+sealed interface DraftRecovery<out T> {
+    class Complete<T>(val draft: T) : DraftRecovery<T>
+    data object Unavailable : DraftRecovery<Nothing>
+    class Partial<T>(val missingCount: Int, val makeCopy: () -> T) : DraftRecovery<T> {
+        inline fun saveCopy(save: (T) -> Boolean): T? = makeCopy().takeIf(save)
+    }
+}
 
 /** A video as it was left: the edit, and where the user stood in it. The iOS app writes the same JSON. */
 @Serializable
@@ -15,6 +25,18 @@ data class VideoDraft(
 
     /** Every photo and clip the edit needs, each once. */
     val mediaIdentifiers: Set<String> get() = project.clips.mapTo(linkedSetOf()) { it.source.localIdentifier }
+
+    /** Count affected clips even when several use the same file. */
+    fun recovery(missing: Set<String>): DraftRecovery<VideoDraft> {
+        val count = project.clips.count { it.source.localIdentifier in missing }
+        if (count == project.clips.size) return DraftRecovery.Unavailable
+        if (count == 0) return DraftRecovery.Complete(this)
+        return DraftRecovery.Partial(count) {
+            val left = without(missing)
+            val now = Instant.now().wholeSeconds
+            left.copy(project = left.project.copy(id = UUID.randomUUID(), createdAt = now, modifiedAt = now))
+        }
+    }
 
     /** The same edit without the clips made from [missing] media. The clip that becomes first starts without a transition. */
     fun without(missing: Set<String>): VideoDraft {

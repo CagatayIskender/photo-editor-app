@@ -13,6 +13,7 @@
     <string name="s_lld_couldn_t_be_opened_or_saved_the_others_are_s">%d kare açılamadı veya kaydedilemedi. Diğerleri güvende.</string>
     <string name="s_lld_days_in_a_row">Üst üste %d gün</string>
     <string name="s_lld_frames_free_no_limit_with_membership">%d kare ücretsiz, üyelikle sınırsız</string>
+    <string name="s_lld_items_are_unavailable">%d öğeye erişilemiyor</string>
     <string name="s_lld_items_couldn_t_be_opened">%d kare açılamadı</string>
     <string name="s_lld_items_deleted">%d öğe silindi</string>
     <string name="s_lld_looks">%d görünüm</string>
@@ -30,6 +31,7 @@
     <string name="s_lld_templates">%d şablon</string>
     <string name="s_lld_day_free_trial">%d gün ücretsiz deneme</string>
     <string name="s_1_day_of_creating">1 gün üretim</string>
+    <string name="s_1_item_is_unavailable">1 öğeye erişilemiyor</string>
     <string name="s_1_look">1 görünüm</string>
     <string name="s_1_member_item_in_this_edit">Bu düzenlemede 1 üye öğesi var</string>
     <string name="s_1_member_item_in_this_video">Bu videoda 1 üye öğesi var</string>
@@ -427,7 +429,7 @@
     <string name="s_no_presets_yet">Henüz ön ayar yok</string>
     <string name="s_no_prints_yet">Henüz baskı yok</string>
     <string name="s_no_templates_yet">Henüz şablon yok.</string>
-    <string name="s_no_the_photo_stays_in_your_gallery_only_its_plac">Hayır. Fotoğraf galerinde kalır, yalnızca Kasa\'daki yeri kalkar.</string>
+    <string name="s_no_saved_photos_and_videos_stay_in_your_gallery">Hayır. Kaydedilen fotoğraf ve videolar galerinde kalır. Baskıyı kaldırdığında düzenlenebilir proje de silinecekse AURUM önce sana sorar. Kısa bir süre içinde bu işlemi geri alabilirsin.</string>
     <string name="s_nocturne">Noktürn</string>
     <string name="s_noir">Noir</string>
     <string name="s_none">Yok</string>
@@ -448,6 +450,7 @@
     <string name="s_onyx">Oniks</string>
     <string name="s_open_google_play_with_the_button_above_and_cance">Yukarıdaki düğmeyle Google Play\'i aç, oradan iptal et. Üyelik, ödediğin sürenin sonuna kadar açık kalır.</string>
     <string name="s_open_settings">Ayarlar\'ı aç</string>
+    <string name="s_open_a_copy">Kopya aç</string>
     <string name="s_open_a_photo_and_aurum_looks_for_faces_people_th">Bir fotoğraf aç; AURUM yüzleri, kişileri, ufku ve ışığı bulup düzeltmeler önersin. Her şey telefonunda klasik fotoğraf işlemeyle yapılır; hiçbir şey yüklenmez.</string>
     <string name="s_open_in_studio">Stüdyo\'da aç</string>
     <string name="s_open_the_app_store_with_the_button_above_and_can">Yukarıdaki düğmeyle App Store\'u aç, oradan iptal et. Üyelik, ödediğin sürenin sonuna kadar açık kalır.</string>
@@ -531,6 +534,7 @@
     <string name="s_remove_from_saved">Kaydedilenlerden çıkar</string>
     <string name="s_remove_from_the_vault">Kasadan kaldır</string>
     <string name="s_remove_mark">Filigranı kaldır</string>
+    <string name="s_remove_the_print_and_its_edit">Baskı ve düzenlemesi silinsin mi?</string>
     <string name="s_removed_from_the_vault_the_photo_stays_in_your_l">Kasadan kaldırıldı. Fotoğraf galerinde duruyor.</string>
     <string name="s_removed_from_the_vault_the_video_stays_in_your_l">Kasadan kaldırıldı. Video galerinde duruyor.</string>
     <string name="s_rendering_your_video">Videon hazırlanıyor…</string>
@@ -677,6 +681,7 @@
     <string name="s_the_background_photo_is_no_longer_available_choo">Arka plan fotoğrafına artık erişilemiyor. Başka bir fotoğraf seç.</string>
     <string name="s_the_camera_couldn_t_start">Kamera başlatılamadı.</string>
     <string name="s_the_closest_free_look">En yakın ücretsiz görünüm</string>
+    <string name="s_the_copy_couldn_t_be_saved_your_original_draft_i">Kopya kaydedilemedi. Özgün taslağın değişmedi.</string>
     <string name="s_the_export_didn_t_finish_please_try_again">Dışa aktarma tamamlanamadı. Lütfen tekrar dene.</string>
     <string name="s_the_film_room">Film odası</string>
     <string name="s_the_first_clip_opens_the_video_so_it_has_no_tran">İlk klip videoyu açar, bu yüzden geçişi yoktur. Sonraki bir klibi seç.</string>
@@ -688,6 +693,8 @@
     <string name="s_the_photo_couldn_t_be_taken_please_try_again">Fotoğraf çekilemedi. Lütfen tekrar dene.</string>
     <string name="s_the_preset_couldn_t_be_saved_please_try_again">Ön ayar kaydedilemedi. Lütfen tekrar dene.</string>
     <string name="s_the_purchase_didn_t_go_through_you_haven_t_been">Satın alma tamamlanamadı. Hesabından ücret alınmadı.</string>
+    <string name="s_the_saved_photo_stays_in_your_gallery_you_will_l">Kaydedilen fotoğraf galerinde kalır. Geri alma süresi dolduğunda düzenlenebilir proje silinir.</string>
+    <string name="s_the_saved_video_stays_in_your_gallery_you_will_l">Kaydedilen video galerinde kalır. Geri alma süresi dolduğunda düzenlenebilir proje silinir.</string>
     <string name="s_the_video_couldn_t_be_saved_please_try_again">Video kaydedilemedi. Lütfen tekrar dene.</string>
     <string name="s_the_video_you_left">Yarım bıraktığın video</string>
     <string name="s_the_whole_atelier_unlocked">Tüm atölye, artık açık.</string>
@@ -697,6 +704,7 @@
     <string name="s_there_s_hardly_any_colour_there_try_another_spot">Orada neredeyse hiç renk yok. Başka bir yere dokun.</string>
     <string name="s_they_are_all_in_the_aurum_album">Hepsi AURUM albümünde.</string>
     <string name="s_this_couldn_t_be_shared_please_try_again">Paylaşılamadı. Lütfen tekrar dene.</string>
+    <string name="s_this_draft_can_t_be_opened_right_now">Bu taslak şu anda açılamıyor</string>
     <string name="s_this_draft_could_not_be_opened">Bu taslak açılamadı.</string>
     <string name="s_this_edit_uses_member_items">Bu düzenleme üye öğeleri kullanıyor</string>
     <string name="s_this_image_couldn_t_be_opened">Bu görsel açılamadı.</string>
@@ -776,10 +784,12 @@
     <string name="s_yearly">Yıllık</string>
     <string name="s_yellow">Sarı</string>
     <string name="s_yellow_green_light_deep_blue_shadows">Sarı yeşil ışık, koyu mavi gölgeler</string>
+    <string name="s_you_can_open_a_copy_with_the_available_items_you">Erişilebilen öğelerle bir kopya açabilirsin. Özgün taslağın değişmeden kalır.</string>
     <string name="s_you_ll_see_six_frames_pick_one_and_you_re_done">Altı kare göreceksin. Birini seç, bitti.</string>
     <string name="s_you_re_a_member">Üyesin</string>
     <string name="s_you_re_not_a_member">Üye değilsin</string>
     <string name="s_your_print_is_ready">%s baskın hazır</string>
+    <string name="s_your_draft_is_unchanged_try_again_when_the_media">Taslağın değişmedi. Fotoğraf veya videolara yeniden erişebildiğinde tekrar dene.</string>
     <string name="s_your_free_trial_ends_on">Ücretsiz denemen %s tarihinde bitiyor</string>
     <string name="s_your_free_trial_ends_on_it_is_cancelled_so_you_w">Ücretsiz denemen %s tarihinde bitiyor. İptal ettiğin için ücret alınmayacak.</string>
     <string name="s_your_free_trial_ends_on_membership_starts_then_u">Ücretsiz denemen %s tarihinde bitiyor. En az bir gün önce iptal etmezsen üyelik o gün başlar.</string>

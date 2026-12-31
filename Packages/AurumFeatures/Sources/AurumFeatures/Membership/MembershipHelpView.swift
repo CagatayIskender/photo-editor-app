@@ -115,7 +115,7 @@ struct MembershipHelpView: View {
             answer("How do I cancel?", "Open the App Store with the button above and cancel there. Membership stays open until the end of the paid period.")
             answer("I'm a member but the app doesn't know", "Sign in to the App Store with the Apple ID you bought it with, then tap “Restore purchases”.")
             answer("Where are my photos?", "Photos are edited on your phone; AURUM has no server. Finished ones are saved to your gallery.")
-            answer("If I remove a print from the Vault, is the photo deleted?", "No. The photo stays in your gallery; only its place in the Vault goes.")
+            answer("If I remove a print from the Vault, is the photo deleted?", "No. Saved photos and videos stay in your gallery. If removing a print will also delete its editable project, AURUM asks first. You can undo the removal for a short time.")
         }
     }
 

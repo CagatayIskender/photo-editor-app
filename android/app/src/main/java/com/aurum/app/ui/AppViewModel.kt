@@ -19,10 +19,11 @@ import com.aurum.app.l10n.tr
 import com.aurum.app.video.MediaKeeper
 import com.aurum.app.ui.depthmotion.DepthMotionModel
 import com.aurum.app.ui.shell.UnfinishedWork
-import com.aurum.app.ui.shell.unfinishedWork
 import com.aurum.app.ui.studio.StudioSession
 import com.aurum.core.AtelierDraft
+import com.aurum.core.DraftRecovery
 import com.aurum.core.EditDocument
+import com.aurum.core.editToRemove
 import com.aurum.core.PendingCapture
 import com.aurum.core.Preset
 import com.aurum.core.PresetLinkCodec
@@ -58,6 +59,8 @@ sealed interface Screen {
 
 /** Something that went wrong or was just done, with one thing the user can do about it. All texts are localised. */
 class Offer(val text: String, val action: String, val onAction: () -> Unit)
+
+class RecoveryPrompt(val missingCount: Int?, val retry: () -> Unit, val openCopy: (() -> Unit)?)
 
 /**
  * App navigation and the actions screens share, the counterpart of the iOS
@@ -100,6 +103,10 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     /** Like [notice], with a button. */
     var offer by mutableStateOf<Offer?>(null)
+
+    var recovery by mutableStateOf<RecoveryPrompt?>(null)
+        private set
+    private var opening = false
 
     /** Deleted things that can still be taken back; empty until the stores are read. */
     var undoable by mutableStateOf<List<Removal>>(emptyList())
@@ -249,47 +256,88 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     /** Takes up something unfinished exactly where it was left. */
     fun open(work: UnfinishedWork) = openEdit(work.id)
 
-    /** Opens whatever was saved under [id]; ids never repeat between the kinds of work. */
-    private fun openEdit(id: UUID) = when {
-        container.atelierDrafts.contains(id) -> openAtelierDraft(id)
-        container.videoDrafts.contains(id) -> openVideoDraft(id)
-        else -> openDraft(id)
+    /** File checks can finish after the user has left the shell or removed the draft. */
+    private fun canOpen(id: UUID) = screen == Screen.Shell && openPrint == null && openMonth == null &&
+        !isHelpOpen && id !in hidden && recovery == null
+
+    private fun openEdit(id: UUID) = whileOpening(id) {
+        val atelier = withContext(Dispatchers.IO) { container.atelierDrafts.contains(id) }
+        val video = !atelier && withContext(Dispatchers.IO) { container.videoDrafts.contains(id) }
+        if (!canOpen(id)) return@whileOpening
+        when {
+            atelier -> openAtelierDraft(id)
+            video -> openVideoDraft(id)
+            else -> openDraft(id)
+        }
     }
 
-    /** Reopens a collage, carousel or 3D move as it was left. A collage goes on without the photos that are gone from the phone. */
-    private fun openAtelierDraft(id: UUID) {
-        val app = getApplication<Application>()
+    private fun whileOpening(id: UUID, action: suspend () -> Unit) {
+        if (opening || !canOpen(id)) return
+        opening = true
         viewModelScope.launch {
-            val draft = container.atelierDrafts.load(id)
-            val missing = withContext(Dispatchers.IO) { draft?.mediaIdentifiers.orEmpty().filterNotTo(mutableSetOf()) { MediaKeeper.isReadable(app, it) } }
-            val readable = draft?.without(missing)
-            if (readable == null) {
-                offerToRemove(id)
-                return@launch
-            }
+            try { action() } finally { opening = false }
+        }
+    }
+
+    private suspend fun missing(ids: Set<String>) = withContext(Dispatchers.IO) {
+        ids.filterNotTo(mutableSetOf()) { MediaKeeper.isReadable(getApplication(), it) }
+    }
+
+    private suspend fun openAtelierDraft(id: UUID) {
+        val app = getApplication<Application>()
+        val draft = container.atelierDrafts.load(id)
+        val result = draft?.recovery(missing(draft.mediaIdentifiers)) ?: DraftRecovery.Unavailable
+        recover(id, result, { openAtelierDraft(id) }, container.atelierDrafts::saveRecovered) { readable ->
             screen = when (readable.kind) {
-                AtelierDraft.Kind.collage -> Screen.Collage(CollageSession(app, container, viewModelScope, readable, hasLostPhotos = missing.isNotEmpty()))
+                AtelierDraft.Kind.collage -> Screen.Collage(CollageSession(app, container, viewModelScope, readable))
                 AtelierDraft.Kind.carousel -> Screen.Carousel(CarouselSession(app, container, viewModelScope, readable))
                 AtelierDraft.Kind.depthMotion -> Screen.DepthMotion(DepthMotionModel(app, container, viewModelScope, readable))
             }
         }
     }
 
-    /** Reopens a video as it was left. Clips whose file is gone from the phone are left out, and the user is told. */
-    private fun openVideoDraft(id: UUID) {
-        val app = getApplication<Application>()
-        viewModelScope.launch {
-            val draft = container.videoDrafts.load(id)
-            val missing = withContext(Dispatchers.IO) { draft?.mediaIdentifiers.orEmpty().filterNotTo(mutableSetOf()) { MediaKeeper.isReadable(app, it) } }
-            val readable = draft?.without(missing)
-            if (readable == null || readable.project.clips.isEmpty()) {
-                offerToRemove(id)
-                return@launch
-            }
-            videoNotice = if (missing.isEmpty()) null else app.tr("Some photos or clips are no longer on this phone. The rest of the video is here.")
+    private suspend fun openVideoDraft(id: UUID) {
+        val draft = container.videoDrafts.load(id)
+        val result = draft?.recovery(missing(draft.mediaIdentifiers)) ?: DraftRecovery.Unavailable
+        recover(id, result, { openVideoDraft(id) }, container.videoDrafts::saveRecovered) { readable ->
+            videoNotice = null
             container.videoDrafts.note(readable)
             screen = Screen.Video(readable)
         }
+    }
+
+    private fun <T : Any> recover(
+        id: UUID, result: DraftRecovery<T>, retry: suspend () -> Unit,
+        save: suspend (T) -> Boolean, open: (T) -> Unit,
+    ) {
+        if (!canOpen(id)) return
+        val checkAgain = { whileOpening(id, retry) }
+        when (result) {
+            is DraftRecovery.Complete -> open(result.draft)
+            DraftRecovery.Unavailable -> recovery = RecoveryPrompt(null, checkAgain, null)
+            is DraftRecovery.Partial -> recovery = RecoveryPrompt(result.missingCount, checkAgain) {
+                whileOpening(id) {
+                    val copy = result.saveCopy { save(it) }
+                    if (copy == null) {
+                        notice = getApplication<Application>().tr("The copy couldn't be saved. Your original draft is unchanged.")
+                    } else if (canOpen(id)) open(copy)
+                }
+            }
+        }
+    }
+
+    fun dismissRecovery() { recovery = null }
+
+    fun retryRecovery() {
+        val prompt = recovery ?: return
+        dismissRecovery()
+        prompt.retry()
+    }
+
+    fun acceptRecovery() {
+        val accept = recovery?.openCopy ?: return
+        dismissRecovery()
+        accept()
     }
 
     /** Opens the Vault on one of its sections. */
@@ -304,18 +352,20 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         record.documentID?.let(::openEdit)
     }
 
-    /**
-     * Takes a print out of the Vault; the photo in the library stays. Its
-     * edit goes too when nothing else needs it, or it would come back as
-     * unfinished work.
-     */
-    fun removePrint(id: UUID) {
+    /** Return the edit that needs confirmation. Recheck the link when the user confirms. */
+    fun removePrint(id: UUID, confirmedEdit: UUID? = null): UUID? {
+        val prints = container.prints.prints.value.map { it.record }.filterNot { it.id in hidden }
+        val print = prints.firstOrNull { it.id == id } ?: return null
+        val modified = print.documentID?.takeUnless { it in hidden }?.let { edit ->
+            container.drafts.drafts.value.firstOrNull { it.id == edit }?.modifiedAt
+                ?: container.videoDrafts.drafts.value.firstOrNull { it.id == edit }?.modifiedAt
+                ?: container.atelierDrafts.drafts.value.firstOrNull { it.id == edit }?.modifiedAt
+        }
+        val edit = print.editToRemove(prints, modified)
+        if (edit != null && edit != confirmedEdit) return edit
         openPrint = null
-        val prints = container.prints.prints.value.filter { it.record.id !in hidden }
-        val edit = prints.firstOrNull { it.record.id == id }?.record?.documentID
-        val otherPrint = prints.any { it.record.id != id && it.record.documentID == edit }
-        val isUnfinished = unfinishedWork(container.drafts.drafts.value, container.videoDrafts.drafts.value, container.atelierDrafts.drafts.value, prints).any { it.id == edit }
-        remove(Removal(Removal.Kind.print, id, edit?.takeIf { !otherPrint && !isUnfinished }))
+        remove(Removal(Removal.Kind.print, id, edit))
+        return null
     }
 
     fun removeDraft(id: UUID) = remove(Removal(Removal.Kind.draft, id))

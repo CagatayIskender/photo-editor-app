@@ -57,4 +57,28 @@ final class AtelierDraftTests: XCTestCase {
         XCTAssertEqual(bottom[0].y + bottom[0].height, 1, accuracy: 1e-9)
         XCTAssertEqual(Carousel.panels(for: 3, count: 3, panelAspect: 0.8), Carousel.panels(for: 3, count: 3, panelAspect: 0.8, position: 0.5))
     }
+
+    func testRecoveryKeepsEmptyCellsAndTransforms() throws {
+        let layout = try XCTUnwrap(CollageLayout.layout(id: "collage.salon"))
+        var collage = CollageProject(
+            layout: layout,
+            cells: [.init(source: photo("a")), nil, .init(source: photo("b"), zoom: 1.7, center: NormalizedPoint(x: 0.3, y: 0.6))],
+            spacing: 0.03
+        )
+        let original = AtelierDraft(work: .collage(collage))
+        let bytes = try original.encoded()
+        guard case .partial(let count, let makeCopy) = original.recovery(missing: ["a"]) else { return XCTFail() }
+        XCTAssertEqual(count, 1)
+        let copy = makeCopy()
+        XCTAssertNotEqual(original.id, copy.id)
+        collage.assign(nil, at: 0)
+        XCTAssertEqual(copy.work, .collage(collage))
+        XCTAssertEqual(try AtelierDraft.decode(from: copy.encoded()), copy)
+        XCTAssertEqual(try original.encoded(), bytes)
+        for draft in [original, AtelierDraft(work: .carousel(CarouselCut(source: photo("a")))), AtelierDraft(work: .depthMotion(DepthScene(source: photo("b"))))] {
+            guard case .unavailable = draft.recovery(missing: draft.mediaIdentifiers),
+                  case .complete(let restored) = draft.recovery(missing: []) else { return XCTFail() }
+            XCTAssertEqual(draft, restored)
+        }
+    }
 }

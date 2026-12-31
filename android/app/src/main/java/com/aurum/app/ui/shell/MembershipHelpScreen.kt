@@ -166,7 +166,7 @@ private fun Answers(modifier: Modifier) {
         tr("How do I cancel?") to tr("Open Google Play with the button above and cancel there. Membership stays open until the end of the paid period."),
         tr("I'm a member but the app doesn't know") to tr("Sign in to Google Play with the account you bought it with, then tap “Restore purchases”."),
         tr("Where are my photos?") to tr("Photos are edited on your phone; AURUM has no server. Finished ones are saved to your gallery."),
-        tr("If I remove a print from the Vault, is the photo deleted?") to tr("No. The photo stays in your gallery; only its place in the Vault goes."),
+        tr("If I remove a print from the Vault, is the photo deleted?") to tr("No. Saved photos and videos stay in your gallery. If removing a print will also delete its editable project, AURUM asks first. You can undo the removal for a short time."),
     )
     Column(modifier, verticalArrangement = Arrangement.spacedBy(Spacing.m)) {
         answers.forEach { (question, answer) ->

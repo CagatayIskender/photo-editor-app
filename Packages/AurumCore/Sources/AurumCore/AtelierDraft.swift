@@ -58,6 +58,16 @@ public struct AtelierDraft: Equatable, Identifiable, Sendable {
         }
     }
 
+    /// Empty cells are intentional and never count as missing photos.
+    public func recovery(missing: Set<String>) -> DraftRecovery<AtelierDraft> {
+        guard let left = without(missing) else { return .unavailable }
+        guard case .collage(let original) = work, case .collage(let remaining) = left.work,
+              remaining.filledCount < original.filledCount else { return .complete(self) }
+        return .partial(missingCount: original.filledCount - remaining.filledCount) {
+            AtelierDraft(work: left.work)
+        }
+    }
+
     /// The same work with the `missing` photos taken out of a collage. Nil when nothing is left to work on.
     public func without(_ missing: Set<String>) -> AtelierDraft? {
         guard !mediaIdentifiers.isDisjoint(with: missing) else { return self }

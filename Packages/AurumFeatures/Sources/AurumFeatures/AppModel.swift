@@ -175,6 +175,15 @@ public final class AppModel: ObservableObject {
     /// A preset opened from a shared link, applied to the next photo picked.
     @Published public var queuedPreset: Preset?
     @Published public var notice: String?
+
+    struct RecoveryPrompt {
+        let id: UUID
+        let missingCount: Int?
+        let openCopy: (@MainActor (AppModel) async throws -> Void)?
+    }
+
+    @Published var recovery: RecoveryPrompt?
+    private var opening = false
     /// Deleted things that can still be taken back; empty until the stores are read.
     @Published public private(set) var undoable: [Removal] = []
     /// What to say beside "Undo".
@@ -451,25 +460,55 @@ public final class AppModel: ObservableObject {
         flow = nil
     }
 
-    /// Reopens a video as it was left. Clips whose photo or video is gone from
-    /// the library are left out, and the user is told.
+    /// A slow library check must not replace another editor or revive a deleted draft.
+    private func canOpen(_ id: UUID) -> Bool {
+        !Task.isCancelled && !isShellCovered && openPrint == nil && openMonth == nil && !hidden.contains(id) && recovery == nil
+    }
+
     func openVideoDraft(id: UUID) async {
-        guard let draft = try? await deps.videoDrafts.load(id: id) else {
-            notice = String(localized: "This draft could not be opened.")
-            return
-        }
+        guard !opening, canOpen(id) else { return }
+        opening = true
+        defer { opening = false }
+        let draft = try? await deps.videoDrafts.load(id: id)
         let media = LibraryMediaSource(photos: deps.photos, content: deps.content)
         var missing: Set<String> = []
-        for identifier in draft.mediaIdentifiers where await !media.contains(identifier) { missing.insert(identifier) }
-        let readable = draft.without(missing)
-        guard !readable.project.clips.isEmpty else {
-            notice = String(localized: "This draft could not be opened.")
-            return
+        for identifier in draft?.mediaIdentifiers ?? [] where await !media.contains(identifier) { missing.insert(identifier) }
+        guard canOpen(id) else { return }
+        switch draft?.recovery(missing: missing) ?? .unavailable {
+        case .complete(let original):
+            presentVideo(original)
+        case .unavailable:
+            recovery = RecoveryPrompt(id: id, missingCount: nil, openCopy: nil)
+        case .partial(let count, let makeCopy):
+            recovery = RecoveryPrompt(id: id, missingCount: count) { app in
+                let copy = makeCopy()
+                try await app.deps.videoDrafts.save(copy)
+                if app.canOpen(id) { app.presentVideo(copy) }
+            }
         }
-        let model = VideoEditorViewModel(draft: readable, deps: deps, entitlement: { [weak self] in self?.entitlement ?? .free })
-        // Said in the editor itself, where the clips are missed.
-        if !missing.isEmpty { model.notice = String(localized: "Some photos or clips are no longer on this phone. The rest of the video is here.") }
-        flow = .video(model)
+    }
+
+    private func presentVideo(_ draft: VideoDraft) {
+        flow = .video(VideoEditorViewModel(draft: draft, deps: deps, entitlement: membership))
+    }
+
+    func retryRecovery(_ prompt: RecoveryPrompt) async {
+        recovery = nil
+        await openEdit(id: prompt.id)
+    }
+
+    func acceptRecovery(_ prompt: RecoveryPrompt) async {
+        guard let openCopy = prompt.openCopy, !opening else { return }
+        recovery = nil
+        guard canOpen(prompt.id) else { return }
+        opening = true
+        defer { opening = false }
+        do {
+            try await openCopy(self)
+            await refreshVault()
+        } catch {
+            notice = String(localized: "The copy couldn't be saved. Your original draft is unchanged.")
+        }
     }
 
     /// Closes whatever is open. A collage, carousel or 3D move is kept as it is.
@@ -511,19 +550,32 @@ public final class AppModel: ObservableObject {
     private func listing(_ model: CarouselViewModel) -> CarouselViewModel { model.onPrinted = refreshSoon; return model }
     private var refreshSoon: () -> Void { { [weak self] in Task { await self?.refreshVault() } } }
 
-    /// Reopens a collage, carousel or 3D move as it was left. A collage goes on
-    /// without the photos that are gone from the library, and the user is told.
     func openAtelierDraft(id: UUID) async {
+        guard !opening, canOpen(id) else { return }
+        opening = true
+        defer { opening = false }
         let draft = try? await deps.atelierDrafts.load(id: id)
         var missing: Set<String> = []
         for identifier in draft?.mediaIdentifiers ?? [] where await !deps.photos.contains(identifier) { missing.insert(identifier) }
-        guard let readable = draft?.without(missing) else {
-            notice = String(localized: "This draft could not be opened.")
-            return
+        guard canOpen(id) else { return }
+        switch draft?.recovery(missing: missing) ?? .unavailable {
+        case .complete(let original):
+            presentAtelier(original)
+        case .unavailable:
+            recovery = RecoveryPrompt(id: id, missingCount: nil, openCopy: nil)
+        case .partial(let count, let makeCopy):
+            recovery = RecoveryPrompt(id: id, missingCount: count) { app in
+                let copy = makeCopy()
+                try await app.deps.atelierDrafts.save(copy)
+                if app.canOpen(id) { app.presentAtelier(copy) }
+            }
         }
+    }
+
+    private func presentAtelier(_ readable: AtelierDraft) {
         switch readable.work {
         case .collage(let project):
-            flow = .collage(listing(CollageViewModel(project: project, opened: readable, hasLostPhotos: !missing.isEmpty, deps: deps, entitlement: membership)))
+            flow = .collage(listing(CollageViewModel(project: project, opened: readable, deps: deps, entitlement: membership)))
         case .carousel(let cut):
             flow = .carousel(listing(CarouselViewModel(deps: deps, entitlement: membership, cut: cut, opened: readable)))
         case .depthMotion(let scene):
@@ -595,15 +647,19 @@ public final class AppModel: ObservableObject {
     /// The prints, edits and presets no screen shows, because the user deleted them.
     private var hidden: Set<UUID> { Set(pending.flatMap { [$0.id, $0.edit].compactMap { $0 } }) }
 
-    /// Takes a print out of the Vault; the photo in the library stays. Its
-    /// edit goes too when nothing else needs it, or it would come back as
-    /// unfinished work.
-    public func removePrint(_ print: PrintSummary) {
-        openPrint = nil
-        let edit = print.record.documentID.flatMap { edit in
-            !prints.contains(where: { $0.id != print.id && $0.record.documentID == edit }) && !unfinished.contains(where: { $0.id == edit }) ? edit : nil
+    /// Return the edit that needs confirmation. Recheck the link when the user confirms.
+    func removePrint(_ print: PrintSummary, confirmedEdit: UUID? = nil) -> UUID? {
+        guard let record = prints.first(where: { $0.id == print.id })?.record else { return nil }
+        let modified = record.documentID.flatMap { edit in
+            drafts.first { $0.id == edit }?.modifiedAt
+                ?? videoDrafts.first { $0.id == edit }?.modifiedAt
+                ?? atelierDrafts.first { $0.id == edit }?.modifiedAt
         }
+        let edit = record.editToRemove(visible: prints.map(\.record), modifiedAt: modified)
+        if let edit, edit != confirmedEdit { return edit }
+        openPrint = nil
         remove(Removal(kind: .print, id: print.id, edit: edit))
+        return nil
     }
 
     public func removeDraft(id: UUID) { remove(Removal(kind: .draft, id: id)) }

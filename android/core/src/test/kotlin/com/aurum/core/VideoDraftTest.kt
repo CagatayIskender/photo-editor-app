@@ -1,6 +1,7 @@
 package com.aurum.core
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Test
@@ -41,5 +42,32 @@ class VideoDraftTest {
         assertEquals(Transition.Cut, left.project.clips[0].transitionIn)
         assertNull(left.selectedClipID)
         assertSame(draft, draft.without(emptySet()))
+    }
+
+    @Test fun onlyAnAcceptedAndWrittenCopyCanReopenWithMissingClips() {
+        val clip = photo("b").copy(speed = 1.5)
+        val last = photo("c").copy(transitionIn = Transition.Slide(0.4))
+        val project = VideoProject(
+            clips = listOf(photo("gone"), clip, photo("gone"), last),
+            intro = BookendEffect("curtain", 1.5, "İzmir"), templateID = "t",
+        )
+        val original = VideoDraft(project, playhead = 1.25, selectedClipID = last.id)
+        val bytes = original.encoded()
+        val partial = original.recovery(setOf("gone")) as DraftRecovery.Partial<VideoDraft>
+        assertEquals(2, partial.missingCount)
+        assertEquals(bytes, original.encoded())
+        assertNull(partial.saveCopy { false })
+        var written: String? = null
+        val copy = partial.saveCopy { written = it.encoded(); true }!!
+        assertEquals(copy, VideoDraft.decode(written!!))
+        assertNotEquals(original.id, copy.project.id)
+        assertEquals(project.copy(id = copy.id, clips = listOf(clip, last), createdAt = copy.project.createdAt,
+            modifiedAt = copy.project.modifiedAt), copy.project)
+        assertEquals(last.id, copy.selectedClipID)
+        assertEquals(original.playhead, copy.playhead)
+        assertEquals(original.mediaIdentifiers, VideoDraft.mediaInUse(listOf(copy, original)))
+        assertSame(DraftRecovery.Unavailable, original.recovery(original.mediaIdentifiers))
+        assertSame(original, (original.recovery(emptySet()) as DraftRecovery.Complete<VideoDraft>).draft)
+        assertEquals(bytes, original.encoded())
     }
 }

@@ -15,10 +15,14 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -35,6 +39,7 @@ import com.aurum.app.ui.common.AurumIcons
 import com.aurum.app.ui.common.GoldButton
 import com.aurum.app.ui.common.IconAction
 import com.aurum.app.ui.common.OutlineButton
+import com.aurum.app.ui.common.TextAction
 import com.aurum.app.ui.common.aurumEntrance
 import com.aurum.app.ui.common.pressClickable
 import com.aurum.app.ui.theme.AurumType
@@ -45,6 +50,7 @@ import com.aurum.core.PrintRecord
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
+import java.util.UUID
 
 /** A finished print up close: share it, take the edit up again, or give another photo the same look. */
 @Composable
@@ -53,6 +59,19 @@ fun PrintScreen(model: AppViewModel, print: PrintSummary, canEdit: Boolean) {
     val context = LocalContext.current
     val record = print.record
     val isVideo = record.kind == PrintRecord.VIDEO
+    var confirmEdit by remember(record.id) { mutableStateOf<UUID?>(null) }
+    confirmEdit?.let { edit ->
+        val message = if (isVideo) tr("The saved video stays in your gallery. You will lose the editable project after Undo expires.")
+            else tr("The saved photo stays in your gallery. You will lose the editable project after Undo expires.")
+        AlertDialog(
+            onDismissRequest = { confirmEdit = null },
+            containerColor = p.surface,
+            title = { Text(tr("Remove the print and its edit?"), style = AurumType.headline, color = p.textPrimary) },
+            text = { Text(message, style = AurumType.body, color = p.textSecondary) },
+            confirmButton = { TextAction(tr("Remove"), { confirmEdit = model.removePrint(record.id, edit) }) },
+            dismissButton = { TextAction(tr("Cancel"), { confirmEdit = null }) },
+        )
+    }
     val look = record.lookID?.let { model.container.catalog.look(it) }
     val locale = LocalConfiguration.current.locales[0]
     val date = remember(record, locale) {
@@ -73,7 +92,7 @@ fun PrintScreen(model: AppViewModel, print: PrintSummary, canEdit: Boolean) {
                     context.startActivity(Intent.createChooser(send, title))
                 })
             }
-            IconAction(AurumIcons.trash, tr("Remove from the Vault"), { model.removePrint(record.id) })
+            IconAction(AurumIcons.trash, tr("Remove from the Vault"), { confirmEdit = model.removePrint(record.id) })
         }
         Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = Spacing.l), contentAlignment = Alignment.Center) {
             val shape = (record.width.toFloat() / record.height.coerceAtLeast(1)).coerceIn(0.4f, 2.5f)
