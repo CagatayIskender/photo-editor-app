@@ -1,6 +1,7 @@
 package com.aurum.core
 
 import kotlinx.serialization.Serializable
+import java.text.Normalizer
 
 /** The full set of looks and collections, loaded from `catalog.json`. */
 @Serializable
@@ -55,11 +56,11 @@ data class LookCatalog(
         val terms = expand(query)
         if (terms.isEmpty()) return looks
         val names = HashMap<String, String>()
-        for (c in collections) names.putIfAbsent(c.id, c.name.lowercase())
+        for (c in collections) names.putIfAbsent(c.id, folded(c.name))
         return looks.mapNotNull { look ->
-            val name = look.name.lowercase()
-            val collection = names[look.collection] ?: look.collection
-            val tags = look.tags.map { it.lowercase() }
+            val name = folded(look.name)
+            val collection = names[look.collection] ?: folded(look.collection)
+            val tags = look.tags.map(::folded)
             var score = 0
             for (term in terms) {
                 if (name.contains(term)) score += 3
@@ -113,12 +114,26 @@ data class LookCatalog(
             "portre" to listOf("portrait", "skin"),
         )
 
+        private val marks = Regex("\\p{M}+")
+
+        /** Fold before splitting words so the dot in İ never cuts a word in two. */
+        private fun folded(text: String): String {
+            val lower = text.lowercase()
+            if (lower.all { it.code < 128 }) return lower
+            return Normalizer.normalize(lower, Normalizer.Form.NFD).replace(marks, "").replace('ı', 'i')
+        }
+
+        // Different spellings can fold to the same key. Keep all their synonyms.
+        private val searchWords = synonyms.map { folded(it.key) to it.value.map(::folded) }
+
         internal fun expand(query: String): List<String> {
-            val base = query.lowercase().split(Regex("[^\\p{L}\\p{N}]+")).filter { it.isNotEmpty() }
+            val base = folded(query).split(Regex("[^\\p{L}\\p{N}]+")).filter { it.isNotEmpty() }
             val out = base.toMutableList()
             for (word in base) {
-                synonyms[word]?.let { out.addAll(it) }
-                for ((key, values) in synonyms) if (word in values) out.add(key)
+                for ((key, values) in searchWords) {
+                    if (key == word) out.addAll(values)
+                    if (word in values) out.add(key)
+                }
             }
             val seen = HashSet<String>()
             return out.filter { seen.add(it) }
