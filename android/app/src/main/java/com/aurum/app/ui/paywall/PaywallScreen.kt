@@ -8,6 +8,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
@@ -43,11 +44,13 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -71,8 +74,8 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.aurum.app.AppContainer
 import com.aurum.app.billing.MembershipPlan
 import com.aurum.app.billing.PlanPeriod
-import com.aurum.app.billing.PurchaseOutcome
 import com.aurum.app.billing.RestoreOutcome
+import com.aurum.app.billing.TrialState
 import com.aurum.app.l10n.tr
 import com.aurum.app.l10n.trDynamic
 import com.aurum.app.reminders.TrialReminder
@@ -95,6 +98,9 @@ import com.aurum.app.ui.theme.LocalPalette
 import com.aurum.app.ui.theme.LocalReduceMotion
 import com.aurum.app.ui.theme.Spacing
 import com.aurum.core.BrandConfig
+import com.aurum.core.Entitlement
+import com.aurum.core.PaywallCompletion
+import com.aurum.core.PurchaseOutcome
 import com.aurum.core.TrialTimeline
 import kotlinx.coroutines.launch
 import java.time.Instant
@@ -143,8 +149,34 @@ fun PaywallScreen(container: AppContainer, onClose: () -> Unit, onMember: () -> 
         reminder = reminderPermission()
         onPauseOrDispose { }
     }
-    // Asked only once a trial has started: that is when a reminder means something.
-    val askForNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { onMember() }
+    val entitlement by container.membership.entitlement.collectAsState()
+    var trialRequested by rememberSaveable { mutableStateOf(false) }
+    var asking by rememberSaveable { mutableStateOf(false) }
+    val completion = remember { PaywallCompletion() }
+    fun dismiss() {
+        completion.dismiss()
+        onClose()
+    }
+    BackHandler(enabled = !completion.finished) { dismiss() }
+    val askForNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { asking = false }
+
+    // One exit for checkout, restore and later approvals. Wait for the immediate result
+    // to decide on the reminder, and for the activity to resume before opening a picker.
+    LifecycleResumeEffect(entitlement, busy, asking) {
+        val store = container.membership
+        if (trialRequested && !completion.finished && !busy && !asking &&
+            store.entitlement.value == Entitlement.member && store.trial.value is TrialState.Active &&
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && reminderPermission() == TrialReminder.Permission.canAsk
+        ) {
+            trialRequested = false
+            asking = true
+            container.prefs.hasAskedForNotifications = true
+            askForNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else if (completion.complete(store.entitlement.value, busy, asking)) {
+            onMember()
+        }
+        onPauseOrDispose { }
+    }
 
     // Goes up with every "Try again".
     var attempt by remember { mutableIntStateOf(0) }
@@ -165,23 +197,19 @@ fun PaywallScreen(container: AppContainer, onClose: () -> Unit, onMember: () -> 
     val trial = plan?.trialDays?.takeIf { it > 0 }
     val buy: () -> Unit = {
         val activity = context.findActivity()
-        if (activity != null && plan != null) {
+        if (activity != null && plan != null && !busy && !asking && !completion.finished) {
             busy = true
             message = null
+            trialRequested = trial != null && trial >= TrialTimeline.MIN_DAYS_FOR_REMINDER
             scope.launch {
-                when (val outcome = container.membership.purchase(activity, plan)) {
-                    is PurchaseOutcome.Purchased -> {
-                        val willRemind = outcome.startedTrial && trial != null && trial >= TrialTimeline.MIN_DAYS_FOR_REMINDER
-                        if (willRemind && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && reminderPermission() == TrialReminder.Permission.canAsk) {
-                            container.prefs.hasAskedForNotifications = true
-                            askForNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
-                        } else {
-                            onMember()
-                        }
-                    }
-                    PurchaseOutcome.Pending -> message = PaywallMessage.pending
-                    PurchaseOutcome.Cancelled -> Unit
-                    PurchaseOutcome.Failed -> message = PaywallMessage.failed
+                val outcome = container.membership.purchase(activity, plan)
+                trialRequested = trialRequested && (outcome == PurchaseOutcome.Pending ||
+                    outcome is PurchaseOutcome.Purchased && outcome.startedTrial)
+                message = when (outcome) {
+                    PurchaseOutcome.Pending -> PaywallMessage.pending
+                    PurchaseOutcome.Unavailable -> PaywallMessage.unreachable
+                    PurchaseOutcome.Failed -> PaywallMessage.failed
+                    PurchaseOutcome.Cancelled, is PurchaseOutcome.Purchased -> null
                 }
                 busy = false
             }
@@ -192,7 +220,7 @@ fun PaywallScreen(container: AppContainer, onClose: () -> Unit, onMember: () -> 
         AmbientGlow(intensity = 0.6f)
         Column(Modifier.align(Alignment.TopCenter).widthIn(max = 560.dp).fillMaxSize().safeDrawingPadding()) {
             Row(Modifier.fillMaxWidth().padding(horizontal = Spacing.xs), horizontalArrangement = Arrangement.End) {
-                IconAction(AurumIcons.close, tr("Close"), onClose)
+                IconAction(AurumIcons.close, tr("Close"), ::dismiss)
             }
             Column(
                 Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = Spacing.l),
@@ -247,7 +275,7 @@ fun PaywallScreen(container: AppContainer, onClose: () -> Unit, onMember: () -> 
                             message = null
                             scope.launch {
                                 when (container.membership.restore()) {
-                                    RestoreOutcome.restored -> onMember()
+                                    RestoreOutcome.restored -> Unit
                                     RestoreOutcome.nothingFound -> message = PaywallMessage.nothingFound
                                     RestoreOutcome.failed -> message = PaywallMessage.restoreFailed
                                 }

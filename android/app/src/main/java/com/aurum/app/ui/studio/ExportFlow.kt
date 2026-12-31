@@ -30,7 +30,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -83,6 +86,8 @@ fun ExportFlow(export: ExportSession, onDismiss: () -> Unit) {
     val container = export.studio.container
     val membership = container.brand.membershipName
     val state = export.state
+    val entitlement by container.membership.entitlement.collectAsState()
+    LaunchedEffect(export, entitlement, state) { export.prepare(entitlement) }
 
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) export.save(export.awaitingPermission ?: export.document) else export.permissionRefused()
@@ -218,8 +223,8 @@ private fun allowed(decision: ExportDecision) = decision as? ExportDecision.Allo
 
 /** The photo as it will be saved. */
 @Composable
-private fun Stage(export: ExportSession, modifier: Modifier) {
-    val proof by rememberProof(export, export.proof, export.document, export.isMarked)
+private fun Stage(export: ExportSession, modifier: Modifier) = key(export.plan) {
+    val proof by rememberProof(export, export.proof, export.plan.document, export.isMarked)
     FinishStage(proof, if (export.finish == PrintFinish.plain) tr("Your photo") else tr("Your photo: %@", export.finish.label()), modifier)
 }
 
@@ -228,7 +233,7 @@ private fun FinishChoices(export: ExportSession, tileHeight: Dp, modifier: Modif
     val busy = export.state == ExportSession.State.Working
     val fade by animateFloatAsState(if (busy) 0.35f else 1f, motion(), label = "choices")
     Column(modifier.alpha(fade), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-        FinishPicker(export, export.proof, export.document, export.isMarked, height = tileHeight)
+        key(export.plan) { FinishPicker(export, export.proof, export.plan.document, export.isMarked, height = tileHeight) }
         DateRow(export)
     }
 }
