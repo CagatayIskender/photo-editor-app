@@ -65,14 +65,24 @@ class AtelierDraftStore(private val context: Context, private val picture: suspe
         newest = draft
         scope.launch(disk) {
             if (newest?.id == draft.id && newest !== draft) return@launch
-            try {
-                json(draft.id).replaceSafely { it.write(draft.encoded().toByteArray()) }
-            } catch (e: IOException) {
-                Log.w("AURUM", "atelier draft not written", e)
-                return@launch
-            }
-            if (withPicture) makePicture(draft)
+            if (write(draft) && withPicture) makePicture(draft)
         }
+    }
+
+    /** Publish only after the new draft can survive an immediate export or restart. */
+    suspend fun saveRecovered(draft: AtelierDraft): Boolean = withContext(disk) {
+        if (contains(draft.id) || !write(draft)) return@withContext false
+        publish()
+        makePicture(draft)
+        true
+    }
+
+    private fun write(draft: AtelierDraft): Boolean = try {
+        json(draft.id).replaceSafely { it.write(draft.encoded().toByteArray()) }
+        true
+    } catch (e: IOException) {
+        Log.w("AURUM", "atelier draft not written", e)
+        false
     }
 
     private fun makePicture(draft: AtelierDraft) {
@@ -96,11 +106,11 @@ class AtelierDraftStore(private val context: Context, private val picture: suspe
     suspend fun delete(id: UUID) = withContext(disk) {
         remove(id)
         publish()
-        val drafts = all()
-        // None go while a draft can't be read, as it may need one.
-        if (drafts.size == files().size) {
-            MediaKeeper.removeUnused(context, drafts.flatMapTo(mutableSetOf()) { it.mediaIdentifiers }, MediaKeeper.ATELIER)
-        }
+        // An unreadable directory or draft may still reference a shared photo.
+        val remaining = dir.listFiles { f -> f.extension == "json" } ?: return@withContext
+        val inUse = mutableSetOf<String>()
+        for (file in remaining) inUse.addAll(read(file)?.mediaIdentifiers ?: return@withContext)
+        MediaKeeper.removeUnused(context, inUse, MediaKeeper.ATELIER)
     }
 
     /** Takes back a draft with nothing left in it. */
@@ -112,7 +122,7 @@ class AtelierDraftStore(private val context: Context, private val picture: suspe
     private fun json(id: UUID) = File(dir, "$id.json")
     private fun pictureFile(id: UUID) = File(dir, "$id.jpg")
     private fun files(): List<File> = dir.listFiles { f -> f.extension == "json" }.orEmpty().toList()
-    private fun read(file: File): AtelierDraft? = runCatching { AtelierDraft.decode(file.readText()) }.getOrNull()
+    private fun read(file: File): AtelierDraft? = runCatching { AtelierDraft.decode(file.readBytes().decodeToString(throwOnInvalidSequence = true)) }.getOrNull()
     private fun all(): List<AtelierDraft> = files().mapNotNull(::read)
 
     private fun remove(id: UUID) {

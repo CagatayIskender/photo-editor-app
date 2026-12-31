@@ -8,6 +8,7 @@ import AurumServices
 struct PrintView: View {
     @ObservedObject var app: AppModel
     let print: PrintSummary
+    @State private var confirmEdit: UUID?
     @State private var isReading = false
     @State private var shared: SharedPrint?
     @State private var playing: PlayedPrint?
@@ -30,7 +31,7 @@ struct PrintView: View {
                     IconButton(.share, label: String(localized: "Share"), isEnabled: !isReading, action: share)
                         .accessibilityIdentifier("print.share")
                 }
-                Button { app.removePrint(print) } label: {
+                Button { confirmEdit = app.removePrint(print) } label: {
                     Image(systemName: "trash").font(.system(size: 18, weight: .light))
                         .foregroundColor(AurumColor.textPrimary)
                         .frame(width: Size.touch, height: Size.touch)
@@ -75,6 +76,19 @@ struct PrintView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(AurumColor.background.ignoresSafeArea())
         .accessibilityAddTraits(.isModal)
+        .alert("Remove the print and its edit?", isPresented: Binding(
+            get: { confirmEdit != nil },
+            set: { if !$0 { confirmEdit = nil } }
+        ), presenting: confirmEdit) { edit in
+            Button("Remove", role: .destructive) { confirmEdit = app.removePrint(print, confirmedEdit: edit) }
+            Button("Cancel", role: .cancel) {}
+        } message: { _ in
+            if record.kind == PrintRecord.video {
+                Text("The saved video stays in your gallery. You will lose the editable project after Undo expires.")
+            } else {
+                Text("The saved photo stays in your gallery. You will lose the editable project after Undo expires.")
+            }
+        }
         .sheet(item: $shared) { ShareSheet(file: $0.file).presentationDetents([.medium, .large]) }
         .fullScreenCover(item: $playing) { PrintPlayer(player: $0.player) }
     }

@@ -65,6 +65,27 @@ public struct RootView: View {
         .preferredColorScheme(.dark)
         .task { await app.start() }
         .onOpenURL { app.handle(url: $0) }
+        .alert(recoveryTitle, isPresented: Binding(
+            get: { app.recovery != nil },
+            set: { if !$0 { app.recovery = nil } }
+        ), presenting: app.recovery) { prompt in
+            if prompt.openCopy != nil {
+                Button("Open a copy") { Task { await app.acceptRecovery(prompt) } }
+            }
+            Button("Try again") { Task { await app.retryRecovery(prompt) } }
+            Button("Cancel", role: .cancel) {}
+        } message: { prompt in
+            if prompt.openCopy != nil {
+                Text("You can open a copy with the available items. Your original draft will stay unchanged.")
+            } else {
+                Text("Your draft is unchanged. Try again when the media is available.")
+            }
+        }
+    }
+
+    private var recoveryTitle: String {
+        guard let count = app.recovery?.missingCount else { return String(localized: "This draft can't be opened right now") }
+        return count == 1 ? String(localized: "1 item is unavailable") : String(localized: "\(count) items are unavailable")
     }
 }
 
@@ -248,7 +269,7 @@ private struct UndoLine: View {
         var waits: Bool
     }
 
-    private var waits: Bool { scenePhase != .active || app.isShellCovered || app.openPrint != nil || app.openMonth != nil }
+    private var waits: Bool { scenePhase != .active || app.recovery != nil || app.isShellCovered || app.openPrint != nil || app.openMonth != nil }
 
     var body: some View {
         ZStack {

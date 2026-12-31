@@ -291,6 +291,106 @@
         }
       }
     },
+    "This draft can't be opened right now" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu taslak şu anda açılamıyor"
+          }
+        }
+      }
+    },
+    "Your draft is unchanged. Try again when the media is available." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Taslağın değişmedi. Fotoğraf veya videolara yeniden erişebildiğinde tekrar dene."
+          }
+        }
+      }
+    },
+    "1 item is unavailable" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 öğeye erişilemiyor"
+          }
+        }
+      }
+    },
+    "%lld items are unavailable" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld öğeye erişilemiyor"
+          }
+        }
+      }
+    },
+    "You can open a copy with the available items. Your original draft will stay unchanged." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erişilebilen öğelerle bir kopya açabilirsin. Özgün taslağın değişmeden kalır."
+          }
+        }
+      }
+    },
+    "Open a copy" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopya aç"
+          }
+        }
+      }
+    },
+    "The copy couldn't be saved. Your original draft is unchanged." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopya kaydedilemedi. Özgün taslağın değişmedi."
+          }
+        }
+      }
+    },
+    "Remove the print and its edit?" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Baskı ve düzenlemesi silinsin mi?"
+          }
+        }
+      }
+    },
+    "The saved photo stays in your gallery. You will lose the editable project after Undo expires." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kaydedilen fotoğraf galerinde kalır. Geri alma süresi dolduğunda düzenlenebilir proje silinir."
+          }
+        }
+      }
+    },
+    "The saved video stays in your gallery. You will lose the editable project after Undo expires." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kaydedilen video galerinde kalır. Geri alma süresi dolduğunda düzenlenebilir proje silinir."
+          }
+        }
+      }
+    },
     "This draft could not be opened." : {
       "localizations" : {
         "tr" : {
@@ -6341,12 +6441,12 @@
         }
       }
     },
-    "No. The photo stays in your gallery; only its place in the Vault goes." : {
+    "No. Saved photos and videos stay in your gallery. If removing a print will also delete its editable project, AURUM asks first. You can undo the removal for a short time." : {
       "localizations" : {
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hayır. Fotoğraf galerinde kalır, yalnızca Kasa'daki yeri kalkar."
+            "value" : "Hayır. Kaydedilen fotoğraf ve videolar galerinde kalır. Baskıyı kaldırdığında düzenlenebilir proje de silinecekse AURUM önce sana sorar. Kısa bir süre içinde bu işlemi geri alabilirsin."
           }
         }
       }

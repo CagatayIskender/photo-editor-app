@@ -10,6 +10,7 @@ import com.aurum.core.OperationKind
 import com.aurum.core.Seconds
 import com.aurum.core.VideoDraft
 import com.aurum.core.VideoProject
+import com.aurum.core.replaceSafely
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -70,10 +71,25 @@ class VideoDraftStore(private val context: Context, private val catalog: LookCat
                 if (latest != draft && (latest == null || latest?.id == draft.id)) return@withLock false
                 write(draft).also { publish() }
             }
-            if (!written || !withPoster) return@launch
+            if (written && withPoster) makePoster(draft)
+        }
+    }
+
+    /** Reopened editors assume their project is already on disk, even on immediate export. */
+    suspend fun saveRecovered(draft: VideoDraft): Boolean = withContext(Dispatchers.IO) {
+        lock.withLock {
+            if (contains(draft.id) || !write(draft)) return@withLock false
+            publish()
+            makePoster(draft)
+            true
+        }
+    }
+
+    private fun makePoster(draft: VideoDraft) {
+        scope.launch {
             val picture = runCatching { poster(draft.project) }.getOrNull() ?: return@launch
             lock.withLock {
-                if (!contains(draft.id)) return@withLock
+                if (read(json(draft.id)) != draft) return@withLock
                 runCatching { picture(draft.id).outputStream().use { picture.compress(Bitmap.CompressFormat.JPEG, 85, it) } }
                 publish()
             }
@@ -105,13 +121,7 @@ class VideoDraftStore(private val context: Context, private val catalog: LookCat
     private fun all(): List<VideoDraft?>? = dir.listFiles { f -> f.extension == "json" }?.map(::read)
 
     private fun write(draft: VideoDraft): Boolean = try {
-        // Written beside the old file first, so a crash never leaves half an edit.
-        val next = File(dir, "${draft.id}.tmp")
-        next.writeText(draft.encoded())
-        if (!next.renameTo(json(draft.id))) {
-            next.copyTo(json(draft.id), overwrite = true)
-            next.delete()
-        }
+        json(draft.id).replaceSafely { it.write(draft.encoded().toByteArray()) }
         true
     } catch (e: IOException) {
         Log.w("AURUM", "video draft not written", e)

@@ -52,8 +52,18 @@ data class AtelierDraft(
             depthMotion?.let { add(it.source.localIdentifier) }
         }
 
+    /** Empty cells are intentional and never count as missing photos. */
+    fun recovery(missing: Set<String>): DraftRecovery<AtelierDraft> {
+        val left = without(missing) ?: return DraftRecovery.Unavailable
+        val original = collage ?: return DraftRecovery.Complete(this)
+        val remaining = left.collage ?: return DraftRecovery.Unavailable
+        val count = original.filledCount - remaining.filledCount
+        if (count == 0) return DraftRecovery.Complete(this)
+        return DraftRecovery.Partial(count) { AtelierDraft(collage = remaining) }
+    }
+
     /** The same work with the [missing] photos taken out of a collage. Null when nothing is left to work on. */
-    fun without(missing: Set<String>): AtelierDraft? {
+    internal fun without(missing: Set<String>): AtelierDraft? {
         if (mediaIdentifiers.none { it in missing }) return this
         val left = collage?.let { c -> c.copy(cells = c.cells.map { cell -> cell?.takeIf { it.source.localIdentifier !in missing } }) } ?: return null
         return if (left.filledCount == 0) null else copy(collage = left)
