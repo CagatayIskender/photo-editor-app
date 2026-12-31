@@ -28,6 +28,9 @@ data class PhotoTouch(
     @Serializable
     enum class Kind { redEye, remove, light, blur, background }
 
+    /** A missing identifier doesn't turn a chosen photo into a swatch. */
+    val requiresBackgroundPhoto: Boolean get() = kind == Kind.background && background == PHOTO
+
     companion object {
         const val PHOTO = "photo"
     }

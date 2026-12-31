@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
@@ -36,16 +37,21 @@ import com.aurum.core.Transition
 import com.aurum.core.Undoable
 import com.aurum.core.VideoDraft
 import com.aurum.core.VideoExportRules
+import com.aurum.core.VideoPreview
 import com.aurum.core.VideoProject
 import com.aurum.core.wholeSeconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.time.Instant
 import java.util.UUID
@@ -92,8 +98,8 @@ enum class TransitionChoice(val titleKey: String) {
  *
  * The preview is rendered with the export pipeline at a small size a moment
  * after the last edit (so a run of quick changes costs one render) and
- * played by ExoPlayer; the old preview keeps playing while the new one
- * renders. Text and sticker layers are drawn live over the player by the
+ * played by ExoPlayer. The picture stays still while it updates.
+ * Text and sticker layers are drawn live over the player by the
  * screen, so typing shows at once. Continuous gestures call
  * [beginInteraction], any number of edits, then [endInteraction].
  */
@@ -124,11 +130,7 @@ class VideoEditorModel(context: Context, val container: AppContainer, draft: Vid
         private set
     var isPlaying by mutableStateOf(false)
         private set
-    var isBuilding by mutableStateOf(false)
-        private set
-    var hasPreview by mutableStateOf(false)
-        private set
-    var previewFailed by mutableStateOf(false)
+    var preview by mutableStateOf(VideoPreview())
         private set
     var isExportPresented by mutableStateOf(false)
 
@@ -139,7 +141,6 @@ class VideoEditorModel(context: Context, val container: AppContainer, draft: Vid
     private var isTyping = false
     private var rebuildJob: Job? = null
     private var tickJob: Job? = null
-    private var builtKey: VideoProject? = null
     private var previewFile: File? = null
     private var isClosed = false
 
@@ -157,10 +158,15 @@ class VideoEditorModel(context: Context, val container: AppContainer, draft: Vid
     init {
         player.repeatMode = Player.REPEAT_MODE_OFF
         player.addListener(object : Player.Listener {
+            override fun onPlayerError(error: PlaybackException) {
+                if (isClosed) return
+                pause()
+                preview = preview.lostPicture()
+            }
+
             override fun onPlaybackStateChanged(playbackState: Int) {
-                if (playbackState == Player.STATE_ENDED) {
-                    this@VideoEditorModel.isPlaying = false
-                    tickJob?.cancel()
+                if (playbackState == Player.STATE_ENDED && preview.canPlay && isPlaying) {
+                    pause()
                     playhead = max(0.0, project.duration - 0.01)
                 }
             }
@@ -554,11 +560,12 @@ class VideoEditorModel(context: Context, val container: AppContainer, draft: Vid
     // ---------------------------------------------------------------- playback
 
     fun togglePlay() {
-        if (!hasPreview) return
+        if (isClosed || !preview.canPlay) return
         if (isPlaying) {
             pause()
         } else {
             if (selectedLayer?.overlay?.isBlank == true) putDownText() else endInteraction()
+            if (!preview.canPlay) return
             if (playhead >= duration - 0.05) seek(0.0)
             player.play()
             isPlaying = true
@@ -588,7 +595,7 @@ class VideoEditorModel(context: Context, val container: AppContainer, draft: Vid
         val clamped = t.coerceIn(0.0, max(0.0, duration - 0.01))
         playhead = clamped
         pause()
-        if (hasPreview) player.seekTo((clamped * 1000).toLong())
+        if (preview.canPlay) player.seekTo((clamped * 1000).toLong())
     }
 
     /** Selects whichever clip is under the playhead. */
@@ -598,13 +605,20 @@ class VideoEditorModel(context: Context, val container: AppContainer, draft: Vid
 
     // ---------------------------------------------------------------- preview
 
+    fun retryPreview() {
+        if (preview.failed) scheduleRebuild(immediately = true)
+    }
+
     private fun scheduleRebuild(immediately: Boolean = false) {
         if (isClosed) return
-        // Layers are drawn live, so they never need a new preview.
-        val key = project.copy(layers = emptyList(), modifiedAt = project.createdAt)
-        // A change taken back at once must not leave its own video coming.
+        val next = preview.request(project, retry = immediately)
+        if (next === preview) return
         rebuildJob?.cancel()
-        if (key == builtKey && !previewFailed) return
+        pause()
+        preview = next
+        if (next.canPlay) player.seekTo((playhead * 1000).toLong())
+        if (!next.isBuilding) return
+        val key = next.key ?: return
         rebuildJob = scope.launch {
             if (!immediately) delay(REBUILD_DELAY_MS)
             rebuild(key)
@@ -612,30 +626,30 @@ class VideoEditorModel(context: Context, val container: AppContainer, draft: Vid
     }
 
     private suspend fun rebuild(key: VideoProject) {
-        if (key.clips.isEmpty()) return
-        isBuilding = true
+        var discard: File? = null
+        var replacing = false
         try {
-            val dir = File(app.cacheDir, "VideoPreview").apply { mkdirs() }
-            // Never the file that is playing, also after a rebuild that was given up.
-            val file = List(2) { File(dir, "preview-$it.mp4") }.first { it != previewFile }
-            renderer.render(key, VideoRenderer.Settings(maxPixelSize = PREVIEW_PIXEL_SIZE, drawLayers = false, brandName = container.brand.appName), file)
-            if (isClosed) return
-            val wasPlaying = isPlaying
-            player.setMediaItem(MediaItem.fromUri(Uri.fromFile(file)))
-            player.prepare()
-            player.seekTo((playhead * 1000).toLong())
-            if (wasPlaying) player.play()
-            previewFile?.takeIf { it != file }?.delete()
+            val settings = VideoRenderer.Settings(maxPixelSize = PREVIEW_PIXEL_SIZE, drawLayers = false, brandName = container.brand.appName)
+            val file = withContext(Dispatchers.IO) {
+                // A cancelled render can still be cleaning up when the next one starts.
+                val output = File(previewDirectory(app), "${UUID.randomUUID()}.mp4")
+                discard = output
+                renderer.render(key, settings, output)
+            }
+            currentCoroutineContext().ensureActive()
+            replacing = true
+            player.setMediaItem(MediaItem.fromUri(Uri.fromFile(file)), (playhead * 1000).toLong())
+            discard = previewFile
             previewFile = file
-            builtKey = key
-            hasPreview = true
-            previewFailed = false
+            preview = preview.succeeded()
+            player.prepare()
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {
-            previewFailed = true
+            currentCoroutineContext().ensureActive()
+            preview = preview.failedBuild(keepBuilt = !replacing)
         } finally {
-            isBuilding = false
+            discard?.let { withContext(NonCancellable + Dispatchers.IO) { it.delete() } }
         }
     }
 
@@ -648,7 +662,7 @@ class VideoEditorModel(context: Context, val container: AppContainer, draft: Vid
         scope.cancel()
         player.release()
         isPlaying = false
-        File(app.cacheDir, "VideoPreview").deleteRecursively()
+        previewFile?.let { CoroutineScope(Dispatchers.IO).launch { it.delete() } }
     }
 
     // ---------------------------------------------------------------- export
@@ -660,6 +674,18 @@ class VideoEditorModel(context: Context, val container: AppContainer, draft: Vid
     }
 
     companion object {
+        private var directory: File? = null
+
+        /** Clear previews left by a killed process once, before any editor renders. */
+        @Synchronized
+        private fun previewDirectory(context: Context): File {
+            directory?.let { return it }
+            val dir = File(context.cacheDir, "VideoPreview")
+            dir.listFiles()?.filter { it.extension == "mp4" }?.forEach { it.delete() }
+            directory = dir
+            return dir
+        }
+
         /** Longest side of the preview render, in pixels (iOS renders its preview at 1280). */
         const val PREVIEW_PIXEL_SIZE = 960
         /** Wait after the last edit before rebuilding the preview. */

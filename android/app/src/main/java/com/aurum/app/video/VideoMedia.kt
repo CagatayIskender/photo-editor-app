@@ -15,6 +15,7 @@ import com.aurum.core.AspectPreset
 import com.aurum.core.BookendPreset
 import com.aurum.core.Clip
 import com.aurum.core.ContentCatalogs
+import com.aurum.core.MediaSelection
 import com.aurum.core.MusicSource
 import com.aurum.core.MusicTrack
 import com.aurum.core.PixelSize
@@ -22,6 +23,8 @@ import com.aurum.core.SourceAsset
 import com.aurum.core.TemplateDefinition
 import com.aurum.core.TemplateMedia
 import com.aurum.core.VideoProject
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import java.io.File
 import java.util.UUID
 
@@ -67,7 +70,13 @@ data class PickedMedia(
 /** Reads what the renderer needs to know about picked media, without decoding it. */
 object MediaProbe {
     /** Reads what was picked, in order, and keeps it readable for the draft. */
-    fun probeAll(context: Context, uris: List<Uri>): List<PickedMedia> = uris.mapNotNull { probe(context, MediaKeeper.keep(context, it)) }
+    suspend fun probeAll(context: Context, uris: List<Uri>): MediaSelection<PickedMedia> {
+        val caller = currentCoroutineContext()
+        return MediaSelection.read(uris) {
+            caller.ensureActive()
+            probe(context, MediaKeeper.keep(context, it))
+        }
+    }
 
     fun probe(context: Context, uri: Uri): PickedMedia? {
         val type = context.contentResolver.getType(uri).orEmpty()
@@ -105,8 +114,7 @@ object MediaProbe {
 
     /** A plain timeline of the picked items, in picking order (iOS `MediaPickerView.project(from:)`). */
     fun project(picked: List<PickedMedia>): VideoProject {
-        var project = VideoProject()
-        for (item in picked) project = project.append(item.clip)
+        var project = VideoProject(clips = picked.map { it.clip })
         // Match the first item's shape so a landscape clip isn't cropped to a story.
         val first = picked.firstOrNull()
         if (first != null && first.pixelSize.aspectRatio > 1.2) project = project.copy(aspect = AspectPreset.landscape)
@@ -124,20 +132,26 @@ object MediaProbe {
 
     /** A video frame at [seconds], rotated upright by the retriever, longest side about [maxSide]. */
     fun frame(context: Context, uri: Uri, seconds: Double, maxSide: Int, exact: Boolean = false): Bitmap? = runCatching {
-        val r = MediaMetadataRetriever()
+        var held: Bitmap? = null
         try {
-            r.setDataSource(context, uri)
-            val us = (seconds * 1_000_000).toLong().coerceAtLeast(0)
-            val option = if (exact) MediaMetadataRetriever.OPTION_CLOSEST else MediaMetadataRetriever.OPTION_CLOSEST_SYNC
-            val frame = r.getFrameAtTime(us, option) ?: return null
+            val r = MediaMetadataRetriever()
+            val frame = try {
+                r.setDataSource(context, uri)
+                val us = (seconds * 1_000_000).toLong().coerceAtLeast(0)
+                val option = if (exact) MediaMetadataRetriever.OPTION_CLOSEST else MediaMetadataRetriever.OPTION_CLOSEST_SYNC
+                r.getFrameAtTime(us, option)?.also { held = it } ?: return null
+            } finally {
+                r.release()
+            }
             val longest = maxOf(frame.width, frame.height)
-            if (longest <= maxSide) frame else {
+            val result = if (longest <= maxSide) frame else {
                 val s = maxSide.toFloat() / longest
                 Bitmap.createScaledBitmap(frame, (frame.width * s).toInt().coerceAtLeast(1), (frame.height * s).toInt().coerceAtLeast(1), true)
-                    .also { if (it !== frame) frame.recycle() }
             }
+            if (result === frame) held = null
+            result
         } finally {
-            r.release()
+            held?.recycle()
         }
     }.getOrNull()
 }

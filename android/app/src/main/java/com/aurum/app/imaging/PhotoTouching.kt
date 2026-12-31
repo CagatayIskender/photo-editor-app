@@ -15,6 +15,7 @@ import com.aurum.core.SceneAnalysis
 import com.aurum.core.photoTouches
 import com.aurum.core.render.OnDevicePixels
 import com.aurum.core.render.PixelRenderer
+import com.aurum.core.render.RenderPurpose
 import com.aurum.core.render.TouchRenderer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
@@ -26,7 +27,7 @@ import kotlinx.coroutines.withContext
  * and people once, and keeps the last few results, so taking the newest
  * touch off again or adding one more does not start from the beginning.
  */
-class PhotoTouching(private val context: Context, private val uri: Uri) {
+class PhotoTouching(private val context: Context, private val uri: Uri, private val purpose: RenderPurpose = RenderPurpose.preview) {
     private val lock = Mutex()
     private var working: PixelImage? = null
     private var scene: SceneAnalyzer.Result? = null
@@ -83,17 +84,15 @@ class PhotoTouching(private val context: Context, private val uri: Uri) {
     // ---------------------------------------------------------------- under the lock
 
     private fun working(): PixelImage = working ?: run {
-        val bitmap = ImageLoader.decode(context, uri, TouchRenderer.WORKING_SIZE) ?: error("unreadable photo")
-        PixelImage.of(bitmap).also {
-            working = it
-            bitmap.recycle()
-        }
+        val bitmap = ImageLoader.decode(context, uri, TouchRenderer.WORKING_SIZE, purpose) ?: error("unreadable photo")
+        try { PixelImage.of(bitmap).also { working = it } } finally { bitmap.recycle() }
     }
 
     private fun scene(): SceneAnalyzer.Result = scene ?: working().let { image ->
         val bitmap = image.toBitmap()
-        SceneAnalyzer.analyze(bitmap, image, FaceCache.faces(uri.toString(), bitmap)).also {
-            scene = it
+        try {
+            SceneAnalyzer.analyze(bitmap, image, FaceCache.faces(uri.toString(), bitmap)).also { scene = it }
+        } finally {
             bitmap.recycle()
         }
     }
@@ -114,13 +113,16 @@ class PhotoTouching(private val context: Context, private val uri: Uri) {
         return after
     }
 
-    private fun layer(touch: PhotoTouch, image: PixelImage, faces: List<FaceGeometry>? = null, person: FloatArray? = null): TouchRenderer.Layer? =
-        TouchRenderer.layer(
+    private fun layer(touch: PhotoTouch, image: PixelImage, faces: List<FaceGeometry>? = null, person: FloatArray? = null): TouchRenderer.Layer? {
+        val matte = person ?: if (needsScene(touch)) person() else null
+        val background = background(touch)
+        purpose.checkBackground(touch, available = background != null, hasPerson = matte != null)
+        return TouchRenderer.layer(
             touch, image.pixels, image.width, image.height,
             faces ?: if (needsScene(touch)) scene().analysis.faces else emptyList(),
-            person ?: if (needsScene(touch)) person() else null,
-            background(touch),
+            matte, background,
         )
+    }
 
     private fun draw(touch: PhotoTouch, image: PixelImage, faces: List<FaceGeometry>? = null, person: FloatArray? = null): PixelImage {
         val layer = layer(touch, image, faces, person) ?: return image
@@ -134,11 +136,11 @@ class PhotoTouching(private val context: Context, private val uri: Uri) {
     private fun background(touch: PhotoTouch): OnDevicePixels.Background? {
         if (touch.kind != PhotoTouch.Kind.background) return null
         val id = touch.photo
-        if (touch.background != PhotoTouch.PHOTO || id == null) return Backdrop.entries.firstOrNull { it.name == touch.background }?.background
+        if (!touch.requiresBackgroundPhoto) return Backdrop.entries.firstOrNull { it.name == touch.background }?.background
+        if (id.isNullOrEmpty()) return null
         behind?.takeIf { it.first == id }?.let { return it.second }
-        val bitmap = ImageLoader.decode(context, Uri.parse(id), TouchRenderer.WORKING_SIZE) ?: return null
-        val image = PixelImage.of(bitmap)
-        bitmap.recycle()
+        val bitmap = ImageLoader.decode(context, Uri.parse(id), TouchRenderer.WORKING_SIZE, purpose) ?: return null
+        val image = try { PixelImage.of(bitmap) } finally { bitmap.recycle() }
         return OnDevicePixels.Background.Image(image.pixels, image.width, image.height).also { behind = id to it }
     }
 

@@ -158,6 +158,7 @@ struct VideoEditorView: View {
             }
             .buttonStyle(.pressable)
             .hoverEffect(.highlight)
+            .disabled(!model.preview.canPlay)
             .accessibilityLabel(model.isPlaying ? String(localized: "Pause") : String(localized: "Play"))
             .accessibilityIdentifier("video.play")
             Text(verbatim: "\(Self.timecode(model.playhead)) / \(Self.timecode(model.duration))")
@@ -165,7 +166,7 @@ struct VideoEditorView: View {
                 .monospacedDigit()
             Spacer()
             if isCrowded { undoAndRedo }
-            if model.isBuilding {
+            if model.preview.isBuilding {
                 GoldProgressRing(progress: nil, size: 20)
                     .transition(.opacity)
                     .accessibilityLabel("Updating preview")
@@ -173,7 +174,7 @@ struct VideoEditorView: View {
         }
         .padding(.horizontal, Spacing.s)
         .frame(minHeight: Size.touch)
-        .animation(Motion.respectingReduceMotion(Motion.velvet), value: model.isBuilding)
+        .animation(Motion.respectingReduceMotion(Motion.velvet), value: model.preview.isBuilding)
     }
 
     /// "m:ss" for a time in seconds.
@@ -233,26 +234,32 @@ struct VideoPlayerArea: View {
             let ratio = model.project.aspect.ratio ?? 9.0 / 16.0
             let frame = StudioCanvas.fittedRect(imageSize: CGSize(width: ratio * 1000, height: 1000), in: container)
             ZStack {
-                PlayerSurface(player: model.player)
-                    .frame(width: frame.width, height: frame.height)
-                    .background(Color.black)
-                    .clipShape(RoundedRectangle(cornerRadius: Radius.chip))
-                    .position(x: frame.midX, y: frame.midY)
-                    .accessibilityElement()
-                    .accessibilityLabel("Video preview")
-                    .accessibilityAddTraits(.startsMediaSession)
-                    .accessibilityAction { model.togglePlay() }
-                if model.previewFailed {
-                    Text("This video couldn't be previewed.")
-                        .aurumText(.body, color: AurumColor.textTertiary)
+                if model.preview.showsPicture {
+                    PlayerSurface(player: model.player)
+                        .frame(width: frame.width, height: frame.height)
+                        .background(Color.black)
+                        .clipShape(RoundedRectangle(cornerRadius: Radius.chip))
                         .position(x: frame.midX, y: frame.midY)
-                } else if model.isBuilding && model.player.currentItem == nil {
+                        .accessibilityElement()
+                        .accessibilityLabel("Video preview")
+                        .accessibilityAddTraits(.startsMediaSession)
+                        .accessibilityAction { model.togglePlay() }
+                        .accessibilityHidden(!model.preview.canPlay)
+                    // VoiceOver reaches the texts on the timeline.
+                    VideoTextStage(model: model, picture: frame)
+                        .accessibilityHidden(true)
+                } else if model.preview.failed {
+                    VStack(spacing: Spacing.s) {
+                        Text("This video couldn't be previewed.")
+                            .aurumText(.body, color: AurumColor.textSecondary)
+                            .multilineTextAlignment(.center)
+                        Button("Try again", action: model.retryPreview).buttonStyle(GoldButtonStyle(compact: true))
+                    }
+                    .position(x: frame.midX, y: frame.midY)
+                } else if model.preview.isBuilding {
                     GoldProgressRing(progress: nil, size: 36)
                         .position(x: frame.midX, y: frame.midY)
                 }
-                // VoiceOver reaches the texts on the timeline.
-                VideoTextStage(model: model, picture: frame)
-                    .accessibilityHidden(true)
             }
         }
         .animation(Motion.respectingReduceMotion(Motion.velvet), value: model.project.aspect)

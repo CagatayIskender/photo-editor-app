@@ -159,6 +159,23 @@ final class AtelierDraftFlowTests: XCTestCase {
         try await wait { app.unfinished.map(\.id) == [model.id] }
     }
 
+    func testOnlyAnOccupiedCellNeedsAReadablePhoto() async throws {
+        let folder = newFolder()
+        let app = try await launch(folder)
+        app.openCollage()
+        let model = try collage(app)
+        let gone = MediaFiles.identifier(for: folder.appendingPathComponent("Captures/gone.jpg"))
+        model.add(picked("sample-1", gone))
+        await model.export()
+        let number = 2
+        XCTAssertEqual(model.phase, .failed(String(localized: "Photo \(number) couldn't be opened. Replace it or remove it.")))
+        XCTAssertEqual((model.deps.photos as? SamplePhotoLibrary)?.saved.count, 0)
+        model.clear(cell: 1)
+        await model.export()
+        XCTAssertEqual(model.phase, .saved)
+        XCTAssertEqual((model.deps.photos as? SamplePhotoLibrary)?.saved.count, 1)
+    }
+
     func testACollageGoesOnWithoutAPhotoThatIsGone() async throws {
         let folder = newFolder()
         let app = try await launch(folder)

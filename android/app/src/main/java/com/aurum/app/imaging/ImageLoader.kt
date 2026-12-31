@@ -11,6 +11,7 @@ import android.os.Build
 import android.util.Log
 import androidx.exifinterface.media.ExifInterface
 import com.aurum.core.PixelSize
+import com.aurum.core.render.RenderPurpose
 import kotlin.math.max
 import kotlin.math.roundToInt
 
@@ -38,9 +39,9 @@ object ImageLoader {
     }
 
     /** Decodes with the longest side at most [maxPixelSize] (never upscaled). */
-    fun decode(context: Context, uri: Uri, maxPixelSize: Int): Bitmap? = runCatching {
+    fun decode(context: Context, uri: Uri, maxPixelSize: Int, purpose: RenderPurpose = RenderPurpose.preview): Bitmap? = purpose.decode {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) decodeModern(context, uri, maxPixelSize) else decodeLegacy(context, uri, maxPixelSize)
-    }.getOrNull()
+    }
 
     @RequiresApi(Build.VERSION_CODES.P)
     private fun decodeModern(context: Context, uri: Uri, maxPixelSize: Int): Bitmap {
@@ -69,15 +70,19 @@ object ImageLoader {
             inPreferredConfig = Bitmap.Config.ARGB_8888
         }
         val raw = context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, opts) } ?: return null
-        val o = orientation(context, uri)
-        val longest = max(raw.width, raw.height)
-        val scale = if (longest > maxPixelSize) maxPixelSize.toFloat() / longest else 1f
-        if (o.rotation == 0 && !o.mirror && scale == 1f) return raw
-        val m = Matrix().apply {
-            postScale(if (o.mirror) -scale else scale, scale)
-            postRotate(o.rotation.toFloat())
+        val out = try {
+            val o = orientation(context, uri)
+            val longest = max(raw.width, raw.height)
+            val scale = if (longest > maxPixelSize) maxPixelSize.toFloat() / longest else 1f
+            val m = Matrix().apply {
+                postScale(if (o.mirror) -scale else scale, scale)
+                postRotate(o.rotation.toFloat())
+            }
+            if (m.isIdentity) raw else Bitmap.createBitmap(raw, 0, 0, raw.width, raw.height, m, true)
+        } catch (e: Throwable) {
+            raw.recycle()
+            throw e
         }
-        val out = Bitmap.createBitmap(raw, 0, 0, raw.width, raw.height, m, true)
         if (out !== raw) raw.recycle()
         return ensureArgb(out)
     }
@@ -101,8 +106,10 @@ object ImageLoader {
 
     private fun ensureArgb(bitmap: Bitmap): Bitmap {
         if (bitmap.config == Bitmap.Config.ARGB_8888) return bitmap
-        val copy = bitmap.copy(Bitmap.Config.ARGB_8888, false)
-        bitmap.recycle()
-        return copy
+        return try {
+            bitmap.copy(Bitmap.Config.ARGB_8888, false)
+        } finally {
+            bitmap.recycle()
+        }
     }
 }

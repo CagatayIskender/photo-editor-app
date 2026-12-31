@@ -16,6 +16,9 @@ public struct PhotoTouch: Codable, Equatable, Sendable {
     /// `background` when a photo goes behind the person.
     public static let photoBackground = "photo"
 
+    /// A missing identifier doesn't turn a chosen photo into a swatch.
+    public var requiresBackgroundPhoto: Bool { kind == .background && background == Self.photoBackground }
+
     public var kind: Kind
     /// 0...1, how strong.
     public var amount: Double

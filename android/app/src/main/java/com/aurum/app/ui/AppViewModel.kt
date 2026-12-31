@@ -151,8 +151,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun startVideo() { screen = Screen.Video(draft = null) }
-    fun openVideo(project: VideoProject) {
-        videoNotice = null
+    fun openVideo(project: VideoProject, notice: String? = null) {
+        videoNotice = notice
         screen = Screen.Video(VideoDraft(project))
     }
     fun openTemplates() { screen = Screen.Templates }

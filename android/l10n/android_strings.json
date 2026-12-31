@@ -1,4 +1,8 @@
 {
+  "None of the selected items could be opened.": {
+    "en": "None of the selected items could be opened.",
+    "tr": "Seçilen öğelerin hiçbiri açılamadı."
+  },
   "//": "Android-only wording, merged over App/Localizable.xcstrings by tools/sync_android_assets.py. Keys are the English text used in tr(\"...\").",
   "Couldn't reach Google Play. Check your connection and try again.": {
     "en": "Couldn't reach Google Play. Check your connection and try again.",
