@@ -59,6 +59,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
@@ -89,6 +90,7 @@ class StudioSession(
     /** False when a draft is opened again. */
     private val isNew: Boolean,
     private val scope: CoroutineScope,
+    private val isOnlyCopy: Boolean = false,
 ) {
     private val history = EditHistory(initial)
     internal val appContext: Context = context.applicationContext
@@ -217,7 +219,7 @@ class StudioSession(
     private var base: Bitmap? = null
     private var touched: Pair<List<PhotoTouch>, Bitmap>? = null
     private val touching = PhotoTouching(context.applicationContext, sourceUri)
-    /** The document as opened; without changes no draft is saved. */
+    /** The document as opened, before any changes to undo. */
     private val baseline: EditDocument = initial
     /** What to render. A live request comes from a finger still moving, so speed matters more than pixels. */
     private data class RenderRequest(val document: EditDocument, val isLive: Boolean)
@@ -709,10 +711,9 @@ class StudioSession(
         container.prefs.favouriteLookIDs = next
     }
 
-    fun saveAsPreset(name: String): Preset {
+    fun saveAsPreset(name: String, onSaved: (Boolean) -> Unit) {
         val preset = Preset.from(name, document)
-        scope.launch { container.presets.add(preset) }
-        return preset
+        scope.launch { onSaved(container.presets.add(preset)) }
     }
 
     // ---------------------------------------------------------------- export
@@ -776,9 +777,13 @@ class StudioSession(
             documentID = document.id, lookID = saved.lookApplications.lastOrNull()?.lookID,
             assetID = print.uri.toString(), width = print.width, height = print.height, window = print.window,
         )
+        val draft = document.copy(modifiedAt = record.createdAt)
         printed = document to record.createdAt
-        keep()
-        container.prints.record(record, print.thumbnail)
+        restJob?.cancel()
+        withContext(NonCancellable) {
+            hasDraft = container.drafts.saveForPrint(draft)
+            container.prints.record(record, print.thumbnail)
+        }
     }
 
     // ---------------------------------------------------------------- draft
@@ -786,7 +791,7 @@ class StudioSession(
     /** When the edit last changed. Undo brings back an older document, but is itself a change. */
     private var changedAt: Instant = initial.modifiedAt
     /** The Vault holds this edit. */
-    private var hasDraft = !isNew
+    private var hasDraft = !isNew || isOnlyCopy
     private var restJob: Job? = null
     private var movedAt = 0L
     private var isClosed = false
@@ -797,8 +802,8 @@ class StudioSession(
     /**
      * Hands the edit to the Vault as it is now, which writes it in the
      * background. Called for every change, so nothing is lost when the app is
-     * closed or crashes. A photo that was only opened leaves no draft, nor does
-     * one whose changes were all undone. [withPicture] also pictures the draft.
+     * closed or crashes. Only copies and printed photos stay even after undo.
+     * [withPicture] also pictures the draft.
      */
     fun keep(withPicture: Boolean = false) {
         restJob?.cancel()
@@ -806,7 +811,7 @@ class StudioSession(
         val document = document
         val finished = printed
         val isAsOpened = document == baseline
-        if (isNew && (document.isPristine || (isAsOpened && finished == null))) {
+        if (!document.needsDraft(baseline, isNew, isOnlyCopy, hasPrint = finished != null)) {
             if (hasDraft) container.drafts.discard(document.id)
             hasDraft = false
             pictured = null

@@ -8,6 +8,15 @@ import org.junit.Test
 class VideoDraftTest {
     private fun photo(name: String) = Clip.photo(SourceAsset(name, PixelSize(1200, 1500)))
 
+    @Test fun cleanupNeedsEveryRemainingDraft() {
+        val a = VideoDraft(VideoProject(clips = listOf(photo("a"), photo("shared"))))
+        val b = VideoDraft(VideoProject(clips = listOf(photo("shared"), photo("b"))))
+        assertNull(VideoDraft.mediaInUse(listOf(a, null, b)))
+        assertNull(VideoDraft.mediaInUse(listOf(null)))
+        assertEquals(setOf("a", "shared", "b"), VideoDraft.mediaInUse(listOf(a, b)))
+        assertEquals(emptySet<String>(), VideoDraft.mediaInUse(emptyList()))
+    }
+
     @Test fun reopensExactlyAsLeft() {
         val clips = listOf(photo("a"), photo("b").copy(transitionIn = Transition.Slide(0.4), speed = 1.5))
         val project = VideoProject(

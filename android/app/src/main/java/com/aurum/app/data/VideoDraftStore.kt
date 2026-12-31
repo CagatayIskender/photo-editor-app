@@ -89,15 +89,20 @@ class VideoDraftStore(private val context: Context, private val catalog: LookCat
             if (latest?.id == id) latest = null
             json(id).delete()
             picture(id).delete()
-            publish()
-            MediaKeeper.removeUnused(context, inUse = all().flatMapTo(mutableSetOf()) { it.mediaIdentifiers })
+            val remaining = all() ?: return@withLock
+            publish(remaining)
+            val inUse = VideoDraft.mediaInUse(remaining) ?: return@withLock
+            MediaKeeper.removeUnused(context, inUse)
         }
     }
 
     private fun json(id: UUID) = File(dir, "$id.json")
     private fun picture(id: UUID) = File(dir, "$id.jpg")
-    private fun read(file: File): VideoDraft? = runCatching { VideoDraft.decode(file.readText()) }.getOrNull()
-    private fun all(): List<VideoDraft> = dir.listFiles { f -> f.extension == "json" }.orEmpty().mapNotNull(::read)
+    private fun read(file: File): VideoDraft? = runCatching {
+        // A replacement character in a file name could make a needed copy look unused.
+        VideoDraft.decode(file.readBytes().decodeToString(throwOnInvalidSequence = true))
+    }.getOrNull()
+    private fun all(): List<VideoDraft?>? = dir.listFiles { f -> f.extension == "json" }?.map(::read)
 
     private fun write(draft: VideoDraft): Boolean = try {
         // Written beside the old file first, so a crash never leaves half an edit.
@@ -113,9 +118,10 @@ class VideoDraftStore(private val context: Context, private val catalog: LookCat
         false
     }
 
-    private suspend fun publish() = withContext(Dispatchers.IO) {
+    private suspend fun publish(remaining: List<VideoDraft?>? = null) = withContext(Dispatchers.IO) {
+        val drafts = remaining ?: all() ?: return@withContext
         val templates = VideoContent.get(context).templates
-        _drafts.value = all().map { draft ->
+        _drafts.value = drafts.filterNotNull().map { draft ->
             val project = draft.project
             val look = project.operations.firstNotNullOfOrNull { (it.kind as? OperationKind.Look)?.look?.lookID }
             val file = picture(draft.id)

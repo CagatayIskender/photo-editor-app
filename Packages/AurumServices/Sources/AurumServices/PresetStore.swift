@@ -4,7 +4,6 @@ import AurumCore
 /// The user's saved presets, stored as one JSON file.
 public actor PresetStore {
     private let fileURL: URL
-    private var cache: [Preset]?
 
     public init(fileURL: URL) {
         self.fileURL = fileURL
@@ -17,22 +16,39 @@ public actor PresetStore {
     }
 
     public func all() -> [Preset] {
-        if let cache { return cache }
+        (try? read()) ?? []
+    }
+
+    private func read() throws -> [Preset] {
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
-        let loaded = (try? Data(contentsOf: fileURL)).flatMap { try? decoder.decode([Preset].self, from: $0) } ?? []
-        cache = loaded
-        return loaded
+        do {
+            return try decoder.decode([Preset].self, from: Data(contentsOf: fileURL))
+        } catch let error as CocoaError where error.code == .fileReadNoSuchFile {
+            return []
+        }
+    }
+
+    /// Only start over when the unreadable file has been kept for recovery.
+    private func beforeChange() throws -> [Preset] {
+        do {
+            return try read()
+        } catch {
+            guard try fileURL.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true else { throw error }
+            let backup = fileURL.appendingPathExtension("\(UUID().uuidString).bak")
+            try FileManager.default.moveItem(at: fileURL, to: backup)
+            return []
+        }
     }
 
     public func add(_ preset: Preset) throws {
-        var list = all()
+        var list = try beforeChange().filter { $0.id != preset.id }
         list.insert(preset, at: 0)
         try write(list)
     }
 
     public func remove(id: UUID) throws {
-        try write(all().filter { $0.id != id })
+        try write(beforeChange().filter { $0.id != id })
     }
 
     private func write(_ list: [Preset]) throws {
@@ -40,6 +56,5 @@ public actor PresetStore {
         encoder.dateEncodingStrategy = .iso8601
         try FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
         try encoder.encode(list).write(to: fileURL, options: .atomic)
-        cache = list
     }
 }

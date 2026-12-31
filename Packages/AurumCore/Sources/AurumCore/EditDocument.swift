@@ -307,6 +307,11 @@ public struct EditDocument: Codable, Equatable, Identifiable, Sendable {
         } && crop.isIdentity && overlays.isEmpty && photoTouches.isEmpty
     }
 
+    /// A print needs its edit to reopen, and a private capture may be the only original.
+    public func needsDraft(baseline: EditDocument, isNew: Bool, isOnlyCopy: Bool, hasPrint: Bool) -> Bool {
+        !isNew || isOnlyCopy || hasPrint || (self != baseline && !isPristine)
+    }
+
     // MARK: Serialisation
 
     public static func makeEncoder() -> JSONEncoder {

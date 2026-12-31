@@ -12,6 +12,10 @@
     "en": "No membership was found for this Google account.",
     "tr": "Bu Google hesabı için üyelik bulunamadı."
   },
+  "The preset couldn't be saved. Please try again.": {
+    "en": "The preset couldn't be saved. Please try again.",
+    "tr": "Ön ayar kaydedilemedi. Lütfen tekrar dene."
+  },
   "Coming to Android": {
     "en": "Coming to Android",
     "tr": "Yakında Android'de"

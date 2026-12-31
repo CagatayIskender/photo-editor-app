@@ -904,9 +904,10 @@ public final class StudioViewModel: ObservableObject, Identifiable {
     }
 
     /// Called when the export sheet has saved this edit to the library.
-    func didPrint(at date: Date) {
+    func didPrint(at date: Date) async {
         printed = (document, date)
         keep()
+        await writing?.value
     }
 
     /// Hands the edit to the Vault as it is now, which writes it off the main
@@ -921,7 +922,7 @@ public final class StudioViewModel: ObservableObject, Identifiable {
         let document = self.document
         let store = deps.drafts
         let earlier = writing
-        if isNew, !isOnlyCopy, printed == nil, document == baseline || document.isPristine {
+        if !document.needsDraft(baseline: baseline, isNew: isNew, isOnlyCopy: isOnlyCopy, hasPrint: printed != nil) {
             guard kept != nil else { return }
             kept = nil
             pictured = nil
@@ -1017,7 +1018,7 @@ public final class StudioViewModel: ObservableObject, Identifiable {
         var document = self.document
         if hasFace == false, !document.retouch.isNeutral { document.retouch = RetouchSettings() }
         let model = ExportViewModel(document: document, deps: deps, entitlement: entitlement, touching: touching)
-        model.onPrinted = { [weak self] date in self?.didPrint(at: date) }
+        model.onPrinted = { [weak self] date in await self?.didPrint(at: date) }
         return model
     }
 
