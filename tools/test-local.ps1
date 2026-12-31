@@ -40,13 +40,20 @@ if ($windows -and -not $env:ANDROID_HOME -and (Test-Path "$env:LOCALAPPDATA\Andr
 }
 $gradle = if ($windows) { '.\gradlew.bat' } else { './gradlew' }
 
+$python = Get-Command python, python3 -ErrorAction SilentlyContinue | Select-Object -First 1
+if ($python) {
+    Step 'Generated files' '.' {
+        & $python.Source 'tools/generate_catalog.py' '--check'
+        if ($LASTEXITCODE -eq 0) { & $python.Source 'android/tools/sync_android_assets.py' '--check' }
+    }
+}
 Step 'Swift shared tests (AurumCore)' 'Packages/AurumCore' { swift test }
 # --rerun: a cached pass must not stand in for a real run.
 Step 'Kotlin shared tests (android/core)' 'android' {
     & $gradle ':core:test' '--rerun' '-Paurum.includeApp=false' '--console=plain'
 }
 if ($App) {
-    # The asset check needs Python, which the PC does not have.
+    # Checked above, where Python is available.
     Step 'Android app build' 'android' {
         & $gradle ':app:assembleDebug' '-Paurum.includeApp=true' '-Paurum.skipAssetCheck' '--console=plain'
     }
@@ -57,6 +64,7 @@ foreach ($r in $results) {
     $word = if ($r.Passed) { 'PASS' } else { 'FAIL' }
     Write-Host ("{0}  {1}  ({2} s)" -f $word, $r.Step, $r.Seconds)
 }
+if (-not $python) { Write-Host 'SKIP  Generated files  (needs Python)' }
 if (-not $App) { Write-Host 'SKIP  Android app build  (add -App)' }
 Write-Host 'NOT TESTED  iOS app and its screens (needs a Mac)'
 if ($results | Where-Object { -not $_.Passed }) { exit 1 }
