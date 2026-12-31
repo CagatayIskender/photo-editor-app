@@ -185,7 +185,7 @@ def plan() -> dict[Path, bytes]:
     for svg in sorted((REPO / "App" / "Assets.xcassets").glob("sticker.*.imageset/*.svg")):
         sticker_id = svg.parent.name[len("sticker."):-len(".imageset")]
         name = "sticker_" + sticker_id.replace("-", "_")
-        xml = svg_to_vector(svg.read_text(encoding="utf-8"), note=f"{GENERATED_NOTE} Source: {svg.relative_to(REPO)}")
+        xml = svg_to_vector(svg.read_text(encoding="utf-8"), note=f"{GENERATED_NOTE} Source: {svg.relative_to(REPO).as_posix()}")
         out[RES / "drawable" / f"{name}.xml"] = xml.encode("utf-8")
     table = load_strings()
     names = resource_names(sorted(table))

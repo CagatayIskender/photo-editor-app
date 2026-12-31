@@ -52,7 +52,7 @@ It does not cover:
 
 - **iOS**: the app, its screens and the packages other than `AurumCore` compile and run only on a Mac.
 - **Android screens**: `-App` proves that the app builds, not that a screen works. That takes an emulator or a phone.
-- **Generated files**: with Python, run `python3 tools/generate_catalog.py --check` and `python3 android/tools/sync_android_assets.py --check`.
+- **Generated files**: checked only when Python is installed; the script says SKIP when it is not.
 
 Fonts: The iOS font files are already committed in `App/Fonts/` and listed under `UIAppFonts` in `project.yml`. No download is needed.
 
