@@ -1,5 +1,6 @@
 package com.aurum.app.ui.studio
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
@@ -34,6 +35,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -77,23 +79,65 @@ import com.aurum.app.ui.theme.Spacing
 
 @Composable
 fun StudioScreen(model: AppViewModel, session: StudioSession) {
-    val source = session.document.source.pixelSize
+    fun leave() = model.closeStudio(session)
+    fun close() {
+        if (session.isChoosingLook && !session.isLookSheetFirst) session.closeLookSheet()
+        else session.requestClose(::leave)
+    }
+
+    // Registered before the panels, enlarged frame and export, which get first refusal.
+    BackHandler(enabled = session.export == null, onBack = ::close)
     // The app may be closed any time after this.
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { session.keep(withPicture = true) }
+    val p = LocalPalette.current
+    Column(Modifier.fillMaxSize().background(p.background)) {
+        if (session.saveFailed && session.export == null) {
+            Row(Modifier.fillMaxWidth().background(p.surfaceRaised).statusBarsPadding().padding(horizontal = Spacing.s), verticalAlignment = Alignment.CenterVertically) {
+                Text(tr("Changes not saved"), style = AurumType.body, color = p.textPrimary, modifier = Modifier.weight(1f))
+                TextAction(tr("Try again"), { session.keep(withPicture = true) })
+            }
+        }
+        StudioContent(session, ::close)
+    }
+    if (session.confirmExit) {
+        AlertDialog(
+            onDismissRequest = session::cancelExit,
+            containerColor = p.surfaceRaised,
+            title = { Text(tr("Close without saving changes?"), style = AurumType.title, color = p.textPrimary) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                    Text(tr("Your latest changes couldn't be saved. Try again before closing."), color = p.textSecondary)
+                    Text(tr("Your latest changes will be lost."), color = p.textPrimary)
+                }
+            },
+            confirmButton = { TextAction(tr("Try again"), { session.requestClose(::leave, retry = true) }) },
+            dismissButton = {
+                Column(horizontalAlignment = Alignment.End) {
+                    TextAction(tr("Close without saving"), { if (session.confirmExit) leave() })
+                    TextAction(tr("Cancel"), session::cancelExit)
+                }
+            },
+        )
+    }
+}
+
+@Composable
+private fun StudioContent(session: StudioSession, onClose: () -> Unit) {
+    val source = session.document.source.pixelSize
     Crossfade(session.isChoosingLook, animationSpec = motion(520), label = "lookSheet") { choosing ->
         when {
             !choosing -> {
                 val sound = remember(session) { DialSound(session.container.prefs) }
                 DisposableEffect(sound) { onDispose { sound.release() } }
-                CompositionLocalProvider(LocalDialSound provides sound) { Editor(model, session) }
+                CompositionLocalProvider(LocalDialSound provides sound) { Editor(session, onClose) }
             }
             session.loadFailed -> Box(Modifier.fillMaxSize().background(LocalPalette.current.background).statusBarsPadding()) {
-                IconAction(AurumIcons.close, tr("Close"), model::back)
+                IconAction(AurumIcons.close, tr("Close"), onClose)
                 Text(tr("This photo couldn't be opened."), style = AurumType.body, color = LocalPalette.current.textTertiary, modifier = Modifier.align(Alignment.Center))
             }
             else -> ContactSheet(
                 session.lookSheet, session.lookSheet?.aspect ?: source.aspectRatio, session.catalog.looks.size,
-                onKeep = session::keepLook, onShowAll = session::closeLookSheet, onClose = model::back,
+                onKeep = session::keepLook, onShowAll = session::closeLookSheet, onClose = onClose,
             )
         }
     }
@@ -103,7 +147,7 @@ fun StudioScreen(model: AppViewModel, session: StudioSession) {
 private val TALLEST_PANEL = 366.dp
 
 @Composable
-private fun Editor(model: AppViewModel, session: StudioSession) {
+private fun Editor(session: StudioSession, onClose: () -> Unit) {
     val p = LocalPalette.current
 
     Box(Modifier.fillMaxSize().background(p.background)) {
@@ -114,7 +158,7 @@ private fun Editor(model: AppViewModel, session: StudioSession) {
                 PhotoCanvas(session, Modifier.weight(1f).fillMaxHeight().padding(vertical = Spacing.xs))
                 VerticalDivider(color = p.hairline, thickness = 0.5.dp)
                 Column(Modifier.width(sidePanelWidth()).fillMaxHeight()) {
-                    TopBar(model, session)
+                    TopBar(session, onClose)
                     BoxWithConstraints(Modifier.weight(1f)) {
                         // The dial rests at the bottom for every tool, where the thumb is.
                         Box(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = maxHeight), contentAlignment = Alignment.BottomCenter) {
@@ -127,7 +171,7 @@ private fun Editor(model: AppViewModel, session: StudioSession) {
             }
         } else {
             Column(inside) {
-                TopBar(model, session)
+                TopBar(session, onClose)
                 PhotoCanvas(session, Modifier.weight(1f).fillMaxWidth())
                 HorizontalDivider(color = p.hairline, thickness = 0.5.dp)
                 // Taller with large text, as long as the photo keeps half the screen.
@@ -148,9 +192,9 @@ private fun Editor(model: AppViewModel, session: StudioSession) {
 }
 
 @Composable
-private fun TopBar(model: AppViewModel, session: StudioSession) {
+private fun TopBar(session: StudioSession, onClose: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(horizontal = Spacing.xs), verticalAlignment = Alignment.CenterVertically) {
-        IconAction(AurumIcons.close, tr("Close"), { model.closeStudio(session) })
+        IconAction(AurumIcons.close, tr("Close"), onClose)
         Spacer(Modifier.weight(1f))
         IconAction(AurumIcons.undo, tr("Undo"), session::undo, enabled = session.canUndo)
         IconAction(AurumIcons.redo, tr("Redo"), session::redo, enabled = session.canRedo)

@@ -24,6 +24,8 @@ struct StudioView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
     @State private var chromeShown = false
+    @State private var closing = false
+    @State private var confirmExit = false
 
     var body: some View {
         Group {
@@ -47,6 +49,34 @@ struct StudioView: View {
             withAnimation(Motion.respectingReduceMotion(Motion.atelier)) { chromeShown = true }
         }
         .background(AurumColor.background.ignoresSafeArea())
+        .safeAreaInset(edge: .top, spacing: 0) {
+            if model.saveFailed {
+                HStack {
+                    Text("Changes not saved")
+                    Spacer()
+                    Button("Try again") { model.keep(withPicture: true) }
+                        .foregroundStyle(AurumColor.accent)
+                }
+                .padding(.horizontal, Spacing.s)
+                .frame(minHeight: 44)
+                .background(AurumColor.background)
+            }
+        }
+        .disabled(closing)
+        .interactiveDismissDisabled()
+        .alert("Close without saving changes?", isPresented: $confirmExit) {
+            Button("Try again") { close(retry: true) }
+            Button("Close without saving", role: .destructive) {
+                if model.needsExitConfirmation { onClose() }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Your latest changes couldn't be saved. Try again before closing.")
+                + Text("\n\n") + Text("Your latest changes will be lost.")
+        }
+        .onChange(of: model.saveFailed) { failed in
+            if !failed { confirmExit = false }
+        }
         .preferredColorScheme(.dark)
         .task(id: model.isLoading || model.isChoosingLook) {
             // Once the photo is up and has settled, a look at what it could do with.
@@ -64,10 +94,20 @@ struct StudioView: View {
         }
     }
 
-    private func close() {
+    private func close(retry: Bool = false) {
+        guard !closing else { return }
+        if model.needsExitConfirmation && !retry {
+            confirmExit = true
+            return
+        }
+        closing = true
         Task {
-            await model.saveDraft()
-            onClose()
+            if await model.saveDraft() {
+                onClose()
+            } else {
+                closing = false
+                confirmExit = true
+            }
         }
     }
 

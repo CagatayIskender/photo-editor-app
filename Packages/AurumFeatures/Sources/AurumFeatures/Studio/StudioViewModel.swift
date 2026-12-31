@@ -141,9 +141,14 @@ public final class StudioViewModel: ObservableObject, Identifiable {
     /// The edit as it was opened, dressed in its starting look; the draft it was opened from, if any.
     private var baseline: EditDocument
     private let opened: EditDocument?
-    /// What the Vault was last handed, and the edit its picture shows.
+    /// Only a completed JSON write advances kept. Undo can queue a removal behind it.
+    private var requested: EditDocument?
     private var kept: EditDocument?
     private var pictured: EditDocument?
+    private var revision = 0
+    @Published private(set) var saveFailed = false
+    /// A live edit still waiting to be handed over must get its own save attempt.
+    var needsExitConfirmation: Bool { saveFailed && pendingSave == nil }
     /// When the edit last changed. Undo brings back an older document, but is itself a change.
     private var changedAt: Date
     /// The photo is nowhere but in this app, so it stays in the Vault even unedited.
@@ -166,6 +171,7 @@ public final class StudioViewModel: ObservableObject, Identifiable {
         self.isNew = isNew
         self.baseline = document
         self.opened = isNew ? nil : document
+        self.requested = isNew ? nil : document
         self.kept = isNew ? nil : document
         self.changedAt = document.modifiedAt
         self.deps = deps
@@ -910,28 +916,57 @@ public final class StudioViewModel: ObservableObject, Identifiable {
         await writing?.value
     }
 
-    /// Hands the edit to the Vault as it is now, which writes it off the main
-    /// thread. Called for every change, so nothing is lost when the app is
-    /// closed or crashes. A photo that was only opened leaves no draft, nor
-    /// does one whose changes were all undone, unless it was saved to the
-    /// library: then its print can be reopened. A photo that could not be added
-    /// to the library always leaves one.
+    /// Only copies and printed photos stay even after undo. A nil request
+    /// removes an unneeded draft, in order with any writes already underway.
     public func keep(withPicture: Bool = false) {
         pendingSave?.cancel()
+        pendingSave = nil
         guard !isLoading, !loadFailed else { return }
         let document = self.document
+        let draft = draftToKeep(document)
+        let needsPicture = withPicture && draft != nil && draft != opened && pictured != document
+        let write = requested != draft || saveFailed
+        guard write || needsPicture else { return }
+        requested = draft
+        saveFailed = false
+        revision += 1
+        let current = revision
         let store = deps.drafts
         let earlier = writing
-        if !document.needsDraft(baseline: baseline, isNew: isNew, isOnlyCopy: isOnlyCopy, hasPrint: printed != nil) {
-            guard kept != nil else { return }
-            kept = nil
-            pictured = nil
-            writing = Task {
-                await earlier?.value
-                try? await store.delete(id: document.id)
+        let image = needsPicture ? scheduler.image : nil
+        writing = Task {
+            await earlier?.value
+            // A picture requested during a write joins its result, including failure.
+            if write && kept != draft {
+                do {
+                    if let draft {
+                        try await store.save(draft, thumbnailJPEG: nil, modifiedAt: draft.modifiedAt)
+                    } else {
+                        try await store.delete(id: document.id)
+                    }
+                    kept = draft
+                    pictured = nil
+                } catch {
+                    // Leave kept at the last successful revision for retry.
+                }
             }
-            return
+            guard current == revision else { return }
+            if kept == draft, let image, let jpeg = Self.jpegThumbnail(of: image) {
+                do {
+                    try await store.saveThumbnail(jpeg, for: document.id)
+                    pictured = document
+                } catch {
+                    // The Vault can rebuild a missing picture from the saved edit.
+                }
+            }
+            guard current == revision else { return }
+            writing = nil
+            saveFailed = kept != draft
         }
+    }
+
+    private func draftToKeep(_ document: EditDocument) -> EditDocument? {
+        guard document.needsDraft(baseline: baseline, isNew: isNew, isOnlyCopy: isOnlyCopy, hasPrint: printed != nil) else { return nil }
         var draft = document
         if let printed, printed.document == document {
             // Unchanged since the last save to the library: that is when it was last modified, not now.
@@ -939,17 +974,7 @@ public final class StudioViewModel: ObservableObject, Identifiable {
         } else if document != baseline {
             draft.modifiedAt = changedAt
         }
-        let needsPicture = withPicture && pictured != document
-        // Only looked at: what is stored stays as it is.
-        guard draft != kept || (needsPicture && draft != opened) else { return }
-        kept = draft
-        let thumb = needsPicture ? scheduler.image.flatMap { Self.jpegThumbnail(of: $0) } : nil
-        if thumb != nil { pictured = document }
-        writing = Task {
-            // One after the other, so an older state never lands last.
-            await earlier?.value
-            try? await store.save(draft, thumbnailJPEG: thumb, modifiedAt: draft.modifiedAt)
-        }
+        return draft
     }
 
     /// Keeps a finished change at once, and one still in progress, such as
@@ -966,9 +991,14 @@ public final class StudioViewModel: ObservableObject, Identifiable {
     }
 
     /// Saves the edit to the Vault with its picture, and waits until it is written.
-    public func saveDraft() async {
+    @discardableResult
+    public func saveDraft() async -> Bool {
         keep(withPicture: true)
-        await writing?.value
+        while let current = writing {
+            await current.value
+            if pendingSave != nil { keep(withPicture: true) }
+        }
+        return !saveFailed
     }
 
     /// Called when a photo just taken could not be added to the library.
