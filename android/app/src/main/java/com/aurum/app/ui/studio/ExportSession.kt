@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import android.graphics.Bitmap
 import com.aurum.app.imaging.FinishedPicture
@@ -11,12 +12,11 @@ import com.aurum.app.imaging.PhotoDate
 import com.aurum.app.imaging.PhotoExporter
 import com.aurum.core.CalendarDay
 import com.aurum.core.EditDocument
+import com.aurum.core.Entitlement
 import com.aurum.core.ExportDecision
-import com.aurum.core.ExportGate
 import com.aurum.core.FilmFrame
-import com.aurum.core.FreeAlternative
+import com.aurum.core.PhotoExportPlan
 import com.aurum.core.PrintFinish
-import com.aurum.core.freeAlternative
 import com.aurum.core.render.RenderPurpose
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -53,22 +53,24 @@ class ExportSession(
     var state by mutableStateOf<State>(State.Ready)
         private set
     var paywall by mutableStateOf<Paywall?>(null)
-    var decision by mutableStateOf(decide(document))
+    var plan by mutableStateOf(PhotoExportPlan(document, container.membership.entitlement.value, container.catalog))
         private set
-
-    /** The same edit with the closest free look, when a member look is in it. */
-    val alternative: FreeAlternative? =
-        if (decision is ExportDecision.RequiresMembership) ExportGate.freeAlternative(document, container.catalog) else null
+    val decision get() = plan.decision
+    val alternative get() = plan.alternative
 
     /** The photo as a member would save it, and as it would be saved with [alternative]. */
+    private var marked by mutableStateOf<Bitmap?>(null)
     var picture by mutableStateOf<ImageBitmap?>(null)
         private set
     var alternativePicture by mutableStateOf<ImageBitmap?>(null)
         private set
 
-    /** The photo exactly as Save will write it, before its finish: with the mark when the save is free. */
-    var proof by mutableStateOf<Bitmap?>(null)
-        private set
+    /** A slow marked render can never replace a clean proof after approval. */
+    val proof: Bitmap? get() = when {
+        plan.document != document -> alternativePicture?.asAndroidBitmap()?.takeIf { isMarked }
+        isMarked -> marked
+        else -> picture?.asAndroidBitmap()
+    }
 
     /** What the photo is printed on. It starts where the last save ended. */
     var finish by mutableStateOf(container.prefs.printFinish)
@@ -82,7 +84,7 @@ class ExportSession(
     var knowsDay by mutableStateOf(false)
         private set
 
-    val isMarked: Boolean get() = (decision as? ExportDecision.Allowed)?.watermark == true
+    val isMarked: Boolean get() = plan.marked
 
     fun choose(finish: PrintFinish) {
         this.finish = finish
@@ -114,26 +116,25 @@ class ExportSession(
             day = withContext(Dispatchers.IO) { PhotoDate.taken(studio.appContext, studio.sourceUri) }
             knowsDay = true
         }
-        scope.launch {
-            // What the sheet shows first is drawn first.
-            if (isMarked) proof = studio.picture(document, marked = true)
-            val clean = studio.picture(document, marked = false)
-            picture = clean?.asImageBitmap()
-            if (decision is ExportDecision.Allowed && !isMarked) proof = clean
-            alternative?.let { alternativePicture = studio.picture(it.document, marked = true)?.asImageBitmap() }
-        }
     }
 
-    private fun decide(document: EditDocument) =
-        ExportGate.decision(document, container.membership.entitlement.value, container.catalog)
+    /** The sheet owns preview work. A save already handed to the exporter keeps its output. */
+    suspend fun prepare(entitlement: Entitlement) {
+        if (state != State.Ready) return
+        plan = plan.forSave(document, entitlement, container.catalog)
+        if (isMarked && marked == null) marked = studio.picture(document, marked = true)
+        if (picture == null) picture = studio.picture(document, marked = false)?.asImageBitmap()
+        alternative?.let {
+            if (alternativePicture == null) alternativePicture = studio.picture(it.document, marked = true)?.asImageBitmap()
+        }
+    }
 
     /** Printing can be stopped but not left behind. */
     val isBusy: Boolean get() = state == State.Working || (state as? State.Saved)?.roll?.isPrinting == true
 
     fun joined() {
         paywall = null
-        decision = decide(document)
-        scope.launch { proof = studio.picture(document, marked = isMarked) }
+        if (state == State.Ready) plan = plan.forSave(document, container.membership.entitlement.value, container.catalog)
     }
 
     /**
@@ -141,10 +142,14 @@ class ExportSession(
      * items. The edit in the Studio stays as it is either way.
      */
     fun save(edit: EditDocument = document) {
-        val allowed = decide(edit) as? ExportDecision.Allowed ?: return
-        if (state == State.Working) return
-        decision = allowed
+        if (state != State.Ready) return
         paywall = null
+        plan = plan.forSave(edit, container.membership.entitlement.value, container.catalog)
+        val allowed = plan.decision as? ExportDecision.Allowed
+        if (allowed == null) {
+            tryAgain()
+            return
+        }
         state = State.Working
         // The roll gives each photo its own date, also when this one has none.
         val finishing = finishing(edit).copy(hasDate = hasDate)
@@ -169,7 +174,7 @@ class ExportSession(
     }
 
     fun tryAgain() {
-        decision = decide(document)
+        plan = plan.forSave(document, container.membership.entitlement.value, container.catalog)
         state = State.Ready
     }
 }

@@ -2,6 +2,7 @@ package com.aurum.app.billing
 
 import android.app.Activity
 import com.aurum.core.Entitlement
+import com.aurum.core.PurchaseOutcome
 import kotlinx.coroutines.flow.StateFlow
 import java.time.Instant
 
@@ -28,16 +29,7 @@ sealed interface TrialState {
     data class Active(val endsAt: Instant, val renews: Boolean) : TrialState
 }
 
-sealed interface PurchaseOutcome {
-    /** [startedTrial] is true when this purchase began a free trial. */
-    data class Purchased(val startedTrial: Boolean) : PurchaseOutcome
-    /** Waiting for approval, for example a family purchase request or a cash payment. */
-    data object Pending : PurchaseOutcome
-    data object Cancelled : PurchaseOutcome
-    data object Failed : PurchaseOutcome
-}
-
-enum class RestoreOutcome { restored, nothingFound, failed }
+typealias RestoreOutcome = com.aurum.core.RestoreOutcome
 
 /**
  * Membership and purchases. The UI depends only on this interface: debug

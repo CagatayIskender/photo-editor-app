@@ -6,9 +6,11 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.lifecycle.lifecycleScope
 import com.aurum.app.ui.AppViewModel
 import com.aurum.app.ui.AurumApp
 import com.aurum.app.ui.theme.AurumTheme
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     private val model: AppViewModel by viewModels()
@@ -22,6 +24,12 @@ class MainActivity : ComponentActivity() {
                 AurumApp(model)
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Approvals and cancellations can happen while the editor is in the background.
+        lifecycleScope.launch { model.container.membership.refresh() }
     }
 
     override fun onNewIntent(intent: Intent) {
