@@ -69,7 +69,7 @@ public struct AtelierDraft: Equatable, Identifiable, Sendable {
     }
 
     /// The same work with the `missing` photos taken out of a collage. Nil when nothing is left to work on.
-    public func without(_ missing: Set<String>) -> AtelierDraft? {
+    func without(_ missing: Set<String>) -> AtelierDraft? {
         guard !mediaIdentifiers.isDisjoint(with: missing) else { return self }
         guard case .collage(var collage) = work else { return nil }
         for (index, cell) in collage.cells.enumerated() {

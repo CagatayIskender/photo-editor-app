@@ -483,8 +483,21 @@ public final class AppModel: ObservableObject {
             recovery = RecoveryPrompt(id: id, missingCount: count) { app in
                 let copy = makeCopy()
                 try await app.deps.videoDrafts.save(copy)
+                app.pictureRecoveredVideo(copy, media: media)
                 if app.canOpen(id) { app.presentVideo(copy) }
             }
+        }
+    }
+
+    /// A reopened editor assumes its poster was saved too. Don't replace a later edit's poster.
+    private func pictureRecoveredVideo(_ copy: VideoDraft, media: LibraryMediaSource) {
+        Task {
+            let store = deps.videoDrafts
+            guard let image = try? await VideoPoster.render(copy.project, media: media, engine: deps.engine, maxPixelSize: Int(StudioViewModel.draftPixelSize)),
+                  let jpeg = StudioViewModel.jpegThumbnail(of: image),
+                  (try? await store.load(id: copy.id)) == copy else { return }
+            try? await store.setPoster(jpeg, for: copy.id)
+            await refreshVault()
         }
     }
 
@@ -567,6 +580,11 @@ public final class AppModel: ObservableObject {
             recovery = RecoveryPrompt(id: id, missingCount: count) { app in
                 let copy = makeCopy()
                 try await app.deps.atelierDrafts.save(copy)
+                Task {
+                    guard let jpeg = await app.deps.picture(of: copy) else { return }
+                    try? await app.deps.atelierDrafts.setPicture(jpeg, for: copy)
+                    await app.refreshVault()
+                }
                 if app.canOpen(id) { app.presentAtelier(copy) }
             }
         }
@@ -648,7 +666,7 @@ public final class AppModel: ObservableObject {
     private var hidden: Set<UUID> { Set(pending.flatMap { [$0.id, $0.edit].compactMap { $0 } }) }
 
     /// Return the edit that needs confirmation. Recheck the link when the user confirms.
-    func removePrint(_ print: PrintSummary, confirmedEdit: UUID? = nil) -> UUID? {
+    public func removePrint(_ print: PrintSummary, confirmedEdit: UUID? = nil) -> UUID? {
         guard let record = prints.first(where: { $0.id == print.id })?.record else { return nil }
         let modified = record.documentID.flatMap { edit in
             drafts.first { $0.id == edit }?.modifiedAt

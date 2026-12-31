@@ -42,7 +42,7 @@ public struct VideoDraft: Codable, Equatable, Identifiable, Sendable {
 
     /// The same edit without the clips made from `missing` media. The clip
     /// that becomes first starts without a transition.
-    public func without(_ missing: Set<String>) -> VideoDraft {
+    func without(_ missing: Set<String>) -> VideoDraft {
         var draft = self
         draft.project.clips.removeAll { missing.contains($0.source.localIdentifier) }
         guard draft.project.clips.count != project.clips.count else { return self }

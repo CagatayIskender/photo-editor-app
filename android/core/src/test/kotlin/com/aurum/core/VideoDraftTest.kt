@@ -53,18 +53,26 @@ class VideoDraftTest {
         )
         val original = VideoDraft(project, playhead = 1.25, selectedClipID = last.id)
         val bytes = original.encoded()
-        val partial = original.recovery(setOf("gone")) as DraftRecovery.Partial<VideoDraft>
+        val missing = mutableSetOf("gone")
+        val partial = original.recovery(missing) as DraftRecovery.Partial<VideoDraft>
+        missing.clear() // A later probe must not change the choice already offered.
         assertEquals(2, partial.missingCount)
         assertEquals(bytes, original.encoded())
         assertNull(partial.saveCopy { false })
         var written: String? = null
-        val copy = partial.saveCopy { written = it.encoded(); true }!!
+        val copy = partial.saveCopy {
+            written = it.encoded()
+            true
+        }!!
         assertEquals(copy, VideoDraft.decode(written!!))
         assertNotEquals(original.id, copy.project.id)
-        assertEquals(project.copy(id = copy.id, clips = listOf(clip, last), createdAt = copy.project.createdAt,
-            modifiedAt = copy.project.modifiedAt), copy.project)
+        val expected = project.copy(
+            id = copy.id, clips = listOf(clip, last),
+            createdAt = copy.project.createdAt, modifiedAt = copy.project.modifiedAt,
+        )
+        assertEquals(expected, copy.project)
         assertEquals(last.id, copy.selectedClipID)
-        assertEquals(original.playhead, copy.playhead)
+        assertEquals(original.playhead, copy.playhead, 0.0)
         assertEquals(original.mediaIdentifiers, VideoDraft.mediaInUse(listOf(copy, original)))
         assertSame(DraftRecovery.Unavailable, original.recovery(original.mediaIdentifiers))
         assertSame(original, (original.recovery(emptySet()) as DraftRecovery.Complete<VideoDraft>).draft)
