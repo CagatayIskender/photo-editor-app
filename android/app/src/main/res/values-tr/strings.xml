@@ -125,6 +125,7 @@
     <string name="s_champagne">Şampanya</string>
     <string name="s_change_photo">Fotoğrafı değiştir</string>
     <string name="s_changed">Değişti</string>
+    <string name="s_changes_not_saved">Değişiklikler kaydedilmedi</string>
     <string name="s_cheeks">Yanaklar</string>
     <string name="s_choose_a_background">Arka plan seç</string>
     <string name="s_choose_a_photo">Fotoğraf seç</string>
@@ -149,6 +150,8 @@
     <string name="s_clips_and_photos">Klipler ve fotoğraflar</string>
     <string name="s_close">Kapat</string>
     <string name="s_close_search">Aramayı kapat</string>
+    <string name="s_close_without_saving">Kaydetmeden kapat</string>
+    <string name="s_close_without_saving_changes">Değişiklikleri kaydetmeden kapatılsın mı?</string>
     <string name="s_closest_free_look">En yakın ücretsiz</string>
     <string name="s_closing_title_optional">Kapanış başlığı (isteğe bağlı)</string>
     <string name="s_coarse_warm_grain_softened_detail">İri sıcak gren, yumuşamış ayrıntı</string>
@@ -784,6 +787,8 @@
     <string name="s_your_free_trial_ends_on_it_is_cancelled_so_you_w">Ücretsiz denemen %s tarihinde bitiyor. İptal ettiğin için ücret alınmayacak.</string>
     <string name="s_your_free_trial_ends_on_membership_starts_then_u">Ücretsiz denemen %s tarihinde bitiyor. En az bir gün önce iptal etmezsen üyelik o gün başlar.</string>
     <string name="s_your_free_trial_ends_on_membership_starts_then_u_e863a7">Ücretsiz denemen %s tarihinde bitiyor. İptal etmezsen üyelik o gün başlar.</string>
+    <string name="s_your_latest_changes_couldn_t_be_saved_try_again">Son değişikliklerin kaydedilemedi. Kapatmadan önce tekrar dene.</string>
+    <string name="s_your_latest_changes_will_be_lost">Son değişikliklerin kaybolacak.</string>
     <string name="s_your_latest_print">Son baskın</string>
     <string name="s_your_membership_is_back">Üyeliğin geri geldi.</string>
     <string name="s_your_photo">Fotoğrafın</string>

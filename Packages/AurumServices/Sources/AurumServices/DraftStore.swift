@@ -23,6 +23,8 @@ public protocol DraftStore: Sendable {
     /// `modifiedAt` is when the edit last changed; nil means now. Without a
     /// thumbnail the draft keeps the one it has.
     func save(_ document: EditDocument, thumbnailJPEG: Data?, modifiedAt: Date?) async throws
+    /// Refresh the optional picture without rewriting a safely stored edit.
+    func saveThumbnail(_ jpeg: Data, for id: UUID) async throws
     func load(id: UUID) async throws -> EditDocument
     func list() async -> [DraftSummary]
     func delete(id: UUID) async throws
@@ -82,9 +84,12 @@ public actor FileDraftStore: DraftStore {
         var doc = document
         doc.modifiedAt = modifiedAt ?? Date()
         try doc.encoded().write(to: jsonURL(doc.id), options: .atomic)
-        if let thumbnailJPEG {
-            try thumbnailJPEG.write(to: thumbURL(doc.id), options: .atomic)
-        }
+        // A missing picture can be rebuilt from the JSON.
+        if let thumbnailJPEG { try? saveThumbnail(thumbnailJPEG, for: doc.id) }
+    }
+
+    public func saveThumbnail(_ jpeg: Data, for id: UUID) throws {
+        try jpeg.write(to: thumbURL(id), options: .atomic)
     }
 
     public func load(id: UUID) async throws -> EditDocument {
