@@ -1,0 +1,17 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "git -c \"alias.sync=!sh tools/sync.sh\" sync",
+            "statusMessage": "Getting the newest version from GitHub",
+            "timeout": 60
+          }
+        ]
+      }
+    ]
+  }
+}
